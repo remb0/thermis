@@ -7,3 +7,5 @@ node_modules/
 .coverage
 *.zip
 private/
+.mypy_cache/
+frontend/e2e/visual-report.json
