@@ -1,0 +1,60 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from '../node_modules/playwright-core/index.mjs';
+
+const root=path.resolve(process.cwd(),'..');
+const server=http.createServer(async(req,res)=>{
+ try{
+  const u=new URL(req.url,'http://localhost');const parts=u.pathname.split('/').filter(Boolean);
+  if(parts[0]==='assets'){
+   const domain=parts[1];if(!['thermis','aeris'].includes(domain))throw Error('domain');
+   const file=path.join(root,'custom_components',domain,'frontend',...parts.slice(2));
+   if(!file.startsWith(path.join(root,'custom_components',domain,'frontend')))throw Error('path');
+   res.setHeader('content-type',file.endsWith('.js')?'text/javascript':file.endsWith('.woff2')?'font/woff2':'text/plain');res.end(await fs.readFile(file));return;
+  }
+  if(u.pathname.endsWith('.woff2')){const domain=u.pathname.includes('thermis')?'thermis':'aeris';const file=path.join(root,'custom_components',domain,'frontend/fonts',path.basename(u.pathname));res.setHeader('content-type','font/woff2');res.end(await fs.readFile(file));return;}
+  const domain=u.searchParams.get('domain')==='aeris'?'aeris':'thermis';
+  const fields=JSON.parse(await fs.readFile(path.join(root,'frontend/e2e/settings-fixture.json'),'utf8'));
+  const now=Date.now()/1000;const actual=domain==='thermis'?20:33;
+  const history=Array.from({length:241},(_,i)=>({at:now-(240-i)*180,zone:'example_living',temperature:19+Math.sin(i/50)*.5,humidity:57+Math.sin(i/40)*3,actual,desired:domain==='thermis'?20:33,shower:i>140&&i<155,presence:i<180,heating:i<120}));
+  const forecast=domain==='thermis'?Array.from({length:12},(_,i)=>({at:new Date((now+(i+1)*3600)*1000).toISOString(),temperature:20+Math.sin(i/3)*.4,low:19.5,high:21,target:20,heating:i<3,reason:'comfort',kind:'predicted'})):[];
+  const zone={id:'example_living',name:'Voorbeeldruimte',temperature:19.4,humidity:58,co2:740,voc:null,absolute_humidity:9.4,dew_point:11.2,actuator:domain==='thermis'?'climate.example':'select.example',decision:{desired:actual,actual,reason:domain==='thermis'?'comfort':'base_ventilation',blocked:'shadow'},forecast,rates:domain==='thermis'?{heating:{ready:true,value:.4,samples:42},cooling:{ready:true,value:.2,samples:46}}:{}};
+  const snapshot={domain,version:'0.1.0-beta.1',at:new Date().toISOString(),mode:'shadow',armed:false,outside:6.4,presence:true,vacation:false,shower:false,price:domain==='thermis'?1.5:.3,zones:[zone],history,totals:{amount_observed_today:domain==='thermis'?2.74:.28,cost_observed_today:domain==='thermis'?4.11:.084,reference_method:'not_yet_calibrated'},issues:[{code:'source_missing_invalid_or_stale',role:'voc',entity:'sensor.example_voc'}],events:[{at:new Date().toISOString(),code:'action_blocked',zone:'example_living',reason:'shadow',value:actual}],tariffs:[{start:new Date((now-3600)*1000).toISOString(),end:new Date((now+82800)*1000).toISOString(),price:1.5}],weather:[]};
+  const settings=Object.fromEntries(fields.map(f=>[f.key,f.default]));settings.zones=[{id:'example_living',name:'Voorbeeldruimte',temperature:'sensor.example_temperature',humidity:'sensor.example_humidity',actuator:zone.actuator}];
+  res.setHeader('content-type','text/html; charset=utf-8');res.end(`<!doctype html><html lang="nl"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}aside{font:12px system-ui;padding:8px 18px;background:#ffe8b5;color:#422600}</style><aside>LOKALE UI-TEST · UITSLUITEND FICTIEVE VOORBEELDGEGEVENS · GEEN LIVE HOME ASSISTANT</aside><${domain}-panel></${domain}-panel><script type="module">
+  import '/assets/${domain}/${domain}-panel.js';
+  const snapshot=${JSON.stringify(snapshot)},fields=${JSON.stringify(fields)},settings=${JSON.stringify(settings)};
+  const app=document.querySelector('${domain}-panel');app.hass={language:'nl',themes:{darkMode:${u.searchParams.get('dark')==='1'}},user:{is_admin:true},states:{'sensor.example_temperature':{state:'19.4',attributes:{friendly_name:'Voorbeeld temperatuur',device_class:'temperature'}},'sensor.example_humidity':{state:'58',attributes:{friendly_name:'Voorbeeld vochtigheid',device_class:'humidity'}}},callWS:async(msg)=>{if(msg.type.endsWith('/mutate')){window.lastMutation=msg;return {ok:true};}if(!msg.entry_id)return {entries:[{id:'example'}]};if(msg.view==='settings')return {fields,settings,config:{domain:'${domain}',version:1,settings}};if(msg.view==='diagnostics')return {mode:'shadow',armed:false};if(msg.view==='csv')return {csv:'start,amount,cost\\n'};return snapshot;}};
+  </script></html>`);
+ }catch(err){res.statusCode=404;res.end(String(err));}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
+const browser=await chromium.launch({headless:true});const report=[];
+try{
+ for(const domain of ['thermis']){
+  const folder=path.join(root,'docs/screenshots');await fs.mkdir(folder,{recursive:true});
+  for(const [device,width,height] of [['desktop',1440,1000],['tablet',820,1180],['mobile',390,844]]){
+   for(const dark of [false,true]){
+    const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light'});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+    await page.goto(`http://127.0.0.1:${port}/?domain=${domain}&dark=${dark?'1':'0'}`);await page.locator(domain+'-panel').getByRole('heading',{name:'Voorbeeldruimte',exact:true}).waitFor();
+    const overflow=await page.evaluate(d=>{const el=document.querySelector(d+'-panel');const main=el.shadowRoot.querySelector('main');return main.scrollWidth>main.clientWidth+1;},domain);
+    if(overflow)throw Error(domain+' '+device+' horizontal overflow');
+    await page.screenshot({path:path.join(folder,`${device}-${dark?'dark':'light'}.png`),fullPage:true});
+    for(const tab of ['Thermostaat','Ventilatie','Besparing','Instellingen','Diagnose']){
+     const button=page.locator(domain+'-panel').getByRole('button',{name:tab,exact:true});if(!await button.count())continue;await button.click();
+     if(tab==='Instellingen'){
+      await page.locator(domain+'-panel').getByRole('button',{name:'Instellingen opslaan',exact:true}).waitFor();
+      await page.locator(domain+'-panel').getByRole('searchbox').fill('Basisventilatie');
+      await page.locator(domain+'-panel').getByRole('searchbox').fill('');
+      await page.locator(domain+'-panel').getByRole('button',{name:'+ Zone toevoegen'}).click();
+      const count=await page.locator(domain+'-panel').locator('.zone-editor').count();if(count!==2)throw Error('Zone editor did not add zone');
+     }
+     if(tab==='Diagnose'&&device==='desktop')await page.screenshot({path:path.join(folder,`diagnostics-${dark?'dark':'light'}.png`),fullPage:true});
+    }
+    if(errors.length)throw Error(errors.join('\n'));report.push({domain,device,dark,errors:0,overflow:false,tabs:'passed'});await page.close();
+   }
+  }
+ }
+}finally{await browser.close();await new Promise(r=>server.close(r));}
+await fs.writeFile(path.join(root,'frontend/e2e/visual-report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({scenarios:report.length,result:'passed'}));

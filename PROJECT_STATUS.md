@@ -45,3 +45,7 @@ Updated: 2026-12-07. The full approved assignment is **not complete**. This repo
 ## Recovery
 
 Disable/unload only the new config entry. It revokes authority, removes the panel and releases entity listeners; no physical shutdown commands are sent. Existing controllers retain ownership. Keep local history/export; do not restore a full database to remove an integration.
+
+## Validation update
+
+77 Python tests per repository passed after native-service and meter timestamp fixes. Ruff/mypy and frontend lint/typecheck/build pass. Twelve local Chromium UI scenarios passed across both integrations; screenshots use clearly labelled fictitious test data. See docs/VALIDATION.md. No live installation or full feature completion claimed.

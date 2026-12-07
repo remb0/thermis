@@ -40,3 +40,11 @@ Python 3.13: `pip install -r requirements_test.txt`, `pytest`, `ruff check .`, `
 Frontend: `cd frontend`, `npm ci`, `npm run lint`, `npm run check`, `npm test`, `npm run build`. Commit the built bundle. CI adds Hassfest/HACS, CodeQL and dependency updates. A `v*` tag runs tests/build and publishes a prerelease with an installation ZIP.
 
 [Dutch README](README.nl.md) · [MIT license](LICENSE) · [third-party notices](THIRD_PARTY_NOTICES.md)
+
+## Panel preview
+
+Actual panel bundle rendered with fictitious test observations, not the live household instance.
+
+![Local panel preview](docs/screenshots/desktop-light.png)
+
+[Validation evidence](docs/VALIDATION.md)
