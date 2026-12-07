@@ -19,6 +19,7 @@ describe('saved choices at initial render',()=>{
   const root=document.createElement('div');render(panel.render(),root);
   const value=(label:string)=>(root.querySelector(`select[aria-label="${label}"]`) as HTMLSelectElement).value;
   expect(value('mode')).toBe('shadow');expect(value('electricity_price_source')).toBe('zephyr');expect(value('notification_service')).toBe('notify.mobile_app_example');
+  panel.settingsSection='zones';render(panel.render(),root);
   const selects=Array.from(root.querySelectorAll<HTMLSelectElement>('.zone-editor select'));
   expect(selects[0].value).toBe('eerste_verdieping');expect(selects[1].value).toBe('median');
  });
@@ -42,5 +43,23 @@ it('resets an own vacation value in the draft to the explicit off default',()=>{
  reset.click();
  expect(panel.draft.vacation_when_away).toBe(false);
  expect(panel.settingsView.settings.vacation_when_away).toBe(true);
+ expect(panel.data?.armed).toBe(false);
+});
+
+it('shows a product mark, current version and sidebar categories while preserving edits',()=>{
+ const panel=fixture();panel.view='settings';
+ const field=(key:string,group:string)=>({key,kind:'text',group,label:{nl:key,en:key},help:{nl:'help',en:'help'},default:''}) as Field;
+ panel.settingsView={fields:[field('example','general'),field('source','sources')],settings:{},config:{}};
+ panel.draft={example:'draft',source:'sensor.example',zones:[]};
+ const root=document.createElement('div');render(panel.render(),root);
+ expect(root.querySelector('.brand-mark')?.getAttribute('role')).toBe('img');
+ expect(root.querySelector('.app-tabs button.active')?.textContent).toBe('Instellingen');
+ expect(root.querySelector('.version-details summary')?.textContent).toContain('vtest');
+ expect(root.querySelector('.settings-nav')).not.toBeNull();
+ const sourceButton=Array.from(root.querySelectorAll<HTMLButtonElement>('.settings-nav button')).find(b=>b.textContent?.includes('Bronnen'))!;
+ sourceButton.click();render(panel.render(),root);
+ expect(root.querySelector('input[aria-label="source"]')).not.toBeNull();
+ expect(root.querySelector('input[aria-label="example"]')).toBeNull();
+ expect(panel.draft.example).toBe('draft');
  expect(panel.data?.armed).toBe(false);
 });

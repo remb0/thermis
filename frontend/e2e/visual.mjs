@@ -20,7 +20,7 @@ const server=http.createServer(async(req,res)=>{
   const history=Array.from({length:241},(_,i)=>({at:now-(240-i)*180,zone:'example_living',temperature:19+Math.sin(i/50)*.5,humidity:57+Math.sin(i/40)*3,actual,desired:domain==='thermis'?20:33,shower:i>140&&i<155,shower_status:i>140&&i<155?'Douchen':'Normaal',shower_evidence:i>180?'motion_supported_inference':'external_unassessed',water_flow:i>140&&i<155?8:0,humidity_target:55,presence:i<180,heating:i<120}));
   const forecast=domain==='thermis'?Array.from({length:12},(_,i)=>({at:new Date((now+(i+1)*3600)*1000).toISOString(),temperature:20+Math.sin(i/3)*.4,low:19.5,high:21,target:20,heating:i<3,reason:'comfort',kind:'predicted'})):Array.from({length:9},(_,i)=>({at:new Date((now+(i+1)*300)*1000).toISOString(),humidity:58-i*.3,low:54-i*.3,high:62-i*.3,target:55,reason:'observed_drying',kind:'predicted'}));
   const zone={id:'example_living',name:'Voorbeeldruimte',temperature:19.4,humidity:58,co2:740,voc:null,absolute_humidity:9.4,dew_point:11.2,actuator:domain==='thermis'?'climate.example':'select.example',decision:{desired:actual,actual,reason:domain==='thermis'?'comfort':'base_ventilation',blocked:'shadow'},forecast,rates:domain==='thermis'?{heating:{ready:true,value:.4,samples:42},cooling:{ready:true,value:.2,samples:46}}:{}};
-  const snapshot={domain,version:'0.3.0-beta.1',at:new Date().toISOString(),mode:'shadow',armed:false,control:'shadow',timezone:'Europe/Amsterdam',proposals:[],water:{today_liters:120,flow_l_min:0,status:'Normaal',today_source:'existing_daily_counter',scope:'whole_house_not_shower_only'},outside:6.4,presence:true,vacation:false,shower:false,price:domain==='thermis'?1.5:.3,zones:[zone],history,totals:{amount_observed_today:domain==='thermis'?2.74:.28,cost_observed_today:domain==='thermis'?4.11:.084,reference_method:'not_yet_calibrated'},issues:[{code:'source_missing_invalid_or_stale',role:'voc',entity:'sensor.example_voc'}],events:[{at:new Date().toISOString(),code:'action_blocked',zone:'example_living',reason:'shadow',value:actual}],tariffs:[{start:new Date((now-3600)*1000).toISOString(),end:new Date((now+82800)*1000).toISOString(),price:1.5}],weather:[]};
+  const snapshot={domain,version:'0.3.0-beta.2',at:new Date().toISOString(),mode:'shadow',armed:false,control:'shadow',timezone:'Europe/Amsterdam',proposals:[],water:{today_liters:120,flow_l_min:0,status:'Normaal',today_source:'existing_daily_counter',scope:'whole_house_not_shower_only'},outside:6.4,presence:true,vacation:false,shower:false,price:domain==='thermis'?1.5:.3,zones:[zone],history,totals:{amount_observed_today:domain==='thermis'?2.74:.28,cost_observed_today:domain==='thermis'?4.11:.084,reference_method:'not_yet_calibrated'},issues:[{code:'source_missing_invalid_or_stale',role:'voc',entity:'sensor.example_voc'}],events:[{at:new Date().toISOString(),code:'action_blocked',zone:'example_living',reason:'shadow',value:actual}],tariffs:[{start:new Date((now-3600)*1000).toISOString(),end:new Date((now+82800)*1000).toISOString(),price:1.5}],weather:[]};
   snapshot.inspection_sources=['sensor.example_temperature','sensor.example_humidity'];
   snapshot.cv_comparison_sources=[];
   snapshot.price_info={source:'sensor.example_price',reason:null};
@@ -66,18 +66,27 @@ try{
      if(tab==='Instellingen'){
       await page.locator(domain+'-panel').getByRole('button',{name:'Instellingen opslaan',exact:true}).waitFor();
       const panel=page.locator(domain+'-panel');
+      await panel.getByRole('searchbox').fill('');
       const savedChoices=await panel.getByLabel('Bedrijfsmodus',{exact:true}).evaluate(el=>el.value);
+      await panel.getByRole('searchbox').fill('elektriciteit');
       const sourceChoice=await panel.getByLabel('Bron elektriciteitstarieven',{exact:true}).evaluate(el=>el.value);
       if(savedChoices!=='shadow'||sourceChoice!=='zephyr')throw Error('Displayed select choice differs from stored settings');
+      await panel.getByRole('searchbox').fill('');
+      await panel.getByRole('navigation',{name:'Instellingencategorieën'}).getByRole('button',{name:'Vakantie',exact:false}).click();
       const vacation=panel.getByLabel('Vakantie als niemand thuis is',{exact:true});
       if(!await vacation.isChecked())throw Error('Vacation stored choice not displayed');
-      await vacation.locator('..').getByRole('button',{name:'terug naar de standaard (uit)',exact:true}).click();
+      await panel.locator('.field').filter({has:page.getByRole('checkbox',{name:'Vakantie als niemand thuis is',exact:true})}).getByRole('button',{name:'terug naar de standaard (uit)',exact:true}).click();
       if(await vacation.isChecked())throw Error('Vacation default reset failed');
       if(await page.evaluate(()=>window.lastMutation))throw Error('Reset saved before explicit Save');
 
       await panel.getByRole('button',{name:'Wijzigingen bekijken',exact:true}).click();await panel.getByRole('heading',{name:'Gevolgen van wijzigingen',exact:true}).waitFor();
+      await panel.getByRole('navigation',{name:'Instellingencategorieën'}).getByRole('button',{name:'Vakantie',exact:false}).click();
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.evaluate(()=>new Promise(requestAnimationFrame));
+      if(device==='desktop'||device==='mobile')await page.screenshot({path:path.join(folder,`settings-${device}-${dark?'dark':'light'}.png`),fullPage:true});
       await panel.getByLabel('Vakantie vanaf',{exact:true}).fill('2026-12-20T08:00');
       await panel.getByLabel('Vakantie tot',{exact:true}).fill('2026-12-28T18:00');
+      await panel.getByRole('navigation',{name:'Instellingencategorieën'}).getByRole('button',{name:'Ruimtes en apparaten',exact:false}).click();
       const selected=await page.evaluate(d=>{
        const app=document.querySelector(d+'-panel');
        const selectors=Array.from(app.shadowRoot.querySelectorAll('ha-selector'));
@@ -93,6 +102,7 @@ try{
       if(mutation.data.vacation_start!=='2026-12-20T08:00'||mutation.data.zones[0].temperature_sources.length!==2)throw Error('Date or source selection not saved');
       await page.locator(domain+'-panel').getByRole('searchbox').fill('Basisventilatie');
       await page.locator(domain+'-panel').getByRole('searchbox').fill('');
+      await panel.getByRole('navigation',{name:'Instellingencategorieën'}).getByRole('button',{name:'Ruimtes en apparaten',exact:false}).click();
       await page.locator(domain+'-panel').getByRole('button',{name:'+ Zone toevoegen'}).click();
       const count=await page.locator(domain+'-panel').locator('.zone-editor').count();if(count!==2)throw Error('Zone editor did not add zone');
      }
