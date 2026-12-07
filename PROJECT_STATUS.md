@@ -1,10 +1,12 @@
 # Project status
 
-Updated: 2026-12-07. **The full approved assignment is not complete.** An installed, tested shadow-observation beta is delivered; advanced control, comprehensive migration and calibrated savings remain in progress.
+Updated: 2026-12-07. **The full approved assignment is not complete.** An installed, tested shadow-observation beta is delivered. Broader historical migration/export coverage, long-term calibration and physical commissioning remain open.
 
-## v0.2 follow-up — release candidate
+## v0.2 follow-up — released and installed
 
-Implemented and locally validated changes are described in [acceptance coverage](docs/ACCEPTANCE_020.md) and [release notes](docs/RELEASE_NOTES.md). Installation state must be checked after release.
+Released and installed through Marketplace: **v0.2.0-beta.1**. After restart and configuration verification, both runtimes report `mode=shadow`, `armed=false`, `sent_actions=0`. Private household mappings and source details remain outside the repositories.
+
+Implemented changes are described in [acceptance coverage](docs/ACCEPTANCE_020.md) and [release notes](docs/RELEASE_NOTES.md). Validation: 247 Python tests across both repositories, 21 frontend tests, twelve Chromium scenarios, Ruff/mypy/TypeScript/ESLint, exact HA 2026.12 smoke, Hassfest, HACS, Security and release workflows passed. Actionable simulations were accepted through the actual administrator phone route; live panel skip and expiry tests also passed without physical dispatch. The original notification target and proposal lifetime were restored. Models correctly remain unqualified where sufficient new observations are absent.
 
 ## Beta 3 follow-up — 2026-12-07
 
@@ -74,4 +76,4 @@ Still open in the original broad assignment: comprehensive historical migration 
 
 Disable/unload only the new config entry. It revokes authority and removes its panel/listeners; no physical shutdown is sent. Keep existing automations/helpers intact and export derived data before removing new integration files. Do not restore or mutate the Recorder database to uninstall.
 
-Next session: verify current installed/released state, read this status plus local migration evidence, resolve source coverage and complete the 0.2 model/migration issues. Do not enable physical control without explicit user permission and commissioning tests.
+Next session: verify mutable installation state, collect qualified observations, review remaining historical migration/export contracts and unresolved source failures. Do not enable physical control without explicit user permission and commissioning tests.
