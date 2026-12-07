@@ -188,7 +188,23 @@
     "learning_context_changed": "Model context changes; recalibration required",
     "observe": "Observe only",
     "planned_return": "Planned return",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "manual_operations": "Manual operations",
+    "manual_raised_with_advice": "Raised manually with advice",
+    "manual_raised_without_advice": "Raised manually without advice",
+    "proposals": "Advice proposals",
+    "accepted": "Accepted",
+    "expired": "No response / expired",
+    "external_journal_writer": "Another journal or export writer is active",
+    "export_outcome_uncertain": "Export receipt uncertain; verify worksheet",
+    "thermostat_program": "Thermostat programme",
+    "thermostat_program_off": "Thermostat programme · off",
+    "tariff_unavailable": "Tariff is not available yet",
+    "tariff_source_missing": "The selected tariff source is missing",
+    "tariff_unit_invalid": "The tariff source has an invalid unit",
+    "tariff_source_unavailable": "The tariff source is unavailable; no price is assumed",
+    "tariff_validity_unknown": "The tariff validity period is unknown or expired",
+    "tariff_value_invalid": "The tariff source has no valid amount"
   },
   "floor": "Floor",
   "begane_grond": "Ground floor",
@@ -338,6 +354,9 @@
     "air_quality": "Air quality",
     "physics": "House and airflow",
     "airflow": "Airflow",
-    "safety": "Safety"
+    "safety": "Safety",
+    "journal": "Gas journal and export",
+    "previous_model": "Compare previous models",
+    "arrival": "Arrival and previous thermostat programme"
   }
 }

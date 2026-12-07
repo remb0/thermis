@@ -50,6 +50,18 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
             valid = isinstance(value, str) and (
                 value == "" or re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", value) is not None and value.split(".")[0] in f["domains"]
             )
+        elif kind == "entities":
+            valid = (
+                isinstance(value, list)
+                and len(value) <= 40
+                and all(
+                    isinstance(e, str) and re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", e) is not None and e.split(".")[0] in f["domains"]
+                    for e in value
+                )
+                and len(set(value)) == len(value)
+            )
+        elif kind in ("text", "integration"):
+            valid = isinstance(value, str) and len(value) <= 128 and not any(ord(c) < 32 for c in value)
         elif kind == "time":
             valid = isinstance(value, str) and re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value) is not None
         elif kind == "datetime":
@@ -94,9 +106,23 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
                         "return_target",
                         "external_controller",
                         "ownership_reviewed",
+                        "hvac_program_enabled",
+                        "hvac_on_time",
+                        "hvac_off_time",
+                        "hvac_program_temperature",
                     }:
                         valid = False
                         break
+                    if (
+                        type(z.get("hvac_program_enabled", False)) is not bool
+                        or any(
+                            re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", str(z.get(k, "06:30"))) is None
+                            for k in ("hvac_on_time", "hvac_off_time")
+                        )
+                        or type(z.get("hvac_program_temperature", 19)) not in (int, float)
+                        or not 5 <= z.get("hvac_program_temperature", 19) <= 32
+                    ):
+                        valid = False
                     zid = z.get("id")
                     actuator = z.get("actuator", "")
                     if not isinstance(zid, str) or not re.fullmatch(r"[a-z0-9_]{1,48}", zid) or zid in ids:
@@ -231,3 +257,9 @@ def import_config(document: dict, domain: str) -> dict:
     result = validate(document["settings"])
     result["mode"] = "shadow"
     return result
+
+
+def overrides(settings):
+    """Store deviations only, so returning to a default really removes an override."""
+    base = defaults()
+    return {key: value for key, value in settings.items() if key in base and value != base[key]}

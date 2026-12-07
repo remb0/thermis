@@ -717,3 +717,460 @@ FIELDS.extend(
         },
     ]
 )
+
+FIELDS.extend(
+    [
+        {
+            "key": "solar_source",
+            "kind": "entity",
+            "default": "",
+            "label": {"nl": "Zoninstraling", "en": "Solar irradiance"},
+            "help": {
+                "nl": "Bestaande bron tonen en gebruiken als context; geen dubbele meter aanmaken.",
+                "en": "Display an existing source as context; do not create a duplicate meter.",
+            },
+            "group": "sources",
+            "domains": ["sensor"],
+        },
+        {
+            "key": "wind_source",
+            "kind": "entity",
+            "default": "",
+            "label": {"nl": "Windsnelheid", "en": "Wind speed"},
+            "help": {
+                "nl": "Bestaande bron tonen en gebruiken als context; geen dubbele meter aanmaken.",
+                "en": "Display an existing source as context; do not create a duplicate meter.",
+            },
+            "group": "sources",
+            "domains": ["sensor"],
+        },
+        {
+            "key": "day_consumption_source",
+            "kind": "entity",
+            "default": "",
+            "label": {"nl": "Bestaande dagteller gas", "en": "Existing daily gas counter"},
+            "help": {
+                "nl": "Bestaande bron tonen en gebruiken als context; geen dubbele meter aanmaken.",
+                "en": "Display an existing source as context; do not create a duplicate meter.",
+            },
+            "group": "sources",
+            "domains": ["sensor"],
+        },
+        {
+            "key": "day_cost_source",
+            "kind": "entity",
+            "default": "",
+            "label": {"nl": "Bestaande dagkosten gas", "en": "Existing daily gas cost"},
+            "help": {
+                "nl": "Bestaande bron tonen en gebruiken als context; geen dubbele meter aanmaken.",
+                "en": "Display an existing source as context; do not create a duplicate meter.",
+            },
+            "group": "sources",
+            "domains": ["sensor"],
+        },
+        {
+            "key": "pause_enabled",
+            "kind": "boolean",
+            "default": False,
+            "label": {"nl": "Handmatige pauze", "en": "Manual pause"},
+            "help": {
+                "nl": "Interne THERMIS-optie als vervanging voor een losse helper.",
+                "en": "Internal THERMIS option replacing a standalone helper.",
+            },
+            "group": "comfort",
+        },
+        {
+            "key": "vacation_enabled",
+            "kind": "boolean",
+            "default": False,
+            "label": {"nl": "Langdurig afwezig", "en": "Extended absence"},
+            "help": {
+                "nl": "Interne THERMIS-optie als vervanging voor een losse helper.",
+                "en": "Internal THERMIS option replacing a standalone helper.",
+            },
+            "group": "comfort",
+        },
+        {
+            "key": "journal_enabled",
+            "kind": "boolean",
+            "default": False,
+            "label": {"nl": "Eigen gasdagboek bijhouden", "en": "Maintain owned gas journal"},
+            "help": {
+                "nl": "Geen fysieke aansturing. Export wacht zolang andere geconfigureerde schrijvers actief zijn. Een vast model is voorlopig en bewijst geen besparing.",
+                "en": "No physical control. Export waits while other configured writers are active. A fixed model is provisional and does not prove savings.",
+            },
+            "group": "journal",
+        },
+        {
+            "key": "export_enabled",
+            "kind": "boolean",
+            "default": False,
+            "label": {"nl": "Export naar Google Sheets", "en": "Export to Google Sheets"},
+            "help": {
+                "nl": "Geen fysieke aansturing. Export wacht zolang andere geconfigureerde schrijvers actief zijn. Een vast model is voorlopig en bewijst geen besparing.",
+                "en": "No physical control. Export waits while other configured writers are active. A fixed model is provisional and does not prove savings.",
+            },
+            "group": "journal",
+        },
+        {
+            "key": "previous_model_enabled",
+            "kind": "boolean",
+            "default": False,
+            "label": {"nl": "Vorige vaste modellen vergelijken", "en": "Compare previous fixed models"},
+            "help": {
+                "nl": "Geen fysieke aansturing. Export wacht zolang andere geconfigureerde schrijvers actief zijn. Een vast model is voorlopig en bewijst geen besparing.",
+                "en": "No physical control. Export waits while other configured writers are active. A fixed model is provisional and does not prove savings.",
+            },
+            "group": "journal",
+        },
+        {
+            "key": "journal_zone",
+            "kind": "text",
+            "default": "",
+            "label": {"nl": "Hoofdzone gasdagboek", "en": "Main gas journal zone"},
+            "help": {
+                "nl": "Zone-ID voor CV-warmtevraag, comfort en binnentemperatuur.",
+                "en": "Zone ID for central heating demand, comfort and indoor temperature.",
+            },
+            "group": "journal",
+        },
+        {
+            "key": "journal_entity",
+            "kind": "entity",
+            "default": "",
+            "label": {"nl": "Bestaand dagrecordjournaal", "en": "Existing daily record journal"},
+            "help": {
+                "nl": "Behoud deze gegevensverzameling en zijn bestaande definitieve/exportstatus; verwijder geen historie.",
+                "en": "Retain this dataset and its existing final/export status; do not delete history.",
+            },
+            "group": "journal",
+            "domains": ["todo"],
+        },
+        {
+            "key": "journal_external_writers",
+            "kind": "entities",
+            "default": [],
+            "label": {"nl": "Andere schrijvers van dagboek en export", "en": "Other journal and export writers"},
+            "help": {
+                "nl": "Native schrijven blijft geblokkeerd totdat deze automatiseringen aantoonbaar uit zijn of na migratie uit deze lijst zijn verwijderd.",
+                "en": "Native writes remain blocked until these automations are verified off or removed from this list after migration.",
+            },
+            "group": "journal",
+            "domains": ["automation"],
+        },
+        {
+            "key": "sheets_entry",
+            "kind": "integration",
+            "default": "",
+            "label": {"nl": "Google Sheets-koppeling", "en": "Google Sheets connection"},
+            "help": {
+                "nl": "Kies de bestaande Google Sheets-integratie; bestaande werkbladen en wachtrij blijven behouden.",
+                "en": "Select the existing Google Sheets integration; retain existing worksheets and queue.",
+            },
+            "group": "journal",
+            "integration": "google_sheets",
+        },
+        {
+            "key": "sheets_day_tab",
+            "kind": "text",
+            "default": "Dagtotalen",
+            "label": {"nl": "Werkblad dagtotalen", "en": "Daily worksheet"},
+            "help": {
+                "nl": "Bestaande werkbladnaam. Een onzeker resultaat wordt niet blind opnieuw verstuurd; controleer eerst het werkblad.",
+                "en": "Existing worksheet name. An uncertain result is not blindly retried; verify the worksheet first.",
+            },
+            "group": "journal",
+        },
+        {
+            "key": "sheets_month_tab",
+            "kind": "text",
+            "default": "Maandtotalen",
+            "label": {"nl": "Werkblad maandtotalen", "en": "Monthly worksheet"},
+            "help": {
+                "nl": "Bestaande werkbladnaam. Een onzeker resultaat wordt niet blind opnieuw verstuurd; controleer eerst het werkblad.",
+                "en": "Existing worksheet name. An uncertain result is not blindly retried; verify the worksheet first.",
+            },
+            "group": "journal",
+        },
+        {
+            "key": "previous_model_reference_floor",
+            "kind": "number",
+            "default": 0.165,
+            "label": {"nl": "Vorig model · reference_floor", "en": "Previous model · reference_floor"},
+            "help": {
+                "nl": "Overgenomen modelparameter, uitsluitend voor herkenbare vergelijking met eerdere rapporten. Geen bewijs van kalibratie of oorzakelijke besparing.",
+                "en": "Imported model parameter for continuity with earlier reports only. Not proof of calibration or causal savings.",
+            },
+            "group": "previous_model",
+            "minimum": -10,
+            "maximum": 10,
+            "unit": "",
+        },
+        {
+            "key": "previous_model_reference_intercept",
+            "kind": "number",
+            "default": -0.011,
+            "label": {"nl": "Vorig model · reference_intercept", "en": "Previous model · reference_intercept"},
+            "help": {
+                "nl": "Overgenomen modelparameter, uitsluitend voor herkenbare vergelijking met eerdere rapporten. Geen bewijs van kalibratie of oorzakelijke besparing.",
+                "en": "Imported model parameter for continuity with earlier reports only. Not proof of calibration or causal savings.",
+            },
+            "group": "previous_model",
+            "minimum": -10,
+            "maximum": 10,
+            "unit": "",
+        },
+        {
+            "key": "previous_model_reference_slope",
+            "kind": "number",
+            "default": 0.138374,
+            "label": {"nl": "Vorig model · reference_slope", "en": "Previous model · reference_slope"},
+            "help": {
+                "nl": "Overgenomen modelparameter, uitsluitend voor herkenbare vergelijking met eerdere rapporten. Geen bewijs van kalibratie of oorzakelijke besparing.",
+                "en": "Imported model parameter for continuity with earlier reports only. Not proof of calibration or causal savings.",
+            },
+            "group": "previous_model",
+            "minimum": -10,
+            "maximum": 10,
+            "unit": "",
+        },
+        {
+            "key": "previous_model_hot_water",
+            "kind": "number",
+            "default": 0.176,
+            "label": {"nl": "Vorig model · hot_water", "en": "Previous model · hot_water"},
+            "help": {
+                "nl": "Overgenomen modelparameter, uitsluitend voor herkenbare vergelijking met eerdere rapporten. Geen bewijs van kalibratie of oorzakelijke besparing.",
+                "en": "Imported model parameter for continuity with earlier reports only. Not proof of calibration or causal savings.",
+            },
+            "group": "previous_model",
+            "minimum": -10,
+            "maximum": 10,
+            "unit": "",
+        },
+        {
+            "key": "previous_model_loss",
+            "kind": "number",
+            "default": 0.1789,
+            "label": {"nl": "Vorig model · loss", "en": "Previous model · loss"},
+            "help": {
+                "nl": "Overgenomen modelparameter, uitsluitend voor herkenbare vergelijking met eerdere rapporten. Geen bewijs van kalibratie of oorzakelijke besparing.",
+                "en": "Imported model parameter for continuity with earlier reports only. Not proof of calibration or causal savings.",
+            },
+            "group": "previous_model",
+            "minimum": -10,
+            "maximum": 10,
+            "unit": "",
+        },
+        {
+            "key": "previous_model_storage",
+            "kind": "number",
+            "default": 0.7043,
+            "label": {"nl": "Vorig model · storage", "en": "Previous model · storage"},
+            "help": {
+                "nl": "Overgenomen modelparameter, uitsluitend voor herkenbare vergelijking met eerdere rapporten. Geen bewijs van kalibratie of oorzakelijke besparing.",
+                "en": "Imported model parameter for continuity with earlier reports only. Not proof of calibration or causal savings.",
+            },
+            "group": "previous_model",
+            "minimum": -10,
+            "maximum": 10,
+            "unit": "",
+        },
+        {
+            "key": "previous_model_solar",
+            "kind": "number",
+            "default": -0.527,
+            "label": {"nl": "Vorig model · solar", "en": "Previous model · solar"},
+            "help": {
+                "nl": "Overgenomen modelparameter, uitsluitend voor herkenbare vergelijking met eerdere rapporten. Geen bewijs van kalibratie of oorzakelijke besparing.",
+                "en": "Imported model parameter for continuity with earlier reports only. Not proof of calibration or causal savings.",
+            },
+            "group": "previous_model",
+            "minimum": -10,
+            "maximum": 10,
+            "unit": "",
+        },
+        {
+            "key": "previous_model_intercept",
+            "kind": "number",
+            "default": -0.5476,
+            "label": {"nl": "Vorig model · intercept", "en": "Previous model · intercept"},
+            "help": {
+                "nl": "Overgenomen modelparameter, uitsluitend voor herkenbare vergelijking met eerdere rapporten. Geen bewijs van kalibratie of oorzakelijke besparing.",
+                "en": "Imported model parameter for continuity with earlier reports only. Not proof of calibration or causal savings.",
+            },
+            "group": "previous_model",
+            "minimum": -10,
+            "maximum": 10,
+            "unit": "",
+        },
+    ]
+)
+
+FIELDS.extend(
+    [
+        {
+            "key": key,
+            "kind": "text",
+            "default": "",
+            "group": "journal",
+            "label": {"nl": label, "en": key.replace("_", " ")},
+            "help": {
+                "nl": "Bestaand extern Recorder-statistiek-ID behouden; alleen ontbrekende dagen aanvullen.",
+                "en": "Retain the existing external Recorder statistic ID; add missing days only.",
+            },
+        }
+        for key, label in [
+            ("degree_day_statistic", "Statistiek-ID graaddagen"),
+            ("weighted_degree_day_statistic", "Statistiek-ID gewogen graaddagen"),
+        ]
+    ]
+)
+
+FIELDS.extend(
+    [
+        {
+            "key": "arrival_enabled",
+            "kind": "boolean",
+            "default": False,
+            "group": "arrival",
+            "label": {"nl": "Aankomstadvies gebruiken", "en": "Use arrival advice"},
+            "help": {
+                "nl": "Optionele overname van aankomstadvies. Agenda-inhoud en GPS worden niet in het dagboek bewaard. Schattingen verlenen geen aanstuurbevoegdheid.",
+                "en": "Optional arrival advice migration. Calendar content and GPS are not retained in the journal. Estimates do not grant control authority.",
+            },
+        },
+        {
+            "key": "arrival_calendar",
+            "kind": "entity",
+            "default": "",
+            "group": "arrival",
+            "label": {"nl": "Agenda voor aankomstadvies", "en": "Arrival advice calendar"},
+            "help": {
+                "nl": "Optionele overname van aankomstadvies. Agenda-inhoud en GPS worden niet in het dagboek bewaard. Schattingen verlenen geen aanstuurbevoegdheid.",
+                "en": "Optional arrival advice migration. Calendar content and GPS are not retained in the journal. Estimates do not grant control authority.",
+            },
+            "domains": ["calendar"],
+        },
+        {
+            "key": "arrival_home_terms",
+            "kind": "text",
+            "default": "thuis,home",
+            "group": "arrival",
+            "label": {"nl": "Thuislocaties in agenda (komma’s)", "en": "Calendar home terms (commas)"},
+            "help": {
+                "nl": "Optionele overname van aankomstadvies. Agenda-inhoud en GPS worden niet in het dagboek bewaard. Schattingen verlenen geen aanstuurbevoegdheid.",
+                "en": "Optional arrival advice migration. Calendar content and GPS are not retained in the journal. Estimates do not grant control authority.",
+            },
+        },
+        {
+            "key": "arrival_away_words",
+            "kind": "text",
+            "default": "vakantie,weg,reis,kantoor,logeren,vlucht,hotel",
+            "group": "arrival",
+            "label": {"nl": "Afwezigheidswoorden in agenda (komma’s)", "en": "Calendar away words (commas)"},
+            "help": {
+                "nl": "Optionele overname van aankomstadvies. Agenda-inhoud en GPS worden niet in het dagboek bewaard. Schattingen verlenen geen aanstuurbevoegdheid.",
+                "en": "Optional arrival advice migration. Calendar content and GPS are not retained in the journal. Estimates do not grant control authority.",
+            },
+        },
+        {
+            "key": "arrival_travel_minutes",
+            "kind": "number",
+            "default": 30,
+            "group": "arrival",
+            "label": {"nl": "Reistijd na agenda-afspraak", "en": "travel minutes"},
+            "help": {
+                "nl": "Optionele overname van aankomstadvies. Agenda-inhoud en GPS worden niet in het dagboek bewaard. Schattingen verlenen geen aanstuurbevoegdheid.",
+                "en": "Optional arrival advice migration. Calendar content and GPS are not retained in the journal. Estimates do not grant control authority.",
+            },
+            "minimum": 0,
+            "maximum": 240,
+            "unit": "min",
+        },
+        {
+            "key": "arrival_speed_kmh",
+            "kind": "number",
+            "default": 40,
+            "group": "arrival",
+            "label": {"nl": "Gemiddelde reissnelheid", "en": "speed kmh"},
+            "help": {
+                "nl": "Optionele overname van aankomstadvies. Agenda-inhoud en GPS worden niet in het dagboek bewaard. Schattingen verlenen geen aanstuurbevoegdheid.",
+                "en": "Optional arrival advice migration. Calendar content and GPS are not retained in the journal. Estimates do not grant control authority.",
+            },
+            "minimum": 5,
+            "maximum": 200,
+            "unit": "km/h",
+        },
+        {
+            "key": "arrival_location_max_age",
+            "kind": "number",
+            "default": 3600,
+            "group": "arrival",
+            "label": {"nl": "Maximale ouderdom locatie", "en": "location max age"},
+            "help": {
+                "nl": "Optionele overname van aankomstadvies. Agenda-inhoud en GPS worden niet in het dagboek bewaard. Schattingen verlenen geen aanstuurbevoegdheid.",
+                "en": "Optional arrival advice migration. Calendar content and GPS are not retained in the journal. Estimates do not grant control authority.",
+            },
+            "minimum": 60,
+            "maximum": 86400,
+            "unit": "s",
+        },
+        {
+            "key": "arrival_heat_k_per_m3",
+            "kind": "number",
+            "default": 1.42,
+            "group": "arrival",
+            "label": {"nl": "Vorig model · opwarming per m³", "en": "heat k per m3"},
+            "help": {
+                "nl": "Optionele overname van aankomstadvies. Agenda-inhoud en GPS worden niet in het dagboek bewaard. Schattingen verlenen geen aanstuurbevoegdheid.",
+                "en": "Optional arrival advice migration. Calendar content and GPS are not retained in the journal. Estimates do not grant control authority.",
+            },
+            "minimum": 0.01,
+            "maximum": 20,
+            "unit": "K/m³",
+        },
+    ]
+)
+
+FIELDS.append(
+    {
+        "key": "journal_alerts",
+        "kind": "boolean",
+        "default": False,
+        "group": "journal",
+        "label": {"nl": "Dagboekvalidatie melden", "en": "Report journal validation"},
+        "help": {
+            "nl": "Dagelijks na 00:20 één lokale statusmelding bij problemen, zonder verwarmingsopdrachten.",
+            "en": "One local status notification after 00:20 when issues occur, without heating commands.",
+        },
+    }
+)
+
+FIELDS.extend(
+    [
+        {
+            "key": "vacation_when_away",
+            "kind": "boolean",
+            "default": False,
+            "group": "general",
+            "label": {"nl": "Vakantie als niemand thuis is", "en": "Vacation when nobody is home"},
+            "help": {
+                "nl": "Vanzelf aan na 24 uur zonder iemand thuis. Uit zodra iemand terug is. Onbekende locatie telt niet als afwezigheid. Standaard uit.",
+                "en": "On after 24 hours with nobody home. Off as soon as somebody returns. Unknown location does not count as absence. Off by default.",
+            },
+        },
+        {
+            "key": "home_zone",
+            "kind": "entity",
+            "default": "zone.home",
+            "domains": ["zone"],
+            "group": "sources",
+            "label": {"nl": "Thuiszone voor automatische vakantie", "en": "Home zone for automatic vacation"},
+            "help": {
+                "nl": "Gebruik het aantal personen in de thuiszone, zodat één afwezige persoon niet betekent dat niemand thuis is.",
+                "en": "Use the home zone person count, so one absent person does not imply an empty house.",
+            },
+        },
+    ]
+)

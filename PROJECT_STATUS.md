@@ -77,3 +77,7 @@ Still open in the original broad assignment: comprehensive historical migration 
 Disable/unload only the new config entry. It revokes authority and removes its panel/listeners; no physical shutdown is sent. Keep existing automations/helpers intact and export derived data before removing new integration files. Do not restore or mutate the Recorder database to uninstall.
 
 Next session: verify mutable installation state, collect qualified observations, review remaining historical migration/export contracts and unresolved source failures. Do not enable physical control without explicit user permission and commissioning tests.
+
+## v0.3 follow-up
+
+See [release notes](docs/RELEASE_NOTES.md) for persistence, default reset, optional absence vacation and journal/shower improvements. Installation-specific cleanup is a separate verified migration; no deployment or deletion is implied by this source status.

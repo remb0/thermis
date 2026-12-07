@@ -61,6 +61,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.restore()
     coordinator.listen_notifications()
     coordinator.start_observing()
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, coordinator.flush_on_stop))
     await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await register_panel(hass, entry.entry_id)
@@ -74,7 +77,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry.runtime_data.unsub_notification()
         if entry.runtime_data.unsub_states:
             entry.runtime_data.unsub_states()
-        await entry.runtime_data.save()
+        await entry.runtime_data.flush_on_stop()
         remove_panel(hass, entry.entry_id)
         return True
     return False

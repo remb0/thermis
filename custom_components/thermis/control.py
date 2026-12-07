@@ -64,7 +64,12 @@ class Control:
             raise HomeAssistantError("no_proposal")
         now = dt_util.utcnow()
         for p in self.proposal_list(now):
-            if p["zone"] == zone_id and p["simulation"] == simulation and p["value"] == zone["decision"]["desired"]:
+            if (
+                p["zone"] == zone_id
+                and p["simulation"] == simulation
+                and p["value"] == zone["decision"]["desired"]
+                and p.get("hvac_mode") == zone["decision"].get("hvac_mode")
+            ):
                 return p
         # A newer target invalidates previous choices for this zone.
         self.proposals = {k: p for k, p in self.proposals.items() if p["zone"] != zone_id}
@@ -78,6 +83,7 @@ class Control:
             "simulation": simulation,
             "epoch": self.control_epoch,
             "delivery": "panel_only",
+            "hvac_mode": zone["decision"].get("hvac_mode"),
         }
         self.proposals[token] = proposal
         self.proposal_recent[zone_id] = (proposal["value"], now.timestamp())
@@ -127,7 +133,12 @@ class Control:
             if proposal["simulation"]:
                 self.practice["accepted" if choice == "accept" else "skipped"] = {"at": now.isoformat(), "verified": True, "via": via}
             if choice == "skip" or proposal["simulation"]:
-                self.note("proposal_skipped" if choice == "skip" else "proposal_simulated", zone=proposal["zone"], via=via)
+                self.note(
+                    "proposal_skipped" if choice == "skip" else "proposal_simulated",
+                    zone=proposal["zone"],
+                    via=via,
+                    simulation=proposal["simulation"],
+                )
                 self.async_update_listeners()
                 return {"sent": False, "blocked": "skipped" if choice == "skip" else "simulation"}
             if self.control != "with_notifications" or not self.gate.armed:
@@ -138,8 +149,13 @@ class Control:
             zone = next((z for z in (self.data or {}).get("zones", []) if z["id"] == proposal["zone"]), None)
             if proposal["expires"] <= dt_util.utcnow().timestamp() or proposal["epoch"] != self.control_epoch:
                 raise HomeAssistantError("proposal_expired")
-            if zone is None or zone["decision"].get("desired") != proposal["value"]:
+            if (
+                zone is None
+                or zone["decision"].get("desired") != proposal["value"]
+                or zone["decision"].get("hvac_mode") != proposal.get("hvac_mode")
+            ):
                 raise HomeAssistantError("proposal_changed")
+            self.note("proposal_accepted", zone=proposal["zone"], via=via, simulation=False)
             return await self.request(proposal["zone"], proposal["value"], approved=True)
 
     async def process_control(self, data):
@@ -149,7 +165,9 @@ class Control:
             decision = zone["decision"]
             if not zone.get("actuator") or not zone.get("control_enabled", True) or decision.get("desired") is None:
                 continue
-            if decision.get("blocked") not in (None, "approval_required") or decision["desired"] == decision.get("actual"):
+            state = self.hass.states.get(zone["actuator"])
+            mode_matches = not decision.get("hvac_mode") or state is not None and state.state == decision["hvac_mode"]
+            if decision.get("blocked") not in (None, "approval_required") or decision["desired"] == decision.get("actual") and mode_matches:
                 continue
             if self.control == "without_notifications":
                 try:

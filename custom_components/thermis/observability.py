@@ -63,6 +63,7 @@ class Observability:
                             and action["status"] == "pending"
                             and after is not None
                             and abs(after - action["expected"]) <= 0.51
+                            and (not action.get("expected_mode") or new.state == action["expected_mode"])
                         ):
                             action.update(status="confirmed", actual=after, confirmed_at=dt_util.utcnow().timestamp())
                 elif (
@@ -81,7 +82,13 @@ class Observability:
                         "source": "manual_user" if context and context.user_id else "external_or_device",
                     }
                     self.proposals = {k: p for k, p in self.proposals.items() if p["zone"] != zone["id"]}
-                    self.note("manual_control_detected", zone=zone["id"], value=after)
+                    self.note(
+                        "manual_control_detected",
+                        zone=zone["id"],
+                        value=after,
+                        raised=after > before or old.state == "off" and new.state == "heat",
+                        source="manual_user" if context and context.user_id else "external_or_device",
+                    )
 
         self.unsub_states = self.hass.bus.async_listen("state_changed", changed)
 
@@ -99,7 +106,16 @@ class Observability:
                 continue
             zone = next((z for z in self.settings["zones"] if z["id"] == action["zone"]), None)
             value = self.actual(zone) if zone else None
-            if value is not None and abs(value - action["expected"]) <= 0.51:
+            if (
+                value is not None
+                and abs(value - action["expected"]) <= 0.51
+                and (
+                    not action.get("expected_mode")
+                    or zone is not None
+                    and self.hass.states.get(zone.get("actuator", "")) is not None
+                    and self.hass.states.get(zone["actuator"]).state == action["expected_mode"]
+                )
+            ):
                 action.update(status="confirmed", actual=value, confirmed_at=now.timestamp())
             elif now.timestamp() - action["sent_at"] >= 30:
                 action.update(status="unconfirmed", actual=value)

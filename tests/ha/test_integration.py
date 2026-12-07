@@ -92,7 +92,7 @@ async def test_config_flow_forces_shadow(hass):
     await async_setup_component(hass, "websocket_api", {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"}, data={"mode": "automatic"})
     assert result["type"] == "create_entry"
-    assert result["options"]["mode"] == "shadow"
+    assert result["options"].get("mode", "shadow") == "shadow"
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(result["result"].entry_id)
 

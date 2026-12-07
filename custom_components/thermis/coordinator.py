@@ -21,6 +21,8 @@ from homeassistant.util import dt as dt_util
 from .conflicts import ownership_report
 from .const import DOMAIN, VERSION
 from .control import Control
+from .core.absence import Absence
+from .core.arrival import advice_estimate, estimated_arrival, thermostat_program
 from .core.drying_model import Episodes
 from .core.environment_model import fit_environment, predict_environment
 from .core.forecast_validation import capture, evaluate
@@ -31,18 +33,19 @@ from .core.planning import anticipate, next_change, scheduled
 from .core.quality import Quality
 from .core.reference import daily_rows, reference_report, stage_models, ventilation_reference
 from .core.safety import Gate
-from .core.settings import validate
+from .core.settings import overrides, validate
 from .core.tariffs import Tariff, allocate, cost
 from .core.ventilation import Drying, heat_loss, psychrometrics
 from .core.zephyr_prices import from_plan
 from .dates import normalize_dates
+from .journaling import Journaling
 from .observability import Observability, actual_value
 from .sources import Sources
 
 LOGGER = logging.getLogger(__name__)
 
 
-class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
+class Coordinator(Control, Sources, Observability, Journaling, DataUpdateCoordinator):
     def __init__(self, hass, entry):
         super().__init__(hass, LOGGER, name=DOMAIN, update_interval=timedelta(minutes=1), config_entry=entry)
         self.entry = entry
@@ -51,7 +54,10 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
         self.gate = Gate()
         self.init_control()
         self.init_observability()
+        self.init_journal()
         self.quality = Quality()
+        self.absence = Absence()
+        self.absence_status = {}
         self.episodes = Episodes()
         self.forecast_records = []
         self.dispatch_lock = asyncio.Lock()
@@ -107,6 +113,10 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
             self.action_audit = saved.get("action_audit", [])[-500:]
             self.water_records = saved.get("water_records", [])[-20000:]
             self.practice = saved.get("practice", {})
+            self.absence = Absence(saved.get("absence"))
+            from .core.journal import DayJournal
+
+            self.journal = DayJournal(saved.get("journal"))
             now = dt_util.utcnow().timestamp()
             self.overrides = {
                 k: v
@@ -137,10 +147,23 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
             "action_audit": self.action_audit,
             "water_records": self.water_records,
             "practice": self.practice,
+            "absence": self.absence.dump(),
+            "journal": self.journal.data,
         }
 
     async def save(self):
         await self.store.async_save(self.snapshot())
+
+    async def flush_on_stop(self, event=None):
+        self.disarm()
+        task = getattr(self, "journal_task", None)
+        if task and not task.done():
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+        await self.save()
 
     def state(self, key):
         entity = self.settings.get(key, "")
@@ -224,10 +247,18 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
         return None
 
     def vacation(self, now):
+        zone = self.hass.states.get(self.settings["home_zone"])
+        changed = zone.last_changed.timestamp() if zone else None
+        self.absence_status = self.absence.update(
+            now.timestamp(), zone.state if zone else None, self.settings["vacation_when_away"], changed
+        )
         start = self.settings["vacation_start"]
         end = self.settings["vacation_end"]
-        return self.boolean(self.settings["vacation"]) is True or bool(
-            start and end and datetime.fromisoformat(start) <= now < datetime.fromisoformat(end)
+        return (
+            self.absence_status["active"]
+            or self.settings.get("vacation_enabled", False)
+            or self.boolean(self.settings["vacation"]) is True
+            or bool(start and end and datetime.fromisoformat(start) <= now < datetime.fromisoformat(end))
         )
 
     def actual(self, zone):
@@ -304,10 +335,19 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
         end = now + timedelta(days=1)
         if entity:
             st = self.state(key)
-            if st is None or st.attributes.get("unit_of_measurement") != unit:
+            if st is None:
+                self.issues.append({"code": "tariff_source_missing", "entity": entity})
                 return []
-            price = self.read(entity, now, "price")
+            if st.attributes.get("unit_of_measurement") != unit:
+                self.issues.append({"code": "tariff_unit_invalid", "entity": entity})
+                return []
+            if st.state in ("unknown", "unavailable"):
+                self.issues.append({"code": "tariff_source_unavailable", "entity": entity})
+                return []
+            # A bounded contractual tariff stays valid without new identical state reports.
+            price = finite(st.state, 0, 100)
             if price is None:
+                self.issues.append({"code": "tariff_value_invalid", "entity": entity})
                 return []
             # Only trust explicit validity. An unbounded current entity is observation-only.
             found = False
@@ -360,6 +400,7 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
         local = dt_util.as_local(now)
         self.issues = []
         await self.get_weather(now)
+        await self.get_journal_weather(now)
         now = dt_util.utcnow()
         local = dt_util.as_local(now)
         presence = self.boolean(self.settings["presence"])
@@ -369,7 +410,7 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
         outside_abs = psychrometrics(outside, outside_rh)["absolute_humidity"]
         shower = self.boolean(self.settings["shower"])
         pause = self.boolean(self.settings["manual_pause"])
-        paused = bool(self.settings["manual_pause"]) and pause is not False
+        paused = self.settings.get("pause_enabled", False) or (bool(self.settings["manual_pause"]) and pause is not False)
         self.read_zephyr_prices(now)
         self.confirm_actions(now)
         weather_state = self.hass.states.get(self.settings["weather"]) if self.settings["weather"] else None
@@ -419,6 +460,17 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
             status_at = getattr(status_state, "last_reported", None) or status_state.last_updated
             if 0 <= (now - status_at).total_seconds() <= self.settings["stale_seconds"]:
                 shower_status = str(status_state.state)[:80]
+        tariffs = self.tariff(now)
+        price = next((t.unit_price for t in tariffs if t.start <= now < t.end), None)
+        person_state = self.state("presence")
+        calendar_state = self.state("arrival_calendar")
+        person_data = (
+            {"state": person_state.state, "attributes": person_state.attributes, "reported": person_state.last_updated.timestamp()}
+            if person_state
+            else None
+        )
+        calendar_data = {"state": calendar_state.state, "attributes": calendar_state.attributes} if calendar_state else None
+        arrival = estimated_arrival(now, self.settings, person_data, calendar_data, (self.hass.config.latitude, self.hass.config.longitude))
         zones = []
         for z in self.settings["zones"]:
             samples = {role: self.zone_sample(z, now, role) for role in ("temperature", "humidity", "co2", "voc")}
@@ -461,9 +513,21 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
                         workday=workday,
                     )
                 )
+                thermostat_program(z, self.settings, local, decision)
                 rates = learned_rates(previous, self.settings["learning_samples"])
+                arrival_advice = advice_estimate(local, self.settings, temperature, outside, rates, price, arrival)
                 next_event = next_change(z, self.settings, local, decision["desired"], calendar_events=calendar["events"])
+                if z["id"] == self.settings["journal_zone"] and arrival.get("at") and arrival.get("minutes", 0) > 0:
+                    candidate = {
+                        "at": arrival["at"],
+                        "target": arrival_advice["target"],
+                        "source": "planned_return",
+                        "estimated": True,
+                    }
+                    if not next_event or datetime.fromisoformat(candidate["at"]) < datetime.fromisoformat(next_event["at"]):
+                        next_event = candidate
                 planning = anticipate(decision, z, self.settings, local, temperature, rates, next_event, local_presence, vacation)
+                planning["advice_estimate"] = arrival_advice
                 environment = fit_environment(previous)
                 prediction = (
                     forecast(local, temperature, self.weather, rates, self.settings, z, local_presence, vacation, override)
@@ -595,8 +659,6 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
                     else None,
                 }
             )
-        tariffs = self.tariff(now)
-        price = next((t.unit_price for t in tariffs if t.start <= now < t.end), None)
         meter_key = "gas_meter" if DOMAIN == "thermis" else "energy_meter"
         meter_entity = self.settings.get(meter_key, "")
         meter = self.read(meter_entity, now, meter_key)
@@ -687,7 +749,23 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
             "savings": None,
             "reference_method": "not_yet_calibrated",
         }
+        journal = self.update_journal(now, zones, outside, price, shower)
         data = {
+            "journal": journal,
+            "price_info": {
+                "source": self.settings["gas_price"] or "manual",
+                "reason": "available"
+                if price is not None
+                else next((i["code"] for i in reversed(self.issues) if i["code"].startswith("tariff_")), "tariff_unavailable"),
+                "valid_to": next((t.end.isoformat() for t in tariffs if t.start <= now < t.end), None),
+            },
+            "context_sources": [
+                self.settings[k]
+                for k in ("solar_source", "wind_source", "day_consumption_source", "day_cost_source", "warm_water", "return_temperature")
+                if self.settings[k]
+            ],
+            "cv_comparison_sources": [self.settings[k] for k in ("warm_water", "return_temperature") if self.settings[k]],
+            "arrival": arrival,
             "domain": DOMAIN,
             "timestamp": now.timestamp(),
             "timezone": str(dt_util.get_default_time_zone()),
@@ -705,6 +783,7 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
             "outside": outside,
             "presence": presence,
             "vacation": vacation,
+            "absence_status": self.absence_status,
             "shower": shower,
             "price": price,
             "tariffs": [{"start": t.start.isoformat(), "end": t.end.isoformat(), "price": t.unit_price} for t in tariffs],
@@ -741,6 +820,22 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
 
     def note(self, code, **data):
         self.events.append({"at": dt_util.utcnow().isoformat(), "code": code, **data})
+        if data.get("simulation") is False:
+            key = {
+                "proposal_created": "proposals",
+                "proposal_accepted": "accepted",
+                "proposal_skipped": "skipped",
+                "proposal_expired": "expired",
+            }.get(code)
+            if key:
+                self.journal.data["counters"][key] = self.journal.data["counters"].get(key, 0) + 1
+        if code == "manual_control_detected" and data.get("source") == "manual_user":
+            counters = self.journal.data["counters"]
+            counters["manual_operations"] = counters.get("manual_operations", 0) + 1
+            if data.get("raised"):
+                has_advice = any(p["zone"] == data.get("zone") and not p["simulation"] for p in self.proposals.values())
+                key = "manual_raised_with_advice" if has_advice else "manual_raised_without_advice"
+                counters[key] = counters.get(key, 0) + 1
         self.store.async_delay_save(self.snapshot, 1)
 
     async def set_settings(self, changes):
@@ -766,8 +861,9 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
         self.calendar_cache.clear()
         self.disarm()
         self.mode = "shadow"
-        self.hass.config_entries.async_update_entry(self.entry, options=settings)
+        self.hass.config_entries.async_update_entry(self.entry, options=overrides(settings))
         self.note("settings_updated_shadow")
+        await self.save()
         await self.async_request_refresh()
 
     async def request(self, zone_id, value, *, approved=False, snapshot=None):
@@ -789,6 +885,11 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
         )
         epoch = self.control_epoch
         current = next((z for z in (snapshot or self.data or {}).get("zones", []) if z["id"] == zone_id), None)
+        desired_mode = current["decision"].get("hvac_mode") if current else None
+        if desired_mode and (
+            desired_mode not in ("heat", "off") or state is None or desired_mode not in state.attributes.get("hvac_modes", [])
+        ):
+            fresh = False
         source_id = current["decision"].get("source_zone", zone_id) if current else zone_id
         source = next((z for z in self.settings["zones"] if z["id"] == source_id), zone)
         roles = ("temperature",) if DOMAIN == "thermis" else ("humidity", "co2", "voc")
@@ -829,6 +930,8 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
             if DOMAIN == "thermis" and domain == "climate":
                 service = "set_temperature"
                 payload = {"temperature": desired}
+                if desired_mode:
+                    payload["hvac_mode"] = desired_mode
             elif DOMAIN == "aeris" and domain == "fan":
                 service = "set_percentage"
                 payload = {"percentage": max(self.settings["base_percentage"], desired)}
@@ -861,6 +964,7 @@ class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
                 "zone": zone_id,
                 "requested": desired,
                 "expected": expected,
+                "expected_mode": desired_mode,
                 "sent_at": now.timestamp(),
                 "status": "pending",
             }

@@ -12,14 +12,16 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class Pause(Entity, SwitchEntity):
     @property
     def is_on(self):
-        return self.coordinator.mode == "paused"
+        return self.coordinator.settings["pause_enabled"] or self.coordinator.mode == "paused"
 
     async def async_turn_on(self, **kwargs):
+        await self.coordinator.set_settings({"pause_enabled": True})
         self.coordinator.mode = "paused"
         self.coordinator.disarm()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs):
+        await self.coordinator.set_settings({"pause_enabled": False})
         self.coordinator.mode = "shadow"
         self.coordinator.disarm()
         await self.coordinator.async_request_refresh()

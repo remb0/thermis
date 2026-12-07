@@ -188,7 +188,23 @@
     "learning_context_changed": "Modelcontext verandert; nieuwe kalibratie nodig",
     "observe": "Alleen observeren",
     "planned_return": "Geplande thuiskomst",
-    "calendar": "Agenda"
+    "calendar": "Agenda",
+    "manual_operations": "Handmatige bedieningen",
+    "manual_raised_with_advice": "Zelf hoger gezet met advies",
+    "manual_raised_without_advice": "Zelf hoger gezet zonder advies",
+    "proposals": "Adviesvoorstellen",
+    "accepted": "Geaccepteerd",
+    "expired": "Geen reactie / verlopen",
+    "external_journal_writer": "Andere dagboek- of exportschrijver actief",
+    "export_outcome_uncertain": "Exportontvangst onzeker; controleer werkblad",
+    "thermostat_program": "Thermostaatprogramma",
+    "thermostat_program_off": "Thermostaatprogramma · uit",
+    "tariff_unavailable": "Tarief nog niet beschikbaar",
+    "tariff_source_missing": "De ingestelde tariefbron ontbreekt",
+    "tariff_unit_invalid": "De tariefbron heeft een onjuiste eenheid",
+    "tariff_source_unavailable": "De tariefbron is nog niet beschikbaar; er wordt geen prijs aangenomen",
+    "tariff_validity_unknown": "De geldigheidsperiode van dit tarief is onbekend of verlopen",
+    "tariff_value_invalid": "De tariefbron levert geen geldig bedrag"
   },
   "floor": "Verdieping",
   "begane_grond": "Begane grond",
@@ -226,7 +242,7 @@
   "included": "Telt mee",
   "excluded": "Telt niet mee",
   "sample_age": "Meetleeftijd / toegestaan",
-  "electricity_zephyr": "Stroomprijs · ZEPHYR",
+  "electricity_zephyr": "Elektriciteit · ZEPHYR",
   "active_control_notice": "Fysieke aansturing is ingeschakeld met de gekozen bevoegdheid.",
   "display_floor": "Verdieping weergeven",
   "all_floors": "Alle verdiepingen",
@@ -338,6 +354,9 @@
     "air_quality": "Luchtkwaliteit",
     "physics": "Woning en luchtstromen",
     "airflow": "Luchtstromen",
-    "safety": "Veiligheid"
+    "safety": "Veiligheid",
+    "journal": "Gasdagboek en export",
+    "previous_model": "Vorige modellen vergelijken",
+    "arrival": "Aankomst en oud thermostaatprogramma"
   }
 }

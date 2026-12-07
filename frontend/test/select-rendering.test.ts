@@ -29,3 +29,18 @@ describe('saved choices at initial render',()=>{
   expect(panel.data?.armed).toBe(false);
  });
 });
+
+it('resets an own vacation value in the draft to the explicit off default',()=>{
+ const panel=fixture();panel.view='settings';
+ const f={key:'vacation_when_away',kind:'boolean',label:{nl:'Vakantie als niemand thuis is',en:'Vacation'},help:{nl:'Na 24 uur',en:'After 24 hours'},group:'general',default:false} as Field;
+ panel.settingsView={fields:[f],settings:{vacation_when_away:true},config:{}};
+ panel.draft={vacation_when_away:true,zones:[]};
+ const root=document.createElement('div');render(panel.render(),root);
+ const reset=root.querySelector<HTMLButtonElement>('.reset-field')!;
+ expect(reset.textContent).toContain('terug naar de standaard (uit)');
+ expect(root.textContent).toContain('Eigen waarde');
+ reset.click();
+ expect(panel.draft.vacation_when_away).toBe(false);
+ expect(panel.settingsView.settings.vacation_when_away).toBe(true);
+ expect(panel.data?.armed).toBe(false);
+});

@@ -37,7 +37,7 @@ def coordinator(hass, entry_id):
     {
         vol.Required("type"): DOMAIN + "/read",
         vol.Optional("entry_id"): str,
-        vol.Optional("view", default="snapshot"): vol.In(["snapshot", "settings", "csv", "diagnostics", "setup"]),
+        vol.Optional("view", default="snapshot"): vol.In(["snapshot", "settings", "csv", "diagnostics", "setup", "journal_csv"]),
     }
 )
 @websocket_api.async_response
@@ -70,6 +70,17 @@ async def read(hass, connection, msg):
             from .diagnostics import async_get_config_entry_diagnostics
 
             result = await async_get_config_entry_diagnostics(hass, c.entry)
+        elif msg["view"] == "journal_csv":
+            if not connection.user.is_admin:
+                connection.send_error(msg["id"], "unauthorized", "Administrator required")
+                return
+            out = io.StringIO()
+            rows = list(c.journal.data["records"].values())
+            keys = sorted({key for row in rows for key in row})
+            writer = csv.DictWriter(out, fieldnames=keys, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+            result = {"csv": out.getvalue()}
         elif msg["view"] == "csv":
             if not connection.user.is_admin:
                 connection.send_error(msg["id"], "unauthorized", "Administrator required")
@@ -106,6 +117,10 @@ async def read(hass, connection, msg):
                 "test_proposal",
                 "respond",
                 "resume_zone",
+                "journal_import",
+                "journal_delivery",
+                "journal_repair",
+                "journal_degree_days",
             ]
         ),
         vol.Optional("data", default={}): dict,
@@ -119,7 +134,23 @@ async def mutate(hass, connection, msg):
         data = msg["data"]
         action = msg["action"]
         result = {"ok": True}
-        if action == "resume_zone":
+        if action == "journal_repair":
+            from .journal_recorder import repair_day
+
+            result = await repair_day(c, data.get("day"))
+            await c.async_request_refresh()
+        elif action == "journal_degree_days":
+            from .journal_recorder import fill_degree_days
+
+            result = await fill_degree_days(c, data.get("from_day"))
+            await c.async_request_refresh()
+        elif action == "journal_import":
+            result = await c.import_journal(data.get("document"), data.get("commit") is True)
+            await c.async_request_refresh()
+        elif action == "journal_delivery":
+            result = await c.resolve_delivery(data.get("record_id"), data.get("choice"))
+            await c.async_request_refresh()
+        elif action == "resume_zone":
             zone = data.get("zone")
             if not any(z["id"] == zone for z in c.settings["zones"]):
                 raise HomeAssistantError("unknown_zone")

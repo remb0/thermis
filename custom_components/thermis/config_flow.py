@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 from .compat import vol
 from .const import DOMAIN
 from .core.fields import FIELDS
-from .core.settings import InvalidSettings, defaults, validate
+from .core.settings import InvalidSettings, defaults, overrides, validate
 from .dates import normalize_dates
 
 
@@ -22,7 +22,11 @@ def schema(values: dict) -> vol.Schema:
         kind = f["kind"]
         if kind == "zones":
             continue  # Zone entities are added through the structured panel editor.
-        if kind == "entity":
+        if kind == "entities":
+            field = selector.EntitySelector(selector.EntitySelectorConfig(domain=f["domains"], multiple=True))
+        elif kind == "integration":
+            field = selector.ConfigEntrySelector(selector.ConfigEntrySelectorConfig(integration=f["integration"]))
+        elif kind == "entity":
             field = selector.EntitySelector(selector.EntitySelectorConfig(domain=f["domains"]))
         elif kind == "number":
             field = selector.NumberSelector(
@@ -60,7 +64,7 @@ class Flow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]  # HA registers
             else:
                 await self.async_set_unique_id(DOMAIN)
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title=DOMAIN.upper(), data={}, options=settings)
+                return self.async_create_entry(title=DOMAIN.upper(), data={}, options=overrides(settings))
         return self.async_show_form(step_id="user", data_schema=schema(defaults()), errors=errors)
 
     @staticmethod
@@ -78,5 +82,5 @@ class Options(OptionsFlowWithReload):
             except (InvalidSettings, HomeAssistantError):
                 errors["base"] = "invalid_settings"
             else:
-                return self.async_create_entry(data=settings)
+                return self.async_create_entry(data=overrides(settings))
         return self.async_show_form(step_id="init", data_schema=schema(dict(self.config_entry.options)), errors=errors)
