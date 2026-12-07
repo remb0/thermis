@@ -1,6 +1,7 @@
-# v0.1.0-beta.2 — sources, zones and actionable choices
+# v0.1.0-beta.3 — sources, zones and actionable choices
 
 - Read contractual all-in electricity quarter prices from optional ZEPHYR; keep gas separate and never apply taxes twice or charge indicative forecasts.
+- Fix native select rendering so saved modes, ZEPHYR source, phone, floor and aggregation are shown on first render; live verification found beta 2 could display the first option instead. Backend settings were unaffected.
 - Native HA entity pickers show friendly names and accept multiple sources per quantity. Mean/median readings exclude stale or invalid sources and require a configured quorum; the panel shows source ages and exclusions.
 - Floor grouping and display filter, per-zone control participation and AERIS per-actuator source-zone selection. High local humidity/CO₂/VOC remains decisive.
 - Vacation date/time pickers in HA timezone with start/end and DST validation.

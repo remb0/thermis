@@ -2,6 +2,10 @@
 
 Updated: 2026-12-07. **The full approved assignment is not complete.** An installed, tested shadow-observation beta is delivered; advanced control, comprehensive migration and calibrated savings remain in progress.
 
+## Beta 3 follow-up — 2026-12-07
+
+Live HA verification confirmed native friendly-name selector rendering and timezone date pickers. It also exposed initial select-option display mismatch, fixed with explicit selected options and two render regression tests. Beta 3 supersedes beta 2.
+
 ## Beta 2 improvements — 2026-12-07
 
 Implemented: read-only ZEPHYR electricity adapter; friendly-name native entity selectors; HA-timezone vacation pickers and DST validation; three floor categories with separate display and control participation; mean/median multi-source readings with quorum, peak protection, age limits and detailed diagnostics; explicit session-only authority, expiring single-use actionable proposals and Shadow simulations; Marketplace version display.
