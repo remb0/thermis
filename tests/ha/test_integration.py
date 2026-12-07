@@ -1,0 +1,145 @@
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.thermis.const import DOMAIN
+from custom_components.thermis.core.settings import defaults
+
+
+@pytest.fixture(autouse=True)
+def custom(enable_custom_integrations):
+    pass
+
+
+async def setup(hass):
+    await async_setup_component(hass, "websocket_api", {})
+    options = defaults()
+    options["zones"] = [
+        {
+            "id": "living",
+            "name": "Example",
+            "temperature": "sensor.example_temperature",
+            "humidity": "sensor.example_humidity",
+            "actuator": "climate.example" if DOMAIN == "thermis" else "fan.example",
+        }
+    ]
+    hass.states.async_set("sensor.example_temperature", "19", {"unit_of_measurement": "°C"})
+    hass.states.async_set("sensor.example_humidity", "55", {"unit_of_measurement": "%"})
+    hass.states.async_set(
+        "climate.example", "heat", {"temperature": 20, "current_temperature": 19, "min_temp": 7, "max_temp": 30, "hvac_action": "heating"}
+    )
+    hass.states.async_set("fan.example", "on", {"percentage": 30})
+    entry = MockConfigEntry(domain=DOMAIN, title=DOMAIN.upper(), unique_id=DOMAIN, data={}, options=options, version=1)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+@pytest.mark.asyncio
+async def test_setup_shadow_requests_and_unload(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    assert c.mode == "shadow"
+    assert c.gate.armed is False
+    assert len(c.data["zones"]) == 1
+    with patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as send:
+        assert (await c.request("living", 20 if DOMAIN == "thermis" else 60))["blocked"] == "shadow"
+        assert (await c.request("living", 20 if DOMAIN == "thermis" else 60, approved=True))["sent"] is False
+        send.assert_not_awaited()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_missing_sensor_no_zero_and_read_units(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    hass.states.async_set("sensor.example_temperature", "unavailable", {"unit_of_measurement": "°C"})
+    await c.async_refresh()
+    assert c.data["zones"][0]["temperature"] is None
+    assert any(i["role"] == "temperature" for i in c.data["issues"])
+    hass.states.async_set("sensor.example_temperature", "68", {"unit_of_measurement": "°F"})
+    assert c.read("sensor.example_temperature", dt_util.utcnow(), "temperature") == 20
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_restart_reconfiguration_cannot_arm(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    c.mode = "automatic"
+    c.gate.armed = True
+    await c.set_settings({"mode": "automatic"})
+    assert c.mode == "shadow"
+    assert not c.gate.armed
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.mode == "shadow"
+    assert not entry.runtime_data.gate.armed
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_config_flow_forces_shadow(hass):
+    await async_setup_component(hass, "websocket_api", {})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"}, data={"mode": "automatic"})
+    assert result["type"] == "create_entry"
+    assert result["options"]["mode"] == "shadow"
+    await hass.async_block_till_done()
+    await hass.config_entries.async_unload(result["result"].entry_id)
+
+
+@pytest.mark.asyncio
+async def test_websocket_authorization_and_rejected_approval(hass, hass_ws_client, hass_access_token, hass_read_only_access_token):
+    entry = await setup(hass)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json({"id": 1, "type": DOMAIN + "/mutate", "entry_id": entry.entry_id, "action": "settings", "data": {}})
+    result = await client.receive_json()
+    assert result["success"] is False
+    await client.send_json({"id": 2, "type": DOMAIN + "/read", "entry_id": entry.entry_id, "view": "settings"})
+    result = await client.receive_json()
+    assert result["success"] is False
+    admin = await hass_ws_client(hass, hass_access_token)
+    with patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as send:
+        await admin.send_json(
+            {
+                "id": 1,
+                "type": DOMAIN + "/mutate",
+                "entry_id": entry.entry_id,
+                "action": "approve",
+                "data": {"zone": "living", "value": 20 if DOMAIN == "thermis" else 60},
+            }
+        )
+        result = await admin.receive_json()
+        assert result["success"]
+        assert result["result"]["sent"] is False
+        send.assert_not_awaited()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_native_service_proposal_uses_same_shadow_gate(hass):
+    entry = await setup(hass)
+    calls = []
+
+    async def physical(call):
+        calls.append(call)
+
+    physical_domain = "climate" if DOMAIN == "thermis" else "fan"
+    service = "set_temperature" if DOMAIN == "thermis" else "set_percentage"
+    hass.services.async_register(physical_domain, service, physical)
+    result = await hass.services.async_call(
+        DOMAIN,
+        "propose",
+        {"entry_id": entry.entry_id, "zone": "living", "value": 20 if DOMAIN == "thermis" else 60},
+        blocking=True,
+        return_response=True,
+    )
+    assert result == {"sent": False, "blocked": "shadow"}
+    assert calls == []
+    await hass.config_entries.async_unload(entry.entry_id)

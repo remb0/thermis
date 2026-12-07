@@ -1,0 +1,144 @@
+"""Authenticated HA WebSocket interface; all mutations require an administrator."""
+
+from __future__ import annotations
+
+import csv
+import io
+
+import voluptuous as vol
+from homeassistant.components import websocket_api
+from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN
+from .core.fields import FIELDS
+from .core.models import finite
+from .core.settings import InvalidSettings, import_config
+
+
+@callback
+def register_commands(hass):
+    websocket_api.async_register_command(hass, read)
+    websocket_api.async_register_command(hass, mutate)
+
+
+def coordinator(hass, entry_id):
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or entry.domain != DOMAIN or not getattr(entry, "runtime_data", None):
+        raise HomeAssistantError("integration_not_loaded")
+    return entry.runtime_data
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): DOMAIN + "/read",
+        vol.Optional("entry_id"): str,
+        vol.Optional("view", default="snapshot"): vol.In(["snapshot", "settings", "csv", "diagnostics"]),
+    }
+)
+@websocket_api.async_response
+async def read(hass, connection, msg):
+    try:
+        if "entry_id" not in msg:
+            entries = hass.config_entries.async_loaded_entries(DOMAIN)
+            connection.send_result(msg["id"], {"entries": [{"id": e.entry_id, "title": e.title} for e in entries]})
+            return
+        c = coordinator(hass, msg["entry_id"])
+        if msg["view"] == "settings":
+            if not connection.user.is_admin:
+                connection.send_error(msg["id"], "unauthorized", "Administrator required")
+                return
+            result = {"fields": FIELDS, "settings": c.settings, "config": {"domain": DOMAIN, "version": 1, "settings": c.settings}}
+        elif msg["view"] == "diagnostics":
+            from .diagnostics import async_get_config_entry_diagnostics
+
+            result = await async_get_config_entry_diagnostics(hass, c.entry)
+        elif msg["view"] == "csv":
+            if not connection.user.is_admin:
+                connection.send_error(msg["id"], "unauthorized", "Administrator required")
+                return
+            out = io.StringIO()
+            keys = ["id", "start", "end", "amount", "cost", "quality"]
+            writer = csv.DictWriter(out, fieldnames=keys, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(c.records)
+            result = {"csv": out.getvalue()}
+        else:
+            result = c.data or {}
+        connection.send_result(msg["id"], result)
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "not_loaded", str(err))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): DOMAIN + "/mutate",
+        vol.Required("entry_id"): str,
+        vol.Required("action"): vol.In(
+            ["settings", "import", "reset", "override", "clear_override", "request", "approve", "mode", "reconstruct"]
+        ),
+        vol.Optional("data", default={}): dict,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def mutate(hass, connection, msg):
+    try:
+        c = coordinator(hass, msg["entry_id"])
+        data = msg["data"]
+        action = msg["action"]
+        result = {"ok": True}
+        if action == "settings":
+            await c.set_settings(data)
+        elif action == "import":
+            await c.set_settings(import_config(data, DOMAIN))
+        elif action == "reset":
+            from .core.settings import defaults
+
+            await c.set_settings(defaults())
+        elif action in ("override", "clear_override"):
+            zone = data.get("zone")
+            known = any(z["id"] == zone for z in c.settings["zones"])
+            if not known:
+                raise HomeAssistantError("unknown_zone")
+            if action == "override":
+                value = finite(
+                    data.get("value"),
+                    max(5, c.settings.get("min_temperature", 5)) if DOMAIN == "thermis" else c.settings["base_percentage"],
+                    c.settings.get("max_temperature", 100),
+                )
+                duration = finite(data.get("minutes"), 1, 1440)
+                if value is None or duration is None:
+                    raise HomeAssistantError("invalid_override")
+                c.overrides[zone] = {"value": value, "until": dt_util.utcnow().timestamp() + duration * 60}
+            else:
+                c.overrides.pop(zone, None)
+            c.note(action, zone=zone)
+            await c.async_request_refresh()
+        elif action == "reconstruct":
+            from .recorder import reconstruct
+
+            days = finite(data.get("days", 30), 1, 365)
+            if days is None:
+                raise HomeAssistantError("invalid_days")
+            result = await reconstruct(c, int(days))
+            await c.async_request_refresh()
+        elif action == "mode":
+            if data.get("mode") not in ("monitoring", "shadow", "advice", "automatic", "paused"):
+                raise HomeAssistantError("invalid_mode")
+            # This API does not arm a controller. Shadow cannot be bypassed by selecting automatic.
+            c.mode = data["mode"]
+            c.gate.armed = False
+            c.note("mode_changed", mode=c.mode)
+            await c.async_request_refresh()
+        else:
+            value = finite(data.get("value"), 0, 100)
+            if value is None:
+                raise HomeAssistantError("invalid_value")
+            result = await c.request(data.get("zone"), value, approved=action == "approve")
+        connection.send_result(msg["id"], result)
+    except InvalidSettings as err:
+        connection.send_error(msg["id"], "invalid_settings", str(err.errors))
+    except (HomeAssistantError, ValueError, TypeError) as err:
+        connection.send_error(msg["id"], "invalid_request", str(err))

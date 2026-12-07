@@ -1,0 +1,28 @@
+name: Beta release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements_test.txt
+      - run: pytest tests
+      - run: npm ci && npm run check && npm test && npm run build
+        working-directory: frontend
+      - run: git diff --exit-code -- custom_components/thermis/frontend
+      - name: Pack integration
+        run: cd custom_components/thermis && zip -r ../../thermis.zip . -x '*__pycache__*' '*.pyc'
+      - name: Publish beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" thermis.zip --prerelease --title "$GITHUB_REF_NAME — shadow observation beta" --notes-file docs/RELEASE_NOTES.md

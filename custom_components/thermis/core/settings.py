@@ -1,0 +1,148 @@
+"""One typed schema for config flow, options, panel and configuration imports."""
+
+from __future__ import annotations
+
+import math
+import re
+from copy import deepcopy
+from datetime import datetime
+
+from .fields import FIELDS
+
+
+class InvalidSettings(ValueError):
+    def __init__(self, errors):
+        super().__init__("invalid_settings")
+        self.errors = errors
+
+
+def defaults():
+    return {f["key"]: deepcopy(f["default"]) for f in FIELDS}
+
+
+def validate(raw: dict, existing: dict | None = None) -> dict:
+    if not isinstance(raw, dict):
+        raise InvalidSettings({"base": "object_required"})
+    result = defaults()
+    result.update(existing or {})
+    errors = {}
+    bykey = {f["key"]: f for f in FIELDS}
+    for key, value in raw.items():
+        f = bykey.get(key)
+        if f is None:
+            errors[key] = "unknown_key"
+            continue
+        kind = f["kind"]
+        valid = True
+        if kind == "number":
+            valid = (
+                isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and math.isfinite(value)
+                and f["minimum"] <= value <= f["maximum"]
+            )
+        elif kind == "boolean":
+            valid = type(value) is bool
+        elif kind == "select":
+            valid = value in f["options"]
+        elif kind == "entity":
+            valid = isinstance(value, str) and (
+                value == "" or re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", value) is not None and value.split(".")[0] in f["domains"]
+            )
+        elif kind == "time":
+            valid = isinstance(value, str) and re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value) is not None
+        elif kind == "datetime":
+            try:
+                valid = value == "" or isinstance(value, str) and datetime.fromisoformat(value).tzinfo is not None
+            except (TypeError, ValueError):
+                valid = False
+        elif kind == "zones":
+            valid = isinstance(value, list) and len(value) <= 30
+            if valid:
+                ids = set()
+                targets = set()
+                for z in value:
+                    if not isinstance(z, dict) or set(z) - {
+                        "id",
+                        "name",
+                        "temperature",
+                        "humidity",
+                        "co2",
+                        "voc",
+                        "actuator",
+                        "window",
+                        "area",
+                        "device",
+                        "select_options",
+                        "number_min",
+                        "number_max",
+                    }:
+                        valid = False
+                        break
+                    zid = z.get("id")
+                    actuator = z.get("actuator", "")
+                    if not isinstance(zid, str) or not re.fullmatch(r"[a-z0-9_]{1,48}", zid) or zid in ids:
+                        valid = False
+                        break
+                    ids.add(zid)
+                    if not isinstance(z.get("name", ""), str) or len(z.get("name", "")) > 80:
+                        valid = False
+                        break
+                    for role in ["temperature", "humidity", "co2", "voc", "actuator", "window"]:
+                        eid = z.get(role, "")
+                        if not isinstance(eid, str) or (eid and re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", eid) is None):
+                            valid = False
+                        if eid and eid.split(".")[0] not in (
+                            {"climate", "fan", "select", "number"}
+                            if role == "actuator"
+                            else {"binary_sensor", "input_boolean"}
+                            if role == "window"
+                            else {"sensor"}
+                        ):
+                            valid = False
+                    if actuator and actuator in targets:
+                        valid = False
+                    targets.add(actuator)
+                    options = z.get("select_options", [])
+                    if not isinstance(options, list) or len(options) > 10 or any(not isinstance(o, str) or len(o) > 80 for o in options):
+                        valid = False
+                    for k in ["number_min", "number_max"]:
+                        v = z.get(k, 0 if k == "number_min" else 100)
+                        if not isinstance(v, (int, float)) or not math.isfinite(v) or not -10000 <= v <= 10000:
+                            valid = False
+                    if z.get("number_min", 0) >= z.get("number_max", 100):
+                        valid = False
+        if not valid:
+            errors[key] = "invalid_value"
+        else:
+            result[key] = deepcopy(value)
+    for lower, upper in [
+        ("min_temperature", "max_temperature"),
+        ("humidity_low", "humidity_high"),
+        ("co2_low", "co2_high"),
+        ("voc_low", "voc_high"),
+        ("boost_min_minutes", "boost_max_minutes"),
+        ("base_percentage", "boost_percentage"),
+    ]:
+        if lower in result and result[lower] >= result[upper]:
+            errors[lower] = "must_be_lower"
+    if "base_percentage" in result and result["fallback_percentage"] < result["base_percentage"]:
+        errors["fallback_percentage"] = "below_base"
+    if "frost_temperature" in result and result["frost_temperature"] > result["max_temperature"]:
+        errors["frost_temperature"] = "above_maximum"
+    if bool(result["vacation_start"]) != bool(result["vacation_end"]):
+        errors["vacation_start"] = "both_dates_required"
+    if result["vacation_start"] and result["vacation_end"] and not errors:
+        if datetime.fromisoformat(result["vacation_start"]) >= datetime.fromisoformat(result["vacation_end"]):
+            errors["vacation_end"] = "must_be_later"
+    if errors:
+        raise InvalidSettings(errors)
+    return result
+
+
+def import_config(document: dict, domain: str) -> dict:
+    if set(document) != {"domain", "version", "settings"} or document["domain"] != domain or document["version"] != 1:
+        raise InvalidSettings({"base": "configuration_version"})
+    result = validate(document["settings"])
+    result["mode"] = "shadow"
+    return result

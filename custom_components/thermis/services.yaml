@@ -1,0 +1,37 @@
+recalculate:
+  name: Recalculate
+  description: Refresh observations and proposals without granting physical control.
+  fields:
+    entry_id:
+      name: Integration entry
+      selector:
+        text:
+get_plan:
+  name: Get plan
+  description: Return the current qualified observations and shadow proposals.
+  fields:
+    entry_id:
+      name: Integration entry
+      selector:
+        text:
+propose:
+  name: Propose target
+  description: Audit a proposed target through the final safety gate. Shadow mode never sends it.
+  fields:
+    entry_id:
+      name: Integration entry
+      selector:
+        text:
+    zone:
+      name: Stable zone ID
+      required: true
+      selector:
+        text:
+    value:
+      name: Target temperature or ventilation percentage
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
