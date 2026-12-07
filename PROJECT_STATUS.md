@@ -4,6 +4,8 @@ Updated: 2026-12-07. **The full approved assignment is not complete.** An instal
 
 ## Beta 3 follow-up — 2026-12-07
 
+Released and installed through Marketplace: **v0.1.0-beta.3**. After restart the live runtime reports this version, `mode=shadow`, `armed=false`, no source issues and `sent_actions=0`. Both use ZEPHYR electricity prices and the configured bathroom source aggregate. Private household configuration and live evidence stay outside the public repositories.
+
 Live HA verification confirmed native friendly-name selector rendering and timezone date pickers. It also exposed initial select-option display mismatch, fixed with explicit selected options and two render regression tests. Beta 3 supersedes beta 2.
 
 ## Beta 2 improvements — 2026-12-07
