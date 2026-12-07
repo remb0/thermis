@@ -27,7 +27,7 @@ const server=http.createServer(async(req,res)=>{
   const snapshot=${JSON.stringify(snapshot)},fields=${JSON.stringify(fields)},settings=${JSON.stringify(settings)};
   const app=document.querySelector('${domain}-panel');app.hass={language:'nl',themes:{darkMode:${u.searchParams.get('dark')==='1'}},user:{is_admin:true},states:{'sensor.example_temperature':{state:'19.4',attributes:{friendly_name:'Voorbeeld temperatuur',device_class:'temperature'}},'sensor.example_humidity':{state:'58',attributes:{friendly_name:'Voorbeeld vochtigheid',device_class:'humidity'}}},callWS:async(msg)=>{if(msg.type.endsWith('/mutate')){window.lastMutation=msg;return {ok:true};}if(!msg.entry_id)return {entries:[{id:'example'}]};if(msg.view==='settings')return {fields,settings,config:{domain:'${domain}',version:1,settings}};if(msg.view==='diagnostics')return {mode:'shadow',armed:false};if(msg.view==='csv')return {csv:'start,amount,cost\\n'};return snapshot;}};
   </script></html>`);
- }catch(err){res.statusCode=404;res.end(String(err));}
+ }catch(err){res.statusCode=404;res.end('Fixture resource unavailable');}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
 const browser=await chromium.launch({headless:true});const report=[];

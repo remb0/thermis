@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
+from .compat import vol
 from .const import DOMAIN
 from .core.fields import FIELDS
 from .core.settings import InvalidSettings, defaults, validate

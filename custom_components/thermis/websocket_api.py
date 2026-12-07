@@ -5,12 +5,12 @@ from __future__ import annotations
 import csv
 import io
 
-import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
+from .compat import vol
 from .const import DOMAIN
 from .core.fields import FIELDS
 from .core.models import finite

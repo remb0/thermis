@@ -1,5 +1,12 @@
 name: Validate
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -14,6 +21,15 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: mypy custom_components/thermis
       - run: pytest tests
+  current-ha:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install homeassistant==2026.12.0
+      - run: python tools/current_smoke.py
   frontend:
     runs-on: ubuntu-latest
     defaults:
