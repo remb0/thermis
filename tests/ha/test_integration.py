@@ -22,6 +22,8 @@ async def setup(hass):
         {
             "id": "living",
             "name": "Example",
+            "external_controller": "none",
+            "ownership_reviewed": True,
             "temperature": "sensor.example_temperature",
             "humidity": "sensor.example_humidity",
             "actuator": "climate.example" if DOMAIN == "thermis" else "fan.example",

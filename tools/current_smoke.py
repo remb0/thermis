@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntries, ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import frame
+from homeassistant.helpers import area_registry, device_registry, entity_registry, frame
 
 
 async def check(domain):
@@ -18,7 +18,12 @@ async def check(domain):
     with tempfile.TemporaryDirectory() as folder:
         hass = HomeAssistant(folder)
         hass.config_entries = ConfigEntries(hass, {})
+        await hass.config_entries.async_initialize()
         frame.async_setup(hass)
+        device_registry.async_setup(hass)
+        await area_registry.async_load(hass)
+        await device_registry.async_load(hass)
+        await entity_registry.async_load(hass)
         settings = settings_module.defaults()
         settings["zones"] = [
             {
@@ -60,4 +65,4 @@ async def check(domain):
         print(domain, "Home Assistant 2026.12.0 coordinator, schema, persistence and shadow safety: PASS")
 
 
-asyncio.run(check("thermis"))
+asyncio.run(asyncio.wait_for(check("thermis"), 30))

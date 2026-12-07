@@ -8,7 +8,7 @@ from homeassistant.util import dt as dt_util
 
 def normalize_dates(changes):
     changes = dict(changes)
-    for key in ("vacation_start", "vacation_end"):
+    for key in ("vacation_start", "vacation_end", "planned_return"):
         value = changes.get(key)
         if not value:
             continue
@@ -31,4 +31,6 @@ def normalize_dates(changes):
         value = changes.get(key)
         if isinstance(value, str) and len(value) == 8 and value.endswith(":00"):
             changes[key] = value[:5]
+    if isinstance(changes.get("zones"), list):
+        changes["zones"] = [normalize_dates(z) if isinstance(z, dict) else z for z in changes["zones"]]
     return changes

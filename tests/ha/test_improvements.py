@@ -25,8 +25,9 @@ async def test_three_sources_quorum_age_and_recovery(hass, freezer):
     for name, value in [("a", 19), ("b", 20), ("c", 24)]:
         hass.states.async_set("sensor." + name, str(value), {"unit_of_measurement": "°C"})
     sample = c.zone_sample(zone, now, "temperature")
-    assert sample["value"] == 21
-    assert sample["peak"] == 24 and sample["valid_sources"] == 3
+    assert sample["value"] == 19.5
+    assert sample["peak"] == 24 and sample["valid_sources"] == 2
+    assert "source_outlier" in sample["sources"][2]["flags"]
     freezer.move_to(now + timedelta(minutes=31))
     for name, value in [("a", 19), ("b", 21)]:
         hass.states.async_set("sensor." + name, str(value), {"unit_of_measurement": "°C"})
@@ -64,12 +65,16 @@ async def test_actionable_control_requires_choice_and_rechecks_sources(hass):
     c = entry.runtime_data
     hass.states.async_set("climate.example", "heat", {"temperature": 17, "min_temp": 7, "max_temp": 30})
     hass.states.async_set("sensor.example_humidity", "85", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    c.manual_holds.clear()  # Fixture setup complete; deliberate manual changes are covered separately.
     await c.async_refresh()
     calls = []
 
     async def physical(call):
         calls.append(call.data)
 
+    await hass.async_block_till_done()
+    c.manual_holds.clear()
     hass.services.async_register(
         "climate" if DOMAIN == "thermis" else "fan", "set_temperature" if DOMAIN == "thermis" else "set_percentage", physical
     )
@@ -106,6 +111,8 @@ async def test_automatic_control_and_revocation(hass):
     async def physical(call):
         calls.append(call.data)
 
+    await hass.async_block_till_done()
+    c.manual_holds.clear()
     hass.services.async_register(
         "climate" if DOMAIN == "thermis" else "fan", "set_temperature" if DOMAIN == "thermis" else "set_percentage", physical
     )

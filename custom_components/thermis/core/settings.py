@@ -8,6 +8,7 @@ from copy import deepcopy
 from datetime import datetime
 
 from .fields import FIELDS
+from .planning import validate_schedule
 
 
 class InvalidSettings(ValueError):
@@ -86,6 +87,13 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
                         "humidity_sources",
                         "co2_sources",
                         "voc_sources",
+                        "schedule",
+                        "calendar",
+                        "calendar_policy",
+                        "planned_return",
+                        "return_target",
+                        "external_controller",
+                        "ownership_reviewed",
                     }:
                         valid = False
                         break
@@ -144,6 +152,33 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
                         or type(age) is not int
                         or not 60 <= age <= 86400
                         for e, age in ages.items()
+                    ):
+                        valid = False
+                    try:
+                        validate_schedule(z.get("schedule", []))
+                        maximum_target = 32 if "comfort_temperature" in result else 100
+                        if any(not 5 <= row["target"] <= maximum_target for row in z.get("schedule", [])):
+                            valid = False
+                        planned = z.get("planned_return", "")
+                        if planned and (not isinstance(planned, str) or datetime.fromisoformat(planned).tzinfo is None):
+                            valid = False
+                    except (ValueError, TypeError, KeyError):
+                        valid = False
+                    calendar = z.get("calendar", "")
+                    if not isinstance(calendar, str) or calendar and re.fullmatch(r"calendar\.[a-z0-9_]+", calendar) is None:
+                        valid = False
+                    if z.get("calendar_policy", "observe") not in ("observe", "away", "comfort"):
+                        valid = False
+                    if (
+                        z.get("external_controller", "unknown") not in ("unknown", "none", "node_red", "other")
+                        or type(z.get("ownership_reviewed", False)) is not bool
+                    ):
+                        valid = False
+                    return_target = z.get("return_target", 20 if "comfort_temperature" in result else 25)
+                    if (
+                        type(return_target) not in (int, float)
+                        or not math.isfinite(return_target)
+                        or not 5 <= return_target <= (32 if "comfort_temperature" in result else 100)
                     ):
                         valid = False
                     options = z.get("select_options", [])

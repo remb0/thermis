@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import json
 import logging
 import math
 from collections import deque
@@ -9,34 +12,49 @@ from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from .conflicts import ownership_report
 from .const import DOMAIN, VERSION
 from .control import Control
+from .core.drying_model import Episodes
+from .core.environment_model import fit_environment, predict_environment
+from .core.forecast_validation import capture, evaluate
 from .core.heating import forecast, learned_rates, target
 from .core.history import merge_records, meter_delta
 from .core.models import Sample, finite
+from .core.planning import anticipate, next_change, scheduled
+from .core.quality import Quality
+from .core.reference import daily_rows, reference_report, stage_models, ventilation_reference
 from .core.safety import Gate
 from .core.settings import validate
 from .core.tariffs import Tariff, allocate, cost
 from .core.ventilation import Drying, heat_loss, psychrometrics
 from .core.zephyr_prices import from_plan
 from .dates import normalize_dates
+from .observability import Observability, actual_value
 from .sources import Sources
 
 LOGGER = logging.getLogger(__name__)
 
 
-class Coordinator(Control, Sources, DataUpdateCoordinator):
+class Coordinator(Control, Sources, Observability, DataUpdateCoordinator):
     def __init__(self, hass, entry):
         super().__init__(hass, LOGGER, name=DOMAIN, update_interval=timedelta(minutes=1), config_entry=entry)
         self.entry = entry
         self.settings = validate(dict(entry.options))
+        self.learning_context = self.context_key(self.settings)
         self.gate = Gate()
         self.init_control()
+        self.init_observability()
+        self.quality = Quality()
+        self.episodes = Episodes()
+        self.forecast_records = []
+        self.dispatch_lock = asyncio.Lock()
         self.electricity_tariffs = []
         self.mode = "shadow"  # restart/reload always disarms, regardless of persisted requested mode
         self.records = []
@@ -46,11 +64,29 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
         self.drying = {}
         self.last_actions = {}
         self.previous_meter = None
+        self.previous_water = None
+        self.water_records = []
         self.weather = []
         self.weather_at = None
         self.issues = []
         self.model_days = []
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.history")
+
+    @staticmethod
+    def context_key(settings):
+        keys = (
+            "zones",
+            "presence",
+            "weather",
+            "outdoor_temperature",
+            "outdoor_humidity",
+            "degree_day_base",
+            "comfort_temperature",
+            "night_temperature",
+            "away_temperature",
+            "summer_mode",
+        )
+        return hashlib.sha256(json.dumps({k: settings.get(k) for k in keys}, sort_keys=True).encode()).hexdigest()[:16]
 
     async def restore(self):
         try:
@@ -59,6 +95,18 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
             self.observations.extend(saved.get("observations", [])[-20000:])
             self.events.extend(saved.get("events", [])[-500:])
             self.model_days = saved.get("model_days", [])[-365:]
+            self.manual_holds = {
+                k: v
+                for k, v in saved.get("manual_holds", {}).items()
+                if isinstance(v, dict) and finite(v.get("until")) is not None and v["until"] > dt_util.utcnow().timestamp()
+            }
+            self.quality.tracks = saved.get("source_quality", {})
+            self.episodes.active = saved.get("active_episodes", {})
+            self.episodes.completed = saved.get("completed_episodes", [])[-100:]
+            self.forecast_records = saved.get("forecast_records", [])[-4000:]
+            self.action_audit = saved.get("action_audit", [])[-500:]
+            self.water_records = saved.get("water_records", [])[-20000:]
+            self.practice = saved.get("practice", {})
             now = dt_util.utcnow().timestamp()
             self.overrides = {
                 k: v
@@ -81,6 +129,14 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
             "events": list(self.events),
             "overrides": self.overrides,
             "model_days": self.model_days,
+            "manual_holds": self.manual_holds,
+            "source_quality": self.quality.tracks,
+            "active_episodes": self.episodes.active,
+            "completed_episodes": self.episodes.completed,
+            "forecast_records": self.forecast_records,
+            "action_audit": self.action_audit,
+            "water_records": self.water_records,
+            "practice": self.practice,
         }
 
     async def save(self):
@@ -109,6 +165,20 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
                 value = None
         elif role == "voc":
             if unit not in ("µg/m³", "μg/m³", "µg/m3") or finite(value, 0, 100000) is None:
+                value = None
+        elif role == "water_meter":
+            if unit in ("m³", "m3") and value is not None:
+                value *= 1000
+            elif unit not in ("L", "l"):
+                value = None
+            if finite(value, 0) is None:
+                value = None
+        elif role == "water_flow":
+            if unit in ("m³/h", "m3/h") and value is not None:
+                value *= 1000 / 60
+            elif unit not in ("L/min", "l/min"):
+                value = None
+            if finite(value, 0, 10000) is None:
                 value = None
         elif role == "gas_meter":
             if unit not in ("m³", "m3") or finite(value, 0) is None:
@@ -161,23 +231,7 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
         )
 
     def actual(self, zone):
-        st = self.hass.states.get(zone.get("actuator", ""))
-        if st is None or st.state in ("unavailable", "unknown"):
-            return None
-        domain = st.domain
-        if domain == "climate":
-            return finite(st.attributes.get("temperature"))
-        if domain == "fan":
-            return finite(st.attributes.get("percentage"), 0, 100)
-        if domain == "number":
-            value = finite(st.state)
-            lo = zone.get("number_min", 0)
-            hi = zone.get("number_max", 100)
-            return (value - lo) / (hi - lo) * 100 if value is not None and hi > lo else None
-        if domain == "select":
-            options = zone.get("select_options", [])
-            return 100 * (options.index(st.state) + 1) / len(options) if st.state in options else None
-        return None
+        return actual_value(zone, self.hass.states.get(zone.get("actuator", "")))
 
     async def get_weather(self, now):
         entity = self.settings["weather"]
@@ -200,12 +254,18 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
                     temp = (temp - 32) * 5 / 9
                 elif unit != "°C":
                     continue
+                wind_value = finite(item.get("wind_speed"), 0, 1000)
+                cloud_value = finite(item.get("cloud_coverage"), 0, 100)
                 self.weather.append(
                     {
                         "at": dt_util.as_utc(at).isoformat(),
                         "temperature": temp,
                         "wind": item.get("wind_speed"),
                         "sun": item.get("cloud_coverage"),
+                        "wind_ms": wind_value / (3.6 if st and st.attributes.get("wind_speed_unit") == "km/h" else 1)
+                        if wind_value is not None
+                        else None,
+                        "solar_proxy": 1 - cloud_value / 100 if cloud_value is not None else None,
                     }
                 )
         except HomeAssistantError:
@@ -311,15 +371,75 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
         pause = self.boolean(self.settings["manual_pause"])
         paused = bool(self.settings["manual_pause"]) and pause is not False
         self.read_zephyr_prices(now)
+        self.confirm_actions(now)
+        weather_state = self.hass.states.get(self.settings["weather"]) if self.settings["weather"] else None
+        attrs = weather_state.attributes if weather_state else {}
+        wind = finite(attrs.get("wind_speed"), 0, 1000)
+        wind = wind / 3.6 if wind is not None and attrs.get("wind_speed_unit") == "km/h" else wind
+        cloud = finite(attrs.get("cloud_coverage"), 0, 100)
+        solar = 1 - cloud / 100 if cloud is not None else None
+        power = self.read(self.settings.get("power", ""), now, "power") if DOMAIN == "aeris" else None
+        water_flow = self.read(self.settings.get("water_flow", ""), now, "water_flow") if DOMAIN == "aeris" else None
+        water_meter = self.read(self.settings.get("water_meter", ""), now, "water_meter") if DOMAIN == "aeris" else None
+        water_today = (
+            self.read(
+                self.settings.get("water_today", ""),
+                now,
+                "water_meter",
+                maximum_age=(now - local.replace(hour=0, minute=0, second=0, microsecond=0)).total_seconds() + 3600,
+            )
+            if DOMAIN == "aeris"
+            else None
+        )
+        water_state = self.state("water_meter")
+        water_at = (getattr(water_state, "last_reported", None) or water_state.last_updated) if water_state else None
+        if water_meter is not None and water_at:
+            if self.previous_water and water_at > self.previous_water[0]:
+                begin, old = self.previous_water
+                delta, quality = meter_delta(old, water_meter, (water_at - begin).total_seconds(), self.settings["stale_seconds"])
+                if delta is not None:
+                    self.water_records = merge_records(
+                        self.water_records,
+                        [
+                            {
+                                "id": begin.isoformat(),
+                                "start": begin.isoformat(),
+                                "end": water_at.isoformat(),
+                                "liters": delta,
+                                "quality": quality,
+                            }
+                        ],
+                    )
+            self.previous_water = (water_at, water_meter)
+        else:
+            self.previous_water = None
+        status_state = self.state("shower_status")
+        shower_status = None
+        if status_state and status_state.state not in ("unknown", "unavailable"):
+            status_at = getattr(status_state, "last_reported", None) or status_state.last_updated
+            if 0 <= (now - status_at).total_seconds() <= self.settings["stale_seconds"]:
+                shower_status = str(status_state.state)[:80]
         zones = []
         for z in self.settings["zones"]:
             samples = {role: self.zone_sample(z, now, role) for role in ("temperature", "humidity", "co2", "voc")}
             temperature, humidity, co2, voc = [samples[role]["value"] for role in ("temperature", "humidity", "co2", "voc")]
             actual = self.actual(z)
+            hold = self.hold_for(z["id"], now)
+            calendar = await self.calendar_for(z, now)
+            local_presence = presence
+            if calendar["available"] and calendar["active"] and calendar["policy"] != "observe":
+                local_presence = calendar["policy"] == "comfort"
+            next_event = next_change(z, self.settings, local, actual, calendar_events=calendar["events"])
+            owners = await ownership_report(self.hass, z.get("actuator", ""), z)
+            drying_model = {}
+            environment = {}
+            planning = {"next": next_event, "ready": True, "reason": "weekly_schedule"}
             override = self.overrides.get(z["id"])
             window = self.boolean(z.get("window", ""))
             psych = psychrometrics(temperature, humidity)
-            previous = [o for o in self.observations if o.get("zone") == z["id"]][-3000:]
+            previous = [o for o in self.observations if o.get("zone") == z["id"] and o.get("learning_context") == self.learning_context][
+                -3000:
+            ]
             gradient = None
             if previous and humidity is not None and previous[-1].get("humidity") is not None:
                 elapsed = (now.timestamp() - previous[-1]["at"]) / 60
@@ -332,7 +452,7 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
                         z,
                         self.settings,
                         local,
-                        present=presence,
+                        present=local_presence,
                         vacation=vacation,
                         window=window,
                         temperature=temperature,
@@ -342,11 +462,20 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
                     )
                 )
                 rates = learned_rates(previous, self.settings["learning_samples"])
+                next_event = next_change(z, self.settings, local, decision["desired"], calendar_events=calendar["events"])
+                planning = anticipate(decision, z, self.settings, local, temperature, rates, next_event, local_presence, vacation)
+                environment = fit_environment(previous)
                 prediction = (
-                    forecast(local, temperature, self.weather, rates, self.settings, z, presence, vacation, override)
+                    forecast(local, temperature, self.weather, rates, self.settings, z, local_presence, vacation, override)
                     if temperature is not None
                     else []
                 )
+                qualified = (
+                    predict_environment(local, temperature, self.weather, environment, self.settings, z, local_presence, vacation, override)
+                    if temperature is not None
+                    else []
+                )
+                prediction = qualified or prediction
             else:
                 dry = self.drying.setdefault(z["id"], Drying())
                 decision = dry.evaluate(
@@ -368,12 +497,34 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
                 if override and now.timestamp() < override["until"]:
                     decision["desired"] = max(self.settings["base_percentage"], override["value"])
                 decision.update(zone=z["id"], actual=actual, kind="calculated")
+                scheduled_target = scheduled(z, local)
+                if scheduled_target is not None and decision["reason"] in ("base_ventilation", "dry"):
+                    decision.update(desired=max(self.settings["base_percentage"], scheduled_target), reason="weekly_schedule")
+                drying_model = self.episodes.update(
+                    z["id"],
+                    {
+                        "at": now.timestamp(),
+                        "humidity": humidity,
+                        "temperature": temperature,
+                        "actual": actual,
+                        "shower": shower,
+                        "gradient": gradient,
+                        "outside_absolute": outside_abs,
+                        "learning_context": self.learning_context,
+                    },
+                    self.settings,
+                    previous,
+                )
                 rates = {}
-                prediction = []
+                prediction = drying_model["forecast"]
             st = self.hass.states.get(z.get("actuator", ""))
             heating = st.attributes.get("hvac_action") == "heating" if st else None
             if paused:
                 decision["blocked"] = "manual_override"
+            if hold:
+                decision.update(desired=hold["value"], reason="manual_control", blocked="manual_control")
+            if owners["blocked"] and z.get("actuator"):
+                decision["blocked"] = decision.get("blocked") or "competing_controller"
             self.observations.append(
                 {
                     "at": now.timestamp(),
@@ -386,8 +537,21 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
                     "actual": actual,
                     "desired": decision["desired"],
                     "shower": shower,
-                    "presence": presence,
+                    "presence": local_presence,
+                    "home_presence": presence,
+                    "learning_context": self.learning_context,
                     "outside": outside,
+                    "wind_ms": wind,
+                    "solar_proxy": solar,
+                    "power": power if z.get("actuator") else None,
+                    "humidity_target": self.settings.get("humidity_low"),
+                    "desired_stage": (
+                        100 * max(1, math.ceil(decision["desired"] / 100 * len(z["select_options"]))) / len(z["select_options"])
+                    )
+                    if decision.get("desired") is not None and z.get("select_options")
+                    else decision.get("desired"),
+                    "water_flow": water_flow,
+                    "shower_status": shower_status,
                     "reason": decision["reason"],
                 }
             )
@@ -402,6 +566,9 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
             )
             if not z.get("control_enabled", True):
                 decision["blocked"] = "analysis_only"
+            metric = "temperature" if DOMAIN == "thermis" else "humidity"
+            validation = evaluate(self.forecast_records, self.observations, z["id"], metric, now.timestamp())
+            capture(self.forecast_records, prediction, z["id"], metric, now.timestamp())
             zones.append(
                 {
                     **z,
@@ -411,6 +578,13 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
                     "voc": voc,
                     **psych,
                     "samples": samples,
+                    "manual_hold": hold,
+                    "owners": owners,
+                    "planning": planning,
+                    "drying_model": drying_model if DOMAIN == "aeris" else None,
+                    "environment_model": environment if DOMAIN == "thermis" else None,
+                    "forecast_validation": validation,
+                    "calendar_status": {"available": calendar["available"], "active": calendar["active"], "policy": calendar["policy"]},
                     "humidity_gradient": gradient,
                     "decision": decision,
                     "rates": rates,
@@ -468,6 +642,41 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
         today = [r for r in self.records if dt_util.as_local(datetime.fromisoformat(r["start"])).date() == local.date()]
         measured = sum(r["amount"] for r in today if r.get("amount") is not None)
         priced = [r for r in today if r.get("cost") is not None]
+        observed_days = daily_rows(
+            self.records, list(self.observations), str(dt_util.get_default_time_zone()), local, self.settings.get("degree_day_base", 18)
+        )
+        if DOMAIN == "thermis":
+            combined = {r["day"]: r for r in self.model_days}
+            for row in observed_days:
+                if row.get("complete") or not combined.get(row["day"], {}).get("complete"):
+                    combined[row["day"]] = row
+            self.model_days = sorted(combined.values(), key=lambda r: r["day"])[-365:]
+        reference = (
+            reference_report(self.model_days, int(self.settings.get("minimum_model_days", 14)), int(self.settings.get("learning_days", 30)))
+            if DOMAIN == "thermis"
+            else ventilation_reference(list(self.observations), local)
+        )
+        stages = stage_models(list(self.observations)) if DOMAIN == "aeris" else {}
+        maintenance = self.maintenance_report(zones, now, stages)
+        if power is not None:
+            for zone in zones:
+                if not zone.get("actuator"):
+                    continue
+                previous_power = [o for o in self.observations if o.get("zone") == zone["id"] and o["at"] < now.timestamp() - 300]
+                baseline = stage_models(previous_power).get(str(round(zone["decision"].get("actual") or 0)), {})
+                recent = [
+                    o
+                    for o in self.observations
+                    if o.get("zone") == zone["id"] and now.timestamp() - o["at"] <= 180 and o.get("power") is not None
+                ]
+                if (
+                    baseline.get("ready")
+                    and len(recent) >= 3
+                    and all(o["power"] > max(baseline["watts"] * 1.5, baseline["watts"] + 3) for o in recent)
+                ):
+                    maintenance.append(
+                        {"code": "ventilator_power_anomaly", "zone": zone["id"], "watts": power, "reference_watts": baseline["watts"]}
+                    )
         totals = {
             "amount_observed_today": measured,
             "cost_observed_today": sum(r["cost"] for r in priced) if priced else None,
@@ -506,6 +715,24 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
             "weather": self.weather,
             "history": list(self.observations),
             "model_days": self.model_days,
+            "reference": reference,
+            "daily_coverage": observed_days[-7:],
+            "stage_models": stages,
+            "water": {
+                "flow_l_min": water_flow,
+                "today_liters": water_today,
+                "total_liters": water_meter,
+                "observed_liters": sum(
+                    r["liters"] for r in self.water_records if dt_util.as_local(datetime.fromisoformat(r["start"])).date() == local.date()
+                ),
+                "today_source": "existing_daily_counter" if self.settings.get("water_today") else "observed_only",
+                "scope": "whole_house_not_shower_only",
+                "status": shower_status,
+            },
+            "maintenance": maintenance,
+            "shower_history": self.episodes.public_history(),
+            "action_audit": self.action_audit[-50:],
+            "practice": self.practice,
         }
         await self.process_control(data)
         data["proposals"] = self.proposal_list(now)
@@ -524,7 +751,19 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
             if actuator and actuator.split(".")[0] not in allowed:
                 raise HomeAssistantError("unsupported_actuator")
         # Panel updates do not grant physical authority. Runtime mode is still explicit.
+        context = self.context_key(settings)
+        if context != self.learning_context:
+            self.forecast_records.clear()
+            self.previous_meter = None
+            for episode in self.episodes.active.values():
+                episode.update(ended=episode["last_at"], complete=False, reason="settings_changed")
+                self.episodes.completed.append(episode)
+            self.episodes.active.clear()
+        if settings.get("water_meter") != self.settings.get("water_meter"):
+            self.previous_water = None
+        self.learning_context = context
         self.settings = settings
+        self.calendar_cache.clear()
         self.disarm()
         self.mode = "shadow"
         self.hass.config_entries.async_update_entry(self.entry, options=settings)
@@ -532,6 +771,10 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
         await self.async_request_refresh()
 
     async def request(self, zone_id, value, *, approved=False, snapshot=None):
+        async with self.dispatch_lock:
+            return await self._request_locked(zone_id, value, approved=approved, snapshot=snapshot)
+
+    async def _request_locked(self, zone_id, value, *, approved=False, snapshot=None):
         """The only physical path; no service names accepted from the caller."""
         zone = next((z for z in self.settings["zones"] if z["id"] == zone_id), None)
         if zone is None:
@@ -557,6 +800,8 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
             or current["decision"].get("blocked") not in (None, "shadow", "not_armed", "approval_required")
         ):
             fresh = False
+        if self.hold_for(zone_id, now):
+            fresh = False
         if zone.get("window") and self.boolean(zone["window"]) is not False:
             fresh = False
         if self.settings["manual_pause"] and self.boolean(self.settings["manual_pause"]) is not False:
@@ -575,10 +820,10 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
         # Any enabled automation mentioning this target is conservatively considered an owner.
         from .conflicts import conflicting_controllers
 
-        conflicts = await conflicting_controllers(self.hass, actuator)
+        conflicts = await conflicting_controllers(self.hass, actuator, zone)
 
         async def send(target_entity, desired):
-            if epoch != self.control_epoch or not self.gate.armed:
+            if epoch != self.control_epoch or not self.gate.armed or self.hold_for(zone_id, dt_util.utcnow()):
                 raise HomeAssistantError("authority_changed")
             domain = target_entity.split(".")[0]
             if DOMAIN == "thermis" and domain == "climate":
@@ -606,8 +851,28 @@ class Coordinator(Control, Sources, DataUpdateCoordinator):
                 payload = {"value": number_value}
             else:
                 raise HomeAssistantError("unsupported_actuator")
-            await self.hass.services.async_call(domain, service, {"entity_id": target_entity, **payload}, blocking=True)
-            self.last_actions[zone_id] = now
+            context = Context()
+            self.command_contexts[context.id] = now.timestamp()
+            expected = desired
+            if domain == "select":
+                expected = 100 * (options.index(option) + 1) / len(options)
+            audit = {
+                "id": context.id,
+                "zone": zone_id,
+                "requested": desired,
+                "expected": expected,
+                "sent_at": now.timestamp(),
+                "status": "pending",
+            }
+            self.action_audit.append(audit)
+            self.last_actions[zone_id] = dt_util.utcnow()
+            try:
+                await self.hass.services.async_call(
+                    domain, service, {"entity_id": target_entity, **payload}, blocking=True, context=context
+                )
+            except HomeAssistantError:
+                audit["status"] = "failed"
+                raise
 
         reason = await self.gate.dispatch(
             mode=self.mode,

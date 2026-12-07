@@ -34,6 +34,11 @@ def target(
     end = settings["weekend_end"] if weekend else settings["comfort_end"]
     reason = "comfort" if in_window(now, begin, end) else "night"
     value = settings[reason + "_temperature"]
+    from .planning import scheduled
+
+    planned = scheduled(zone, now)
+    if planned is not None:
+        value, reason = planned, "weekly_schedule"
     if present is False:
         value = settings["away_temperature"]
         reason = "away"
@@ -122,7 +127,9 @@ def forecast(
         loss = rate["cooling"]["value"] * max(0, value - outdoor_temp) / 20
         change = (rate["heating"]["value"] if heat else -loss) * hours
         value += change
-        uncertainty = (rate["heating"]["spread"] + rate["cooling"]["spread"]) * (max(0, (at - now).total_seconds() / 3600) ** 0.5)
+        uncertainty = max(0.15, rate["heating"]["spread"] + rate["cooling"]["spread"] + 0.1) * (
+            max(0, (at - now).total_seconds() / 3600) ** 0.5
+        )
         rows.append(
             {
                 "at": at.isoformat(),

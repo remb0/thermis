@@ -52,7 +52,13 @@
           "hot_water_threshold": "Warmwaterdetectie",
           "electricity_price_source": "Bron elektriciteitstarieven",
           "notification_service": "Telefoon voor keuzenotificaties",
-          "proposal_seconds": "Geldigheid keuzevoorstel"
+          "proposal_seconds": "Geldigheid keuzevoorstel",
+          "manual_hold_minutes": "Handmatige bediening respecteren",
+          "sensor_flatline_hours": "Waarschuwing onveranderde sensor",
+          "maintenance_delay_minutes": "Melding langdurige bronuitval",
+          "predictive_start": "Geleerd voorverwarmen voorstellen",
+          "predictive_stop": "Geleerd eerder stoppen voorstellen",
+          "preheat_max_minutes": "Maximale voorverwarmtijd"
         },
         "data_description": {
           "mode": "Shadow berekent voorstellen zonder apparaten aan te sturen. Automatisch en advies vereisen apart verleende, tijdelijke aanstuurbevoegdheid; een herstart trekt die in.",
@@ -102,7 +108,13 @@
           "hot_water_threshold": "Boven deze gemeten temperatuur is tapwatergebruik mogelijk. Alleen een schatting; gelijktijdige verwarming blijft onbekend.",
           "electricity_price_source": "ZEPHYR: neemt all-in kwartierprijzen over, zonder opnieuw belasting toe te voegen. Gas blijft apart. Bij ontbrekende ZEPHYR-prijzen blijft de prijs onbekend.",
           "notification_service": "Optionele notify.mobile_app-dienst. Voorstellen zijn altijd ook in het paneel beschikbaar. Shadow-testkeuzes sturen nooit apparaten aan.",
-          "proposal_seconds": "Na deze tijd vervalt een voorstel. Voor uitvoering worden bronnen, conflicten en doel opnieuw gecontroleerd."
+          "proposal_seconds": "Na deze tijd vervalt een voorstel. Voor uitvoering worden bronnen, conflicten en doel opnieuw gecontroleerd.",
+          "manual_hold_minutes": "Een veranderde apparaatinstelling van buiten deze integratie pauzeert de zone tijdelijk. Hervat eerder via de zoneknop. Eigen opdrachten worden via hun context herkend.",
+          "sensor_flatline_hours": "Langdurig exact dezelfde waarde is een aandachtspunt, geen bewezen storing. Uitschieters worden alleen uitgesloten wanneer twee andere onafhankelijke bronnen overeenstemmen.",
+          "maintenance_delay_minutes": "Aanhoudende bronuitval wordt apart als onderhoudspunt getoond. Normale bronbewaking blijft direct actief.",
+          "predictive_start": "Alleen met voldoende opwarm- en afkoelmetingen. Respecteert vakantie, ramen, handbediening en aanstuurbevoegdheid.",
+          "predictive_stop": "Alleen vlak voor een lager doel en wanneer de conservatieve afkoelschatting het huidige comfort behoudt.",
+          "preheat_max_minutes": "Harde bovengrens; zonder passend geleerd model wordt geen vervroeging voorgesteld."
         }
       }
     },
@@ -166,7 +178,13 @@
           "hot_water_threshold": "Warmwaterdetectie",
           "electricity_price_source": "Bron elektriciteitstarieven",
           "notification_service": "Telefoon voor keuzenotificaties",
-          "proposal_seconds": "Geldigheid keuzevoorstel"
+          "proposal_seconds": "Geldigheid keuzevoorstel",
+          "manual_hold_minutes": "Handmatige bediening respecteren",
+          "sensor_flatline_hours": "Waarschuwing onveranderde sensor",
+          "maintenance_delay_minutes": "Melding langdurige bronuitval",
+          "predictive_start": "Geleerd voorverwarmen voorstellen",
+          "predictive_stop": "Geleerd eerder stoppen voorstellen",
+          "preheat_max_minutes": "Maximale voorverwarmtijd"
         },
         "data_description": {
           "mode": "Shadow berekent voorstellen zonder apparaten aan te sturen. Automatisch en advies vereisen apart verleende, tijdelijke aanstuurbevoegdheid; een herstart trekt die in.",
@@ -216,7 +234,13 @@
           "hot_water_threshold": "Boven deze gemeten temperatuur is tapwatergebruik mogelijk. Alleen een schatting; gelijktijdige verwarming blijft onbekend.",
           "electricity_price_source": "ZEPHYR: neemt all-in kwartierprijzen over, zonder opnieuw belasting toe te voegen. Gas blijft apart. Bij ontbrekende ZEPHYR-prijzen blijft de prijs onbekend.",
           "notification_service": "Optionele notify.mobile_app-dienst. Voorstellen zijn altijd ook in het paneel beschikbaar. Shadow-testkeuzes sturen nooit apparaten aan.",
-          "proposal_seconds": "Na deze tijd vervalt een voorstel. Voor uitvoering worden bronnen, conflicten en doel opnieuw gecontroleerd."
+          "proposal_seconds": "Na deze tijd vervalt een voorstel. Voor uitvoering worden bronnen, conflicten en doel opnieuw gecontroleerd.",
+          "manual_hold_minutes": "Een veranderde apparaatinstelling van buiten deze integratie pauzeert de zone tijdelijk. Hervat eerder via de zoneknop. Eigen opdrachten worden via hun context herkend.",
+          "sensor_flatline_hours": "Langdurig exact dezelfde waarde is een aandachtspunt, geen bewezen storing. Uitschieters worden alleen uitgesloten wanneer twee andere onafhankelijke bronnen overeenstemmen.",
+          "maintenance_delay_minutes": "Aanhoudende bronuitval wordt apart als onderhoudspunt getoond. Normale bronbewaking blijft direct actief.",
+          "predictive_start": "Alleen met voldoende opwarm- en afkoelmetingen. Respecteert vakantie, ramen, handbediening en aanstuurbevoegdheid.",
+          "predictive_stop": "Alleen vlak voor een lager doel en wanneer de conservatieve afkoelschatting het huidige comfort behoudt.",
+          "preheat_max_minutes": "Harde bovengrens; zonder passend geleerd model wordt geen vervroeging voorgesteld."
         }
       }
     },

@@ -633,3 +633,87 @@ FIELDS.extend(
         },
     ]
 )
+
+
+FIELDS.extend(
+    [
+        {
+            "key": "manual_hold_minutes",
+            "kind": "number",
+            "default": 120,
+            "minimum": 5,
+            "maximum": 1440,
+            "unit": "min",
+            "group": "general",
+            "label": {"nl": "Handmatige bediening respecteren", "en": "Respect manual control"},
+            "help": {
+                "nl": "Een veranderde apparaatinstelling van buiten deze integratie pauzeert de zone tijdelijk. Hervat eerder via de zoneknop. Eigen opdrachten worden via hun context herkend.",
+                "en": "A changed device target from outside this integration temporarily pauses the zone. Resume earlier with the zone button. Own commands are recognized by context.",
+            },
+        },
+        {
+            "key": "sensor_flatline_hours",
+            "kind": "number",
+            "default": 24,
+            "minimum": 2,
+            "maximum": 168,
+            "unit": "h",
+            "group": "advanced",
+            "label": {"nl": "Waarschuwing onveranderde sensor", "en": "Unchanged sensor warning"},
+            "help": {
+                "nl": "Langdurig exact dezelfde waarde is een aandachtspunt, geen bewezen storing. Uitschieters worden alleen uitgesloten wanneer twee andere onafhankelijke bronnen overeenstemmen.",
+                "en": "An unchanged value is a warning, not proof of failure. Outliers are excluded only when two independent peers agree.",
+            },
+        },
+        {
+            "key": "maintenance_delay_minutes",
+            "kind": "number",
+            "default": 30,
+            "minimum": 5,
+            "maximum": 1440,
+            "unit": "min",
+            "group": "advanced",
+            "label": {"nl": "Melding langdurige bronuitval", "en": "Sustained source outage warning"},
+            "help": {
+                "nl": "Aanhoudende bronuitval wordt apart als onderhoudspunt getoond. Normale bronbewaking blijft direct actief.",
+                "en": "Sustained outages are also shown as maintenance items. Ordinary source checks remain immediate.",
+            },
+        },
+        {
+            "key": "predictive_start",
+            "kind": "boolean",
+            "default": True,
+            "group": "comfort",
+            "label": {"nl": "Geleerd voorverwarmen voorstellen", "en": "Propose learned preheating"},
+            "help": {
+                "nl": "Alleen met voldoende opwarm- en afkoelmetingen. Respecteert vakantie, ramen, handbediening en aanstuurbevoegdheid.",
+                "en": "Requires qualified heating and cooling samples. Respects vacation, windows, manual control and authority.",
+            },
+        },
+        {
+            "key": "predictive_stop",
+            "kind": "boolean",
+            "default": True,
+            "group": "comfort",
+            "label": {"nl": "Geleerd eerder stoppen voorstellen", "en": "Propose learned early stop"},
+            "help": {
+                "nl": "Alleen vlak voor een lager doel en wanneer de conservatieve afkoelschatting het huidige comfort behoudt.",
+                "en": "Only shortly before a lower target when the conservative cooling estimate preserves current comfort.",
+            },
+        },
+        {
+            "key": "preheat_max_minutes",
+            "kind": "number",
+            "default": 180,
+            "minimum": 15,
+            "maximum": 360,
+            "unit": "min",
+            "group": "comfort",
+            "label": {"nl": "Maximale voorverwarmtijd", "en": "Maximum preheat lead"},
+            "help": {
+                "nl": "Harde bovengrens; zonder passend geleerd model wordt geen vervroeging voorgesteld.",
+                "en": "Hard limit; without a qualified learned model no earlier start is proposed.",
+            },
+        },
+    ]
+)

@@ -20,11 +20,13 @@ class Control:
     async_request_refresh: Any
     async_update_listeners: Any
     request: Any
+    practice: Any
 
     def init_control(self):
         self.control = "shadow"
         self.proposals = {}
         self.proposal_recent = {}
+        self.practice = {}
         self.control_lock = asyncio.Lock()
         self.control_epoch = 0
         self.unsub_notification = None
@@ -47,6 +49,11 @@ class Control:
         await self.async_request_refresh()
 
     def proposal_list(self, now):
+        expired = [p for p in self.proposals.values() if p["expires"] <= now.timestamp()]
+        for proposal in expired:
+            self.note("proposal_expired", zone=proposal["zone"], simulation=proposal["simulation"])
+            if proposal["simulation"]:
+                self.practice["expired"] = {"at": now.isoformat(), "verified": True}
         self.proposals = {k: p for k, p in self.proposals.items() if p["expires"] > now.timestamp()}
         return list(self.proposals.values())
 
@@ -70,6 +77,7 @@ class Control:
             "expires": now.timestamp() + self.settings["proposal_seconds"],
             "simulation": simulation,
             "epoch": self.control_epoch,
+            "delivery": "panel_only",
         }
         self.proposals[token] = proposal
         self.proposal_recent[zone_id] = (proposal["value"], now.timestamp())
@@ -100,11 +108,15 @@ class Control:
                         },
                         blocking=True,
                     )
+                    proposal["delivery"] = "phone_service_accepted"
+                    if simulation:
+                        self.practice["sent"] = {"at": now.isoformat(), "verified": True, "meaning": "notify_service_accepted_not_receipt"}
                 except HomeAssistantError:
+                    proposal["delivery"] = "failed"
                     self.issues.append({"code": "notification_delivery_failed"})
         return proposal
 
-    async def respond(self, token, choice):
+    async def respond(self, token, choice, *, via="panel"):
         if choice not in ("accept", "skip"):
             raise HomeAssistantError("invalid_choice")
         async with self.control_lock:
@@ -112,8 +124,10 @@ class Control:
             now = dt_util.utcnow()
             if proposal is None or proposal["expires"] <= now.timestamp() or proposal["epoch"] != self.control_epoch:
                 raise HomeAssistantError("proposal_expired")
+            if proposal["simulation"]:
+                self.practice["accepted" if choice == "accept" else "skipped"] = {"at": now.isoformat(), "verified": True, "via": via}
             if choice == "skip" or proposal["simulation"]:
-                self.note("proposal_skipped" if choice == "skip" else "proposal_simulated", zone=proposal["zone"])
+                self.note("proposal_skipped" if choice == "skip" else "proposal_simulated", zone=proposal["zone"], via=via)
                 self.async_update_listeners()
                 return {"sent": False, "blocked": "skipped" if choice == "skip" else "simulation"}
             if self.control != "with_notifications" or not self.gate.armed:
@@ -176,7 +190,7 @@ class Control:
             if len(parts) != 2:
                 return
             try:
-                await self.respond(*parts)
+                await self.respond(*parts, via="phone")
             except HomeAssistantError as err:
                 self.note("proposal_rejected", reason=str(err))
 

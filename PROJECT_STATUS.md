@@ -2,6 +2,10 @@
 
 Updated: 2026-12-07. **The full approved assignment is not complete.** An installed, tested shadow-observation beta is delivered; advanced control, comprehensive migration and calibrated savings remain in progress.
 
+## v0.2 follow-up — release candidate
+
+Implemented and locally validated changes are described in [acceptance coverage](docs/ACCEPTANCE_020.md) and [release notes](docs/RELEASE_NOTES.md). Installation state must be checked after release.
+
 ## Beta 3 follow-up — 2026-12-07
 
 Released and installed through Marketplace: **v0.1.0-beta.3**. After restart the live runtime reports this version, `mode=shadow`, `armed=false`, no source issues and `sent_actions=0`. Both use ZEPHYR electricity prices and the configured bathroom source aggregate. Private household configuration and live evidence stay outside the public repositories.
@@ -62,14 +66,9 @@ Verification: complete Python/HA tests (THERMIS 99, AERIS 102), mypy, Ruff, fron
 
 ## Remaining work
 
-Tracked as issues [#12–#18](https://github.com/remb0/thermis/issues), milestones 0.1 / 0.2 / 0.3:
+The v0.2 follow-up implements source-quality checks, setup wizard, weekly/calendar/return planning, qualified thermal/drying forecasts, manual priority, expanded ownership analysis, maintenance, action auditing and qualified reference UI. See docs/ACCEPTANCE_020.md for evidence and limits.
 
-1. Complete private migration coverage, historical journal/helper/degree-day/shower imports, source coverage and idempotent Sheets delivery design. Existing history is preserved, not fully surfaced in the new charts.
-2. Full zone wizard/device/area discovery; independent weekly zone schedules, calendar/planned-return semantics, conditional advanced settings and complete translated diagnostic/group labels.
-3. Wire qualified complete-day coverage to gas reference model and savings UI; calibrated heat-loss/wind/solar models, uncertainty, predictive start/stop, budgets, reference winters and source-strategy comparisons.
-4. Rich per-shower history/water correlation/costs and boiler efficiency; learned ventilation dry times and forecasts, seasonal/night optimization, condensate/mold risk, maintenance/power anomalies. **AERIS humidity forecast curves are not implemented in this beta.**
-5. Deeper ownership analysis (including dynamic targets/Node-RED), optional climate proxy, subscription API and additional migration/storage/multizone/cooperation/Recorder/performance tests.
-6. Sensor freshness/placement/calibration review and sustained shadow observation before any activation proposal. No automatic financial savings claim or autonomous-control readiness.
+Still open in the original broad assignment: comprehensive historical migration and external export/dependency coverage, shared subscription/event contracts, richer per-shower energy/cost attribution and seasonal optimization, sustained qualified reference data and explicit physical commissioning. No autonomous-readiness or causal savings claim is made.
 
 ## Recovery and next session
 

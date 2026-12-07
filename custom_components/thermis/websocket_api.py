@@ -15,12 +15,15 @@ from .const import DOMAIN
 from .core.fields import FIELDS
 from .core.models import finite
 from .core.settings import InvalidSettings, import_config
+from .dates import normalize_dates
+from .setup_view import discover, settings_impact
 
 
 @callback
 def register_commands(hass):
     websocket_api.async_register_command(hass, read)
     websocket_api.async_register_command(hass, mutate)
+    websocket_api.async_register_command(hass, preview)
 
 
 def coordinator(hass, entry_id):
@@ -34,7 +37,7 @@ def coordinator(hass, entry_id):
     {
         vol.Required("type"): DOMAIN + "/read",
         vol.Optional("entry_id"): str,
-        vol.Optional("view", default="snapshot"): vol.In(["snapshot", "settings", "csv", "diagnostics"]),
+        vol.Optional("view", default="snapshot"): vol.In(["snapshot", "settings", "csv", "diagnostics", "setup"]),
     }
 )
 @websocket_api.async_response
@@ -45,7 +48,12 @@ async def read(hass, connection, msg):
             connection.send_result(msg["id"], {"entries": [{"id": e.entry_id, "title": e.title} for e in entries]})
             return
         c = coordinator(hass, msg["entry_id"])
-        if msg["view"] == "settings":
+        if msg["view"] == "setup":
+            if not connection.user.is_admin:
+                connection.send_error(msg["id"], "unauthorized", "Administrator required")
+                return
+            result = discover(hass)
+        elif msg["view"] == "settings":
             if not connection.user.is_admin:
                 connection.send_error(msg["id"], "unauthorized", "Administrator required")
                 return
@@ -97,6 +105,7 @@ async def read(hass, connection, msg):
                 "control",
                 "test_proposal",
                 "respond",
+                "resume_zone",
             ]
         ),
         vol.Optional("data", default={}): dict,
@@ -110,7 +119,14 @@ async def mutate(hass, connection, msg):
         data = msg["data"]
         action = msg["action"]
         result = {"ok": True}
-        if action == "control":
+        if action == "resume_zone":
+            zone = data.get("zone")
+            if not any(z["id"] == zone for z in c.settings["zones"]):
+                raise HomeAssistantError("unknown_zone")
+            c.manual_holds.pop(zone, None)
+            c.note("manual_control_resumed", zone=zone)
+            await c.async_request_refresh()
+        elif action == "control":
             await c.set_control(data.get("control"))
         elif action == "test_proposal":
             await c.async_request_refresh()
@@ -121,7 +137,8 @@ async def mutate(hass, connection, msg):
         elif action == "settings":
             await c.set_settings(data)
         elif action == "import":
-            await c.set_settings(import_config(data, DOMAIN))
+            document = {**data, "settings": normalize_dates(data.get("settings", {}))}
+            await c.set_settings(import_config(document, DOMAIN))
         elif action == "reset":
             from .core.settings import defaults
 
@@ -167,6 +184,19 @@ async def mutate(hass, connection, msg):
                 raise HomeAssistantError("invalid_value")
             result = await c.request(data.get("zone"), value, approved=False)
         connection.send_result(msg["id"], result)
+    except InvalidSettings as err:
+        connection.send_error(msg["id"], "invalid_settings", str(err.errors))
+    except (HomeAssistantError, ValueError, TypeError) as err:
+        connection.send_error(msg["id"], "invalid_request", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): DOMAIN + "/preview", vol.Required("entry_id"): str, vol.Required("data"): dict})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def preview(hass, connection, msg):
+    try:
+        c = coordinator(hass, msg["entry_id"])
+        connection.send_result(msg["id"], settings_impact(c.settings, msg["data"]))
     except InvalidSettings as err:
         connection.send_error(msg["id"], "invalid_settings", str(err.errors))
     except (HomeAssistantError, ValueError, TypeError) as err:
