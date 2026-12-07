@@ -1,0 +1,3 @@
+
+# Lit bundles contain intentional whitespace inside string literals.
+custom_components/*/frontend/*.js -whitespace

@@ -16,10 +16,10 @@ class Pause(Entity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs):
         self.coordinator.mode = "paused"
-        self.coordinator.gate.armed = False
+        self.coordinator.disarm()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs):
         self.coordinator.mode = "shadow"
-        self.coordinator.gate.armed = False
+        self.coordinator.disarm()
         await self.coordinator.async_request_refresh()

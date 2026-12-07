@@ -1,0 +1,183 @@
+"""Temporary authority and single-use expiring proposals; restart always disarms."""
+
+import asyncio
+import secrets
+from typing import Any
+
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
+
+
+class Control:
+    # Host attributes provided by Coordinator (runtime mixin contract).
+    settings: Any
+    hass: Any
+    issues: Any
+    entry: Any
+    gate: Any
+    data: Any
+    note: Any
+    async_request_refresh: Any
+    async_update_listeners: Any
+    request: Any
+
+    def init_control(self):
+        self.control = "shadow"
+        self.proposals = {}
+        self.proposal_recent = {}
+        self.control_lock = asyncio.Lock()
+        self.control_epoch = 0
+        self.unsub_notification = None
+
+    def disarm(self):
+        self.control_epoch += 1
+        self.gate.armed = False
+        self.control = "shadow"
+        self.proposals.clear()
+
+    async def set_control(self, control):
+        if control not in ("shadow", "with_notifications", "without_notifications"):
+            raise HomeAssistantError("invalid_control")
+        async with self.control_lock:
+            self.disarm()
+            self.control = control
+            self.mode = {"shadow": "shadow", "with_notifications": "advice", "without_notifications": "automatic"}[control]
+            self.gate.armed = control != "shadow"
+            self.note("control_changed", control=control)
+        await self.async_request_refresh()
+
+    def proposal_list(self, now):
+        self.proposals = {k: p for k, p in self.proposals.items() if p["expires"] > now.timestamp()}
+        return list(self.proposals.values())
+
+    async def create_proposal(self, zone_id, *, simulation=False):
+        data = self.data or {}
+        zone = next((z for z in data.get("zones", []) if z["id"] == zone_id), None)
+        if zone is None or zone["decision"].get("desired") is None:
+            raise HomeAssistantError("no_proposal")
+        now = dt_util.utcnow()
+        for p in self.proposal_list(now):
+            if p["zone"] == zone_id and p["simulation"] == simulation and p["value"] == zone["decision"]["desired"]:
+                return p
+        # A newer target invalidates previous choices for this zone.
+        self.proposals = {k: p for k, p in self.proposals.items() if p["zone"] != zone_id}
+        token = secrets.token_hex(16)
+        proposal = {
+            "id": token,
+            "zone": zone_id,
+            "name": zone.get("name", zone_id),
+            "value": zone["decision"]["desired"],
+            "expires": now.timestamp() + self.settings["proposal_seconds"],
+            "simulation": simulation,
+            "epoch": self.control_epoch,
+        }
+        self.proposals[token] = proposal
+        self.proposal_recent[zone_id] = (proposal["value"], now.timestamp())
+        self.note("proposal_created", zone=zone_id, simulation=simulation)
+        service = self.settings["notification_service"]
+        if service:
+            domain, _, name = service.partition(".")
+            if domain != "notify" or not name.startswith("mobile_app_") or not self.hass.services.has_service(domain, name):
+                self.issues.append({"code": "notification_service_unavailable"})
+            else:
+                from .const import DOMAIN
+
+                prefix = f"{DOMAIN}:{self.entry.entry_id}:{token}:"
+                try:
+                    await self.hass.services.async_call(
+                        domain,
+                        name,
+                        {
+                            "title": DOMAIN.upper() + (" · Shadow-test" if simulation else " · Voorstel"),
+                            "message": f"{proposal['name']}: {proposal['value']} " + ("°C" if DOMAIN == "thermis" else "%"),
+                            "data": {
+                                "tag": DOMAIN + "_" + zone_id,
+                                "actions": [
+                                    {"action": prefix + "accept", "title": "Simuleren" if simulation else "Uitvoeren"},
+                                    {"action": prefix + "skip", "title": "Overslaan"},
+                                ],
+                            },
+                        },
+                        blocking=True,
+                    )
+                except HomeAssistantError:
+                    self.issues.append({"code": "notification_delivery_failed"})
+        return proposal
+
+    async def respond(self, token, choice):
+        if choice not in ("accept", "skip"):
+            raise HomeAssistantError("invalid_choice")
+        async with self.control_lock:
+            proposal = self.proposals.pop(token, None)  # consume before awaiting: replay cannot execute
+            now = dt_util.utcnow()
+            if proposal is None or proposal["expires"] <= now.timestamp() or proposal["epoch"] != self.control_epoch:
+                raise HomeAssistantError("proposal_expired")
+            if choice == "skip" or proposal["simulation"]:
+                self.note("proposal_skipped" if choice == "skip" else "proposal_simulated", zone=proposal["zone"])
+                self.async_update_listeners()
+                return {"sent": False, "blocked": "skipped" if choice == "skip" else "simulation"}
+            if self.control != "with_notifications" or not self.gate.armed:
+                raise HomeAssistantError("not_armed")
+            # Refresh every source and re-evaluate the exact proposal immediately before dispatch.
+            self.proposal_recent[proposal["zone"]] = (proposal["value"], now.timestamp())
+            await self.async_request_refresh()
+            zone = next((z for z in (self.data or {}).get("zones", []) if z["id"] == proposal["zone"]), None)
+            if proposal["expires"] <= dt_util.utcnow().timestamp() or proposal["epoch"] != self.control_epoch:
+                raise HomeAssistantError("proposal_expired")
+            if zone is None or zone["decision"].get("desired") != proposal["value"]:
+                raise HomeAssistantError("proposal_changed")
+            return await self.request(proposal["zone"], proposal["value"], approved=True)
+
+    async def process_control(self, data):
+        if not self.gate.armed:
+            return
+        for zone in data["zones"]:
+            decision = zone["decision"]
+            if not zone.get("actuator") or not zone.get("control_enabled", True) or decision.get("desired") is None:
+                continue
+            if decision.get("blocked") not in (None, "approval_required") or decision["desired"] == decision.get("actual"):
+                continue
+            if self.control == "without_notifications":
+                try:
+                    result = await self.request(zone["id"], decision["desired"], snapshot=data)
+                    if result["blocked"]:
+                        decision["blocked"] = result["blocked"]
+                except HomeAssistantError:
+                    self.disarm()
+                    self.mode = "shadow"
+                    data.update(mode="shadow", armed=False, control="shadow")
+                    decision["blocked"] = "service_failed"
+                    self.note("action_failed", zone=zone["id"], reason="service_failed")
+                    break
+            elif self.control == "with_notifications":
+                recent = self.proposal_recent.get(zone["id"])
+                if recent is None or recent[0] != decision["desired"] or data["timestamp"] - recent[1] >= 1800:
+                    old_data = self.data
+                    self.data = data
+                    try:
+                        await self.create_proposal(zone["id"])
+                    finally:
+                        self.data = old_data
+
+    def listen_notifications(self):
+        from .const import DOMAIN
+
+        async def receive(event):
+            action = event.data.get("action", "")
+            prefix = f"{DOMAIN}:{self.entry.entry_id}:"
+            if not isinstance(action, str) or not action.startswith(prefix):
+                return
+            # Bus events are callable by authenticated clients: require a real administrator context.
+            user = await self.hass.auth.async_get_user(event.context.user_id) if event.context.user_id else None
+            if user is None or not user.is_admin:
+                self.note("notification_unauthorized")
+                return
+            parts = action[len(prefix) :].split(":")
+            if len(parts) != 2:
+                return
+            try:
+                await self.respond(*parts)
+            except HomeAssistantError as err:
+                self.note("proposal_rejected", reason=str(err))
+
+        self.unsub_notification = self.hass.bus.async_listen("mobile_app_notification_action", receive)

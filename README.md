@@ -2,7 +2,7 @@
 
 An independent Home Assistant custom integration inspired by [ZEPHYR](https://github.com/cardinal808/ZEPHYR), with licensed reuse of its degree-day utilities, settings helpers, typography and theme.
 
-**Shadow observation beta. The full assignment is still in progress. Physical control is locked; savings and prediction quality require calibration.** See [project status](PROJECT_STATUS.md), [specification](docs/SPECIFICATION.md) and [source analysis](docs/ZEPHYR_ANALYSIS.md).
+**Shadow observation beta. The full assignment is still in progress. Starts disarmed in Shadow Mode. Administrators can explicitly grant session-only physical authority, with actionable approval or without notifications. Savings and prediction quality require calibration.** See [project status](PROJECT_STATUS.md), [specification](docs/SPECIFICATION.md) and [source analysis](docs/ZEPHYR_ANALYSIS.md).
 
 Provides a five-tab panel, observations, source checks, validated settings, proposal history, CSV export and anonymous diagnostics. Prediction curves appear only when prerequisites are met; missing measurements remain unknown. The repository contains no household-specific configuration.
 
@@ -15,6 +15,16 @@ Provides a five-tab panel, observations, source checks, validated settings, prop
 5. Keep existing controllers and helpers. Confirm units, freshness, tariff validity and diagnostics before drawing conclusions.
 
 Frontend JavaScript and fonts ship in `custom_components/thermis/frontend`; no Node runtime is needed on Home Assistant. For manual installation copy `custom_components/thermis` into the HA config directory's `custom_components` folder.
+
+## Sources, zones and control (beta 2)
+
+- Pick entities by their Home Assistant friendly names. For each measured quantity, select one or several sources and choose mean or median, minimum valid source count, and optional source-specific maximum age. Unknown, invalid and stale readings are excluded; the panel shows inclusion, age and quorum. A Min/Max helper can still be selected as a single source.
+- Assign rooms to Ground floor, First floor or Attic. Use the floor display filter to browse; use the separate control toggle to include or exclude a zone from decisions. AERIS actuators can select which zones determine their demand. A local high humidity/CO₂/VOC reading retains safety priority over an average.
+- Select ZEPHYR for all-in contractual electricity quarters. It is optional and read-only; no battery or ZEPHYR setting is changed. Indicative quarters are excluded. If ZEPHYR is absent or incompatible, prices remain unknown until the user selects a different source. THERMIS gas prices keep their independent source.
+- Vacation start/end use Home Assistant's timezone, independent of browser timezone. DST gaps and repeated wall times are rejected; end must follow start.
+- The Control tab offers Shadow, physical control without notifications, and physical control with actionable notifications. Only an administrator can grant authority; restart, unload, mode or settings changes revoke it. Existing controller conflicts, source freshness and device limits still block dispatch. Existing household controllers are never disabled automatically.
+- Test a proposal in Shadow with **Simulate / Skip**. Live approval uses an opaque single-use ID and expiry, re-evaluates the desired target and sources, and cannot be replayed. Optional `notify.mobile_app_*` delivery contains the same choices; the panel always remains available. Mobile action events require an administrator user context; clients omitting that context must use the panel. Phone destination is selected in Settings.
+- Installed/latest versions and release notes are displayed using Marketplace's existing `update` entity; no independent polling or automatic installation is added.
 
 ## Dashboard card
 

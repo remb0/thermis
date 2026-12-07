@@ -591,3 +591,45 @@ FIELDS: list[dict[str, Any]] = [
         "group": "advanced",
     },
 ]
+
+FIELDS.extend(
+    [
+        {
+            "key": "electricity_price_source",
+            "kind": "select",
+            "default": "entity",
+            "label": {"nl": "Bron elektriciteitstarieven", "en": "Electricity tariff source"},
+            "help": {
+                "nl": "ZEPHYR: neemt all-in kwartierprijzen over, zonder opnieuw belasting toe te voegen. Gas blijft apart. Bij ontbrekende ZEPHYR-prijzen blijft de prijs onbekend.",
+                "en": "ZEPHYR supplies all-in quarter-hour prices without adding taxes again. Gas is separate. Missing ZEPHYR prices remain unknown.",
+            },
+            "options": ["entity", "zephyr"],
+            "group": "tariffs",
+        },
+        {
+            "key": "notification_service",
+            "kind": "text",
+            "default": "",
+            "label": {"nl": "Telefoon voor keuzenotificaties", "en": "Phone for actionable notifications"},
+            "help": {
+                "nl": "Optionele notify.mobile_app-dienst. Voorstellen zijn altijd ook in het paneel beschikbaar. Shadow-testkeuzes sturen nooit apparaten aan.",
+                "en": "Optional notify.mobile_app service. Proposals are always available in the panel. Shadow test choices never control devices.",
+            },
+            "group": "general",
+        },
+        {
+            "key": "proposal_seconds",
+            "kind": "number",
+            "default": 300,
+            "minimum": 60,
+            "maximum": 1800,
+            "unit": "s",
+            "label": {"nl": "Geldigheid keuzevoorstel", "en": "Proposal lifetime"},
+            "help": {
+                "nl": "Na deze tijd vervalt een voorstel. Voor uitvoering worden bronnen, conflicten en doel opnieuw gecontroleerd.",
+                "en": "Proposals expire after this duration. Sources, conflicts and target are checked again before execution.",
+            },
+            "group": "advanced",
+        },
+    ]
+)

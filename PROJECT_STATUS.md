@@ -2,7 +2,16 @@
 
 Updated: 2026-12-07. **The full approved assignment is not complete.** An installed, tested shadow-observation beta is delivered; advanced control, comprehensive migration and calibrated savings remain in progress.
 
-## Released and installed
+## Beta 2 improvements — 2026-12-07
+
+Implemented: read-only ZEPHYR electricity adapter; friendly-name native entity selectors; HA-timezone vacation pickers and DST validation; three floor categories with separate display and control participation; mean/median multi-source readings with quorum, peak protection, age limits and detailed diagnostics; explicit session-only authority, expiring single-use actionable proposals and Shadow simulations; Marketplace version display.
+
+The beta 1 locked-control restriction below is historical. Beta 2 exposes an administrator-only authority choice; installation/reload still starts disarmed. Physical paths were tested with fictitious services, not commissioned on household hardware. Keep existing controllers and remain in Shadow until practical commissioning is explicitly approved. The full original assignment remains incomplete.
+
+Verification: complete Python/HA tests (THERMIS 99, AERIS 102), mypy, Ruff, frontend lint/TypeScript, 6 frontend unit tests each, exact HA 2026.12 smoke, and 12 Chromium scenarios including mobile settings overflow, date edits and native multi-source selector events. Release/install state must be verified separately.
+
+## Beta 1 released and installed (historical)
+
 
 - Public repository: https://github.com/remb0/thermis
 - HACS prerelease: [v0.1.0-beta.1](https://github.com/remb0/thermis/releases/tag/v0.1.0-beta.1), with built JavaScript/fonts and installation ZIP.
@@ -53,7 +62,7 @@ Tracked as issues [#12–#18](https://github.com/remb0/thermis/issues), mileston
 2. Full zone wizard/device/area discovery; independent weekly zone schedules, calendar/planned-return semantics, conditional advanced settings and complete translated diagnostic/group labels.
 3. Wire qualified complete-day coverage to gas reference model and savings UI; calibrated heat-loss/wind/solar models, uncertainty, predictive start/stop, budgets, reference winters and source-strategy comparisons.
 4. Rich per-shower history/water correlation/costs and boiler efficiency; learned ventilation dry times and forecasts, seasonal/night optimization, condensate/mold risk, maintenance/power anomalies. **AERIS humidity forecast curves are not implemented in this beta.**
-5. Expiring interactive notification approvals, deeper ownership analysis (including dynamic targets/Node-RED), optional climate proxy, subscription API and additional migration/storage/multizone/cooperation/Recorder/performance tests.
+5. Deeper ownership analysis (including dynamic targets/Node-RED), optional climate proxy, subscription API and additional migration/storage/multizone/cooperation/Recorder/performance tests.
 6. Sensor freshness/placement/calibration review and sustained shadow observation before any activation proposal. No automatic financial savings claim or autonomous-control readiness.
 
 ## Recovery and next session

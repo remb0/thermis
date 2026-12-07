@@ -49,7 +49,15 @@ async def read(hass, connection, msg):
             if not connection.user.is_admin:
                 connection.send_error(msg["id"], "unauthorized", "Administrator required")
                 return
-            result = {"fields": FIELDS, "settings": c.settings, "config": {"domain": DOMAIN, "version": 1, "settings": c.settings}}
+            result = {
+                "fields": FIELDS,
+                "settings": c.settings,
+                "timezone": str(dt_util.get_default_time_zone()),
+                "notification_services": [
+                    "notify." + s for s in hass.services.async_services().get("notify", {}) if s.startswith("mobile_app_")
+                ],
+                "config": {"domain": DOMAIN, "version": 1, "settings": c.settings},
+            }
         elif msg["view"] == "diagnostics":
             from .diagnostics import async_get_config_entry_diagnostics
 
@@ -65,7 +73,7 @@ async def read(hass, connection, msg):
             writer.writerows(c.records)
             result = {"csv": out.getvalue()}
         else:
-            result = c.data or {}
+            result = {**(c.data or {}), "proposals": c.proposal_list(dt_util.utcnow())}
         connection.send_result(msg["id"], result)
     except HomeAssistantError as err:
         connection.send_error(msg["id"], "not_loaded", str(err))
@@ -76,7 +84,20 @@ async def read(hass, connection, msg):
         vol.Required("type"): DOMAIN + "/mutate",
         vol.Required("entry_id"): str,
         vol.Required("action"): vol.In(
-            ["settings", "import", "reset", "override", "clear_override", "request", "approve", "mode", "reconstruct"]
+            [
+                "settings",
+                "import",
+                "reset",
+                "override",
+                "clear_override",
+                "request",
+                "approve",
+                "mode",
+                "reconstruct",
+                "control",
+                "test_proposal",
+                "respond",
+            ]
         ),
         vol.Optional("data", default={}): dict,
     }
@@ -89,7 +110,15 @@ async def mutate(hass, connection, msg):
         data = msg["data"]
         action = msg["action"]
         result = {"ok": True}
-        if action == "settings":
+        if action == "control":
+            await c.set_control(data.get("control"))
+        elif action == "test_proposal":
+            await c.async_request_refresh()
+            result = await c.create_proposal(data.get("zone"), simulation=True)
+            c.async_update_listeners()
+        elif action == "respond":
+            result = await c.respond(data.get("id"), data.get("choice"))
+        elif action == "settings":
             await c.set_settings(data)
         elif action == "import":
             await c.set_settings(import_config(data, DOMAIN))
@@ -129,14 +158,14 @@ async def mutate(hass, connection, msg):
                 raise HomeAssistantError("invalid_mode")
             # This API does not arm a controller. Shadow cannot be bypassed by selecting automatic.
             c.mode = data["mode"]
-            c.gate.armed = False
+            c.disarm()
             c.note("mode_changed", mode=c.mode)
             await c.async_request_refresh()
         else:
             value = finite(data.get("value"), 0, 100)
             if value is None:
                 raise HomeAssistantError("invalid_value")
-            result = await c.request(data.get("zone"), value, approved=action == "approve")
+            result = await c.request(data.get("zone"), value, approved=False)
         connection.send_result(msg["id"], result)
     except InvalidSettings as err:
         connection.send_error(msg["id"], "invalid_settings", str(err.errors))

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "THERMIS · Installatie",
-        "description": "Start in Shadow Mode. Configureer na installatie de zones in het zijbalkpaneel. Fysieke aansturing is in deze bèta geblokkeerd.",
+        "description": "Start in Shadow Mode. Stel zones in via het zijpaneel. Fysieke bevoegdheid moet per sessie expliciet worden verleend.",
         "data": {
           "mode": "Bedrijfsmodus",
           "stale_seconds": "Maximale meetleeftijd",
@@ -49,7 +49,10 @@
           "supplier_markup": "Leveranciersopslag",
           "vat": "Btw-fractie",
           "fixed_daily": "Vaste kosten per dag",
-          "hot_water_threshold": "Warmwaterdetectie"
+          "hot_water_threshold": "Warmwaterdetectie",
+          "electricity_price_source": "Bron elektriciteitstarieven",
+          "notification_service": "Telefoon voor keuzenotificaties",
+          "proposal_seconds": "Geldigheid keuzevoorstel"
         },
         "data_description": {
           "mode": "Shadow berekent voorstellen zonder apparaten aan te sturen. Automatisch en advies vereisen apart verleende, tijdelijke aanstuurbevoegdheid; een herstart trekt die in.",
@@ -96,7 +99,10 @@
           "supplier_markup": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
           "vat": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
           "fixed_daily": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
-          "hot_water_threshold": "Boven deze gemeten temperatuur is tapwatergebruik mogelijk. Alleen een schatting; gelijktijdige verwarming blijft onbekend."
+          "hot_water_threshold": "Boven deze gemeten temperatuur is tapwatergebruik mogelijk. Alleen een schatting; gelijktijdige verwarming blijft onbekend.",
+          "electricity_price_source": "ZEPHYR: neemt all-in kwartierprijzen over, zonder opnieuw belasting toe te voegen. Gas blijft apart. Bij ontbrekende ZEPHYR-prijzen blijft de prijs onbekend.",
+          "notification_service": "Optionele notify.mobile_app-dienst. Voorstellen zijn altijd ook in het paneel beschikbaar. Shadow-testkeuzes sturen nooit apparaten aan.",
+          "proposal_seconds": "Na deze tijd vervalt een voorstel. Voor uitvoering worden bronnen, conflicten en doel opnieuw gecontroleerd."
         }
       }
     },
@@ -111,7 +117,7 @@
     "step": {
       "init": {
         "title": "THERMIS · Installatie",
-        "description": "Start in Shadow Mode. Configureer na installatie de zones in het zijbalkpaneel. Fysieke aansturing is in deze bèta geblokkeerd.",
+        "description": "Start in Shadow Mode. Stel zones in via het zijpaneel. Fysieke bevoegdheid moet per sessie expliciet worden verleend.",
         "data": {
           "mode": "Bedrijfsmodus",
           "stale_seconds": "Maximale meetleeftijd",
@@ -157,7 +163,10 @@
           "supplier_markup": "Leveranciersopslag",
           "vat": "Btw-fractie",
           "fixed_daily": "Vaste kosten per dag",
-          "hot_water_threshold": "Warmwaterdetectie"
+          "hot_water_threshold": "Warmwaterdetectie",
+          "electricity_price_source": "Bron elektriciteitstarieven",
+          "notification_service": "Telefoon voor keuzenotificaties",
+          "proposal_seconds": "Geldigheid keuzevoorstel"
         },
         "data_description": {
           "mode": "Shadow berekent voorstellen zonder apparaten aan te sturen. Automatisch en advies vereisen apart verleende, tijdelijke aanstuurbevoegdheid; een herstart trekt die in.",
@@ -204,7 +213,10 @@
           "supplier_markup": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
           "vat": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
           "fixed_daily": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
-          "hot_water_threshold": "Boven deze gemeten temperatuur is tapwatergebruik mogelijk. Alleen een schatting; gelijktijdige verwarming blijft onbekend."
+          "hot_water_threshold": "Boven deze gemeten temperatuur is tapwatergebruik mogelijk. Alleen een schatting; gelijktijdige verwarming blijft onbekend.",
+          "electricity_price_source": "ZEPHYR: neemt all-in kwartierprijzen over, zonder opnieuw belasting toe te voegen. Gas blijft apart. Bij ontbrekende ZEPHYR-prijzen blijft de prijs onbekend.",
+          "notification_service": "Optionele notify.mobile_app-dienst. Voorstellen zijn altijd ook in het paneel beschikbaar. Shadow-testkeuzes sturen nooit apparaten aan.",
+          "proposal_seconds": "Na deze tijd vervalt een voorstel. Voor uitvoering worden bronnen, conflicten en doel opnieuw gecontroleerd."
         }
       }
     },

@@ -135,3 +135,15 @@ export function wrongDomain(text: string, domain: string): string | null {
   const m = /^([a-z_]+)\.[a-z0-9_]+$/.exec(text.trim());
   return m && m[1] !== domain ? m[1] : null;
 }
+
+/** A datetime-local picker represents HA wall time, never the browser's timezone. */
+export function datetimeInZone(value: string, zone: string): string {
+  if (!value || !/(Z|[+-]\d{2}:\d{2})$/.test(value)) return value;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('sv-SE', {
+    timeZone: zone, year:'numeric', month:'2-digit', day:'2-digit',
+    hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+  }).formatToParts(date).map(p=>[p.type,p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "THERMIS · Setup",
-        "description": "Starts in Shadow Mode. Configure zones in the sidebar panel after setup. Physical control is locked in this beta.",
+        "description": "Starts in Shadow Mode. Configure zones in the sidebar panel. Physical authority must be granted explicitly each session.",
         "data": {
           "mode": "Operating mode",
           "stale_seconds": "Maximum sample age",
@@ -49,7 +49,10 @@
           "supplier_markup": "Supplier markup",
           "vat": "VAT fraction",
           "fixed_daily": "Fixed daily costs",
-          "hot_water_threshold": "Hot-water threshold"
+          "hot_water_threshold": "Hot-water threshold",
+          "electricity_price_source": "Electricity tariff source",
+          "notification_service": "Phone for actionable notifications",
+          "proposal_seconds": "Proposal lifetime"
         },
         "data_description": {
           "mode": "Shadow computes proposals without controlling devices. Automatic and advice need separate temporary control authority; restart revokes it.",
@@ -96,7 +99,10 @@
           "supplier_markup": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption.",
           "vat": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption.",
           "fixed_daily": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption.",
-          "hot_water_threshold": "Above this measured temperature hot-water consumption is possible. Estimated only; simultaneous heating remains unknown."
+          "hot_water_threshold": "Above this measured temperature hot-water consumption is possible. Estimated only; simultaneous heating remains unknown.",
+          "electricity_price_source": "ZEPHYR supplies all-in quarter-hour prices without adding taxes again. Gas is separate. Missing ZEPHYR prices remain unknown.",
+          "notification_service": "Optional notify.mobile_app service. Proposals are always available in the panel. Shadow test choices never control devices.",
+          "proposal_seconds": "Proposals expire after this duration. Sources, conflicts and target are checked again before execution."
         }
       }
     },
@@ -111,7 +117,7 @@
     "step": {
       "init": {
         "title": "THERMIS · Setup",
-        "description": "Starts in Shadow Mode. Configure zones in the sidebar panel after setup. Physical control is locked in this beta.",
+        "description": "Starts in Shadow Mode. Configure zones in the sidebar panel. Physical authority must be granted explicitly each session.",
         "data": {
           "mode": "Operating mode",
           "stale_seconds": "Maximum sample age",
@@ -157,7 +163,10 @@
           "supplier_markup": "Supplier markup",
           "vat": "VAT fraction",
           "fixed_daily": "Fixed daily costs",
-          "hot_water_threshold": "Hot-water threshold"
+          "hot_water_threshold": "Hot-water threshold",
+          "electricity_price_source": "Electricity tariff source",
+          "notification_service": "Phone for actionable notifications",
+          "proposal_seconds": "Proposal lifetime"
         },
         "data_description": {
           "mode": "Shadow computes proposals without controlling devices. Automatic and advice need separate temporary control authority; restart revokes it.",
@@ -204,7 +213,10 @@
           "supplier_markup": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption.",
           "vat": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption.",
           "fixed_daily": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption.",
-          "hot_water_threshold": "Above this measured temperature hot-water consumption is possible. Estimated only; simultaneous heating remains unknown."
+          "hot_water_threshold": "Above this measured temperature hot-water consumption is possible. Estimated only; simultaneous heating remains unknown.",
+          "electricity_price_source": "ZEPHYR supplies all-in quarter-hour prices without adding taxes again. Gas is separate. Missing ZEPHYR prices remain unknown.",
+          "notification_service": "Optional notify.mobile_app service. Proposals are always available in the panel. Shadow test choices never control devices.",
+          "proposal_seconds": "Proposals expire after this duration. Sources, conflicts and target are checked again before execution."
         }
       }
     },

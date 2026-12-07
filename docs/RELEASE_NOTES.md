@@ -1,5 +1,11 @@
-# Shadow observation beta
+# v0.1.0-beta.2 — sources, zones and actionable choices
 
-Implemented configuration flows, a five-tab panel, source validation, qualified interval accounting, proposal safety gate and local observation history. Physical authority is locked.
+- Read contractual all-in electricity quarter prices from optional ZEPHYR; keep gas separate and never apply taxes twice or charge indicative forecasts.
+- Native HA entity pickers show friendly names and accept multiple sources per quantity. Mean/median readings exclude stale or invalid sources and require a configured quorum; the panel shows source ages and exclusions.
+- Floor grouping and display filter, per-zone control participation and AERIS per-actuator source-zone selection. High local humidity/CO₂/VOC remains decisive.
+- Vacation date/time pickers in HA timezone with start/end and DST validation.
+- Administrator-only temporary physical authority, with or without actionable notifications. Authority is revoked on restart, unload, mode or configuration changes. Existing controller conflicts remain blocking.
+- Single-use expiring proposals, phone notification target selection and panel fallback. Simulate/skip proposals safely in Shadow. Device limits, source freshness, proposal changes, minimum switching interval and manual controls are checked before dispatch.
+- Installed/latest Marketplace version and release notes in each panel; clearer source diagnostics.
 
-The full approved assignment is not complete. Read PROJECT_STATUS.md before installing. Historical model calibration, full migration/import adapters, advanced planning and practical validation remain open. Existing automations and helpers must remain intact.
+This remains a beta. Installation starts in Shadow. Physical control was tested on fictitious services only; household devices were not activated for these checks. Full original-assignment models, migration and calibrated savings remain in progress; see PROJECT_STATUS.md.

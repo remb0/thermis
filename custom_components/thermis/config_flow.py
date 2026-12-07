@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from .compat import vol
 from .const import DOMAIN
 from .core.fields import FIELDS
 from .core.settings import InvalidSettings, defaults, validate
+from .dates import normalize_dates
 
 
 def schema(values: dict) -> vol.Schema:
@@ -29,9 +32,16 @@ def schema(values: dict) -> vol.Schema:
             field = selector.SelectSelector(selector.SelectSelectorConfig(options=f["options"]))
         elif kind == "boolean":
             field = selector.BooleanSelector()
+        elif kind == "datetime":
+            field = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.DATETIME_LOCAL))
+        elif kind == "time":
+            field = selector.TimeSelector()
         else:
             field = selector.TextSelector()
-        marker = vol.Optional(key, description={"suggested_value": values.get(key, f["default"])})
+        suggested = values.get(key, f["default"])
+        if kind == "datetime" and suggested:
+            suggested = dt_util.as_local(dt_util.parse_datetime(suggested)).strftime("%Y-%m-%dT%H:%M")
+        marker = vol.Optional(key, description={"suggested_value": suggested})
         fields[marker] = field
     return vol.Schema(fields)
 
@@ -43,9 +53,9 @@ class Flow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]  # HA registers
         errors = {}
         if user_input is not None:
             try:
-                settings = validate(user_input)
+                settings = validate(normalize_dates(user_input))
                 settings["mode"] = "shadow"
-            except InvalidSettings:
+            except (InvalidSettings, HomeAssistantError):
                 errors["base"] = "invalid_settings"
             else:
                 await self.async_set_unique_id(DOMAIN)
@@ -64,8 +74,8 @@ class Options(OptionsFlowWithReload):
         errors = {}
         if user_input is not None:
             try:
-                settings = validate(user_input, dict(self.config_entry.options))
-            except InvalidSettings:
+                settings = validate(normalize_dates(user_input), dict(self.config_entry.options))
+            except (InvalidSettings, HomeAssistantError):
                 errors["base"] = "invalid_settings"
             else:
                 return self.async_create_entry(data=settings)

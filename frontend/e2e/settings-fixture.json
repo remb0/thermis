@@ -1,1 +1,814 @@
-[{"key": "mode", "kind": "select", "default": "shadow", "label": {"nl": "Bedrijfsmodus", "en": "Operating mode"}, "help": {"nl": "Shadow berekent voorstellen zonder apparaten aan te sturen. Automatisch en advies vereisen apart verleende, tijdelijke aanstuurbevoegdheid; een herstart trekt die in.", "en": "Shadow computes proposals without controlling devices. Automatic and advice need separate temporary control authority; restart revokes it."}, "options": ["monitoring", "shadow", "advice", "automatic", "paused"], "group": "general"}, {"key": "stale_seconds", "kind": "number", "default": 900, "label": {"nl": "Maximale meetleeftijd", "en": "Maximum sample age"}, "help": {"nl": "Oudere meldingen zijn onbruikbaar voor aansturing. Kies passend bij de rapportagefrequentie; te ruim kan een sensorstoring verbergen.", "en": "Older reports cannot authorize control. Match sensor reporting frequency; too long can hide a failure."}, "minimum": 60, "maximum": 86400, "unit": "s", "group": "general"}, {"key": "min_switch_seconds", "kind": "number", "default": 300, "label": {"nl": "Minimale schakeltijd", "en": "Minimum switching interval"}, "help": {"nl": "Beschermt apparaten tegen snel herhalen. Verlagen kan slijtage verhogen; verhogen vertraagt comfortaanpassingen.", "en": "Protects devices against rapid repeated changes. Lower values can increase wear; higher values delay comfort changes."}, "minimum": 30, "maximum": 3600, "unit": "s", "group": "advanced"}, {"key": "forecast_hours", "kind": "number", "default": 24, "label": {"nl": "Voorspellingshorizon", "en": "Forecast horizon"}, "help": {"nl": "Maximaal beschikbare brongegevens; geen verzonnen verlenging als weergegevens ontbreken.", "en": "Limited to available source coverage; missing weather is never fabricated."}, "minimum": 1, "maximum": 72, "unit": "h", "group": "general"}, {"key": "learning_samples", "kind": "number", "default": 20, "label": {"nl": "Minimale leermonsters", "en": "Minimum learning samples"}, "help": {"nl": "Aantal betrouwbare intervallen voor een opwarm- of afkoelsnelheid. Meer monsters voorkomt overhaaste conclusies.", "en": "Number of valid intervals required for a thermal rate. More samples reduce premature conclusions."}, "minimum": 5, "maximum": 500, "unit": "samples", "group": "advanced"}, {"key": "outdoor_temperature", "kind": "entity", "default": "", "label": {"nl": "Buitentemperatuur", "en": "Outdoor temperature"}, "help": {"nl": "Temperatuursensor in \u00b0C of \u00b0F; noodzakelijk voor warmteverlies en lokaal woningmodel.", "en": "Sensor in \u00b0C or \u00b0F; required for heat-loss and local thermal models."}, "domains": ["sensor"], "group": "sources"}, {"key": "outdoor_humidity", "kind": "entity", "default": "", "label": {"nl": "Buitenvochtigheid", "en": "Outdoor humidity"}, "help": {"nl": "Relatieve vochtigheid in %. Nodig om absolute vochtigheid binnen en buiten te vergelijken.", "en": "Relative humidity in %. Needed to compare indoor and outdoor absolute humidity."}, "domains": ["sensor"], "group": "sources"}, {"key": "weather", "kind": "entity", "default": "", "label": {"nl": "Weersverwachting", "en": "Weather forecast"}, "help": {"nl": "Een weather-entiteit met uurlijkse voorspelling. Zonder bron verschijnt geen toekomstige temperatuurreeks.", "en": "A weather entity with an hourly forecast. No future temperature series appears without a source."}, "domains": ["weather"], "group": "sources"}, {"key": "presence", "kind": "entity", "default": "", "label": {"nl": "Aanwezigheid", "en": "Presence"}, "help": {"nl": "Thuis/on betekent aanwezig. Unknown/onbeschikbaar betekent onbekend, nooit bewezen afwezig.", "en": "Home/on means present. Unknown/unavailable means unknown, never confirmed absence."}, "domains": ["person", "binary_sensor", "input_boolean"], "group": "sources"}, {"key": "vacation", "kind": "entity", "default": "", "label": {"nl": "Vakantiesignaal", "en": "Vacation signal"}, "help": {"nl": "Optionele gedeelde vakantiebron. Geplande perioden blijven apart configureerbaar.", "en": "Optional shared vacation signal. Scheduled periods are configured separately."}, "domains": ["input_boolean", "binary_sensor"], "group": "sources"}, {"key": "manual_pause", "kind": "entity", "default": "", "label": {"nl": "Bestaande handmatige override", "en": "Existing manual override"}, "help": {"nl": "Een actief signaal blokkeert aansturing; bestaande handbediening houdt voorrang. Ontbrekende geconfigureerde bron blokkeert ook.", "en": "An active signal blocks control; existing manual control has priority. Missing configured source also blocks control."}, "domains": ["input_boolean", "binary_sensor"], "group": "sources"}, {"key": "shower", "kind": "entity", "default": "", "label": {"nl": "Doucheactiviteit", "en": "Shower activity"}, "help": {"nl": "Optionele bestaande of gedeelde douchebron. Unknown blijft onbekend; bron kan ook van AERIS komen.", "en": "Optional existing or shared shower signal. Unknown remains unknown; can also come from AERIS."}, "domains": ["binary_sensor"], "group": "sources"}, {"key": "electricity_price", "kind": "entity", "default": "", "label": {"nl": "Elektriciteitsprijs", "en": "Electricity price"}, "help": {"nl": "Alleen \u20ac/kWh-bron gebruiken. Controleer of belastingen al zijn inbegrepen. ZEPHYR of leverancierssensor kan als bron dienen.", "en": "Use a \u20ac/kWh source. Check whether taxes are included. A ZEPHYR or supplier sensor can be selected."}, "domains": ["sensor"], "group": "sources"}, {"key": "manual_electricity_price", "kind": "number", "default": 0.3, "label": {"nl": "Handmatige stroomprijs", "en": "Manual electricity price"}, "help": {"nl": "All-in prijs alleen gebruikt als geen stroomprijsbron is ingesteld. Geen vervanging voor ontbrekende historische tarieven.", "en": "All-in price used only when no electricity price source is configured. Does not replace missing historical prices."}, "minimum": 0, "maximum": 10, "unit": "\u20ac/kWh", "group": "tariffs"}, {"key": "vacation_start", "kind": "datetime", "default": "", "label": {"nl": "Vakantie vanaf", "en": "Vacation start"}, "help": {"nl": "Datum en tijd met tijdzone. Zonder geldig begin en einde is er geen geplande vakantie.", "en": "Date and time with timezone. Both valid start and end are required for a scheduled vacation."}, "group": "general"}, {"key": "vacation_end", "kind": "datetime", "default": "", "label": {"nl": "Vakantie tot", "en": "Vacation end"}, "help": {"nl": "Einde is exclusief. Verwachte terugkeer herstelt het gewone programma; controleer comfort na langere afwezigheid.", "en": "End is exclusive. Expected return restores the normal schedule; check comfort after long absences."}, "group": "general"}, {"key": "zones", "kind": "zones", "default": [], "label": {"nl": "Zones", "en": "Zones"}, "help": {"nl": "Voeg ruimtes en bronentiteiten toe. Een fysieke actuator mag maar \u00e9\u00e9n eigenaar hebben. Zonder geldige bron geen aansturing.", "en": "Add rooms and source entities. Each physical actuator must have exactly one owner. No valid source means no control."}, "group": "zones"}, {"key": "gas_meter", "kind": "entity", "default": "", "label": {"nl": "Gasmeter", "en": "Gas meter"}, "help": {"nl": "Cumulatieve meter in m\u00b3. Niet nogmaals toevoegen aan het energiedashboard. Daling wordt als reset behandeld.", "en": "Cumulative meter in m\u00b3. Do not add a duplicate to Energy. A decrease is treated as a reset."}, "domains": ["sensor"], "group": "sources"}, {"key": "gas_price", "kind": "entity", "default": "", "label": {"nl": "Gastarief", "en": "Gas tariff"}, "help": {"nl": "Prijs in \u20ac/m\u00b3. Geldigheidsperiode uit leveranciersforecast; dagtarieven worden niet als uurtarief behandeld.", "en": "Price in \u20ac/m\u00b3. Validity comes from supplier forecast; daily gas rates are never treated as hourly arbitrage."}, "domains": ["sensor"], "group": "sources"}, {"key": "warm_water", "kind": "entity", "default": "", "label": {"nl": "CV-warmwatertemperatuur", "en": "Boiler hot-water temperature"}, "help": {"nl": "Optionele temperatuur voor geschatte verbruiksclassificatie. Overlap met verwarming blijft onbekend om dubbel tellen te voorkomen.", "en": "Optional temperature for estimated consumption allocation. Overlap with heating stays unknown to avoid double counting."}, "domains": ["sensor"], "group": "sources"}, {"key": "return_temperature", "kind": "entity", "default": "", "label": {"nl": "CV-retourtemperatuur", "en": "Boiler return temperature"}, "help": {"nl": "Alleen analyseren met geldige meetgegevens; een lage temperatuur bewijst geen rendement zonder referentie.", "en": "Analyze only with valid observations; a low temperature does not establish efficiency without a reference."}, "domains": ["sensor"], "group": "sources"}, {"key": "supply_temperature", "kind": "entity", "default": "", "label": {"nl": "CV-aanvoertemperatuur", "en": "Boiler supply temperature"}, "help": {"nl": "Vergelijk aanvoer/retour; voor rendement zijn extra vermogen- of debietgegevens nodig.", "en": "Compare supply and return; efficiency requires additional flow or power measurements."}, "domains": ["sensor"], "group": "sources"}, {"key": "workday", "kind": "entity", "default": "", "label": {"nl": "Nederlandse werkdagbron", "en": "Dutch workday source"}, "help": {"nl": "Selecteer de bestaande Workday-bron voor Nederlandse feestdagen. Zonder bron wordt alleen weekdag/weekend onderscheiden.", "en": "Select an existing Workday entity for Dutch public holidays. Without one only weekday/weekend is distinguished."}, "domains": ["binary_sensor"], "group": "sources"}, {"key": "comfort_temperature", "kind": "number", "default": 20, "label": {"nl": "Comforttemperatuur", "en": "Comfort temperature"}, "help": {"nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 \u00b0C.", "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 \u00b0C."}, "minimum": 12, "maximum": 28, "unit": "\u00b0C", "group": "comfort"}, {"key": "night_temperature", "kind": "number", "default": 17, "label": {"nl": "Nachttemperatuur", "en": "Night temperature"}, "help": {"nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 \u00b0C.", "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 \u00b0C."}, "minimum": 10, "maximum": 25, "unit": "\u00b0C", "group": "comfort"}, {"key": "away_temperature", "kind": "number", "default": 16, "label": {"nl": "Afwezigtemperatuur", "en": "Away temperature"}, "help": {"nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 \u00b0C.", "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 \u00b0C."}, "minimum": 8, "maximum": 25, "unit": "\u00b0C", "group": "comfort"}, {"key": "vacation_temperature", "kind": "number", "default": 12, "label": {"nl": "Vakantietemperatuur", "en": "Vacation temperature"}, "help": {"nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 \u00b0C.", "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 \u00b0C."}, "minimum": 5, "maximum": 22, "unit": "\u00b0C", "group": "comfort"}, {"key": "frost_temperature", "kind": "number", "default": 7, "label": {"nl": "Vorstgrenstemperatuur", "en": "Frost protection temperature"}, "help": {"nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 \u00b0C.", "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 \u00b0C."}, "minimum": 5, "maximum": 12, "unit": "\u00b0C", "group": "comfort"}, {"key": "min_temperature", "kind": "number", "default": 7, "label": {"nl": "Minimumtemperatuur", "en": "Minimum temperature"}, "help": {"nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 \u00b0C.", "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 \u00b0C."}, "minimum": 5, "maximum": 22, "unit": "\u00b0C", "group": "comfort"}, {"key": "max_temperature", "kind": "number", "default": 25, "label": {"nl": "Maximumtemperatuur", "en": "Maximum temperature"}, "help": {"nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 \u00b0C.", "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 \u00b0C."}, "minimum": 15, "maximum": 32, "unit": "\u00b0C", "group": "comfort"}, {"key": "comfort_start", "kind": "time", "default": "06:30", "label": {"nl": "Comfort vanaf", "en": "Comfort from"}, "help": {"nl": "Lokale Home Assistant-tijd HH:MM; het interval mag over middernacht lopen. Zomer-/wintertijd volgt de ingestelde HA-tijdzone.", "en": "Local HA time HH:MM; the interval may cross midnight. DST follows the configured HA timezone."}, "group": "comfort"}, {"key": "comfort_end", "kind": "time", "default": "21:00", "label": {"nl": "Comfort tot", "en": "Comfort until"}, "help": {"nl": "Lokale Home Assistant-tijd HH:MM; het interval mag over middernacht lopen. Zomer-/wintertijd volgt de ingestelde HA-tijdzone.", "en": "Local HA time HH:MM; the interval may cross midnight. DST follows the configured HA timezone."}, "group": "comfort"}, {"key": "weekend_start", "kind": "time", "default": "08:00", "label": {"nl": "Weekend vanaf", "en": "Weekend from"}, "help": {"nl": "Lokale Home Assistant-tijd HH:MM; het interval mag over middernacht lopen. Zomer-/wintertijd volgt de ingestelde HA-tijdzone.", "en": "Local HA time HH:MM; the interval may cross midnight. DST follows the configured HA timezone."}, "group": "comfort"}, {"key": "weekend_end", "kind": "time", "default": "22:00", "label": {"nl": "Weekend tot", "en": "Weekend until"}, "help": {"nl": "Lokale Home Assistant-tijd HH:MM; het interval mag over middernacht lopen. Zomer-/wintertijd volgt de ingestelde HA-tijdzone.", "en": "Local HA time HH:MM; the interval may cross midnight. DST follows the configured HA timezone."}, "group": "comfort"}, {"key": "summer_mode", "kind": "boolean", "default": false, "label": {"nl": "Zomerstand", "en": "Summer mode"}, "help": {"nl": "Alleen vorstdoel voorstellen; schakelt bestaande regelingen niet uit.", "en": "Propose only frost target; does not disable existing controllers."}, "group": "comfort"}, {"key": "hysteresis", "kind": "number", "default": 0.3, "label": {"nl": "Hysterese", "en": "Hysteresis"}, "help": {"nl": "Temperatuurmarge die pendelen in de simulatie vermindert. Groter geeft minder schakelen en ruimere temperatuurschommeling.", "en": "Temperature margin reducing simulated cycling. Higher values reduce switching but allow more temperature variation."}, "minimum": 0.1, "maximum": 2, "unit": "\u00b0C", "group": "advanced"}, {"key": "degree_day_base", "kind": "number", "default": 18, "label": {"nl": "Graaddagenbasis", "en": "Degree-day base"}, "help": {"nl": "Referentietemperatuur voor lokale graaddagen. Kies een vaste methode voor betrouwbare wintervergelijking.", "en": "Reference temperature for local degree days. Keep the method consistent across winter comparisons."}, "minimum": 10, "maximum": 22, "unit": "\u00b0C", "group": "model"}, {"key": "learning_days", "kind": "number", "default": 30, "label": {"nl": "Leerperiode", "en": "Learning period"}, "help": {"nl": "Alleen complete dagen met voldoende temperatuurbereik worden geleerd. Te korte perioden vertekenen de referentie.", "en": "Only complete days with sufficient temperature spread are learned. Short periods can bias the reference."}, "minimum": 14, "maximum": 365, "unit": "d", "group": "model"}, {"key": "minimum_model_days", "kind": "number", "default": 14, "label": {"nl": "Minimale modeldagen", "en": "Minimum model days"}, "help": {"nl": "Onder deze hoeveelheid geen gebruiksvoorspelling of besparingsclaim.", "en": "Below this count no consumption forecast or savings claim is made."}, "minimum": 10, "maximum": 100, "unit": "d", "group": "model"}, {"key": "manual_gas_price", "kind": "number", "default": 1.3, "label": {"nl": "Handmatige gasprijs", "en": "Manual gas price"}, "help": {"nl": "Alleen gebruiken zonder prijsentiteit. Expliciete vaste prijs, nooit toepassen op ontbrekende historische tarieven.", "en": "Used only without a price entity. Explicit fixed price; never applied retroactively to missing historical tariffs."}, "minimum": 0, "maximum": 10, "unit": "\u20ac/m\u00b3", "group": "tariffs"}, {"key": "gas_price_all_in", "kind": "boolean", "default": true, "label": {"nl": "Tarief inclusief belastingen", "en": "Tariff includes taxes"}, "help": {"nl": "Aan: bron is volledig all-in en belasting, btw en opslag worden niet nogmaals toegevoegd. Uit: onbelaste bron plus onderstaande componenten.", "en": "On: source is fully all-in; tax, VAT and markup are not added again. Off: untaxed source plus components below."}, "group": "tariffs"}, {"key": "energy_tax", "kind": "number", "default": 0, "label": {"nl": "Energiebelasting", "en": "Energy tax"}, "help": {"nl": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.", "en": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption."}, "minimum": 0, "maximum": 5, "unit": "\u20ac/m\u00b3", "group": "tariffs"}, {"key": "supplier_markup", "kind": "number", "default": 0, "label": {"nl": "Leveranciersopslag", "en": "Supplier markup"}, "help": {"nl": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.", "en": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption."}, "minimum": -1, "maximum": 5, "unit": "\u20ac/m\u00b3", "group": "tariffs"}, {"key": "vat", "kind": "number", "default": 0.21, "label": {"nl": "Btw-fractie", "en": "VAT fraction"}, "help": {"nl": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.", "en": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption."}, "minimum": 0, "maximum": 1, "unit": "fraction", "group": "tariffs"}, {"key": "fixed_daily", "kind": "number", "default": 0, "label": {"nl": "Vaste kosten per dag", "en": "Fixed daily costs"}, "help": {"nl": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.", "en": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption."}, "minimum": 0, "maximum": 100, "unit": "\u20ac/d", "group": "tariffs"}, {"key": "hot_water_threshold", "kind": "number", "default": 29, "label": {"nl": "Warmwaterdetectie", "en": "Hot-water threshold"}, "help": {"nl": "Boven deze gemeten temperatuur is tapwatergebruik mogelijk. Alleen een schatting; gelijktijdige verwarming blijft onbekend.", "en": "Above this measured temperature hot-water consumption is possible. Estimated only; simultaneous heating remains unknown."}, "minimum": 20, "maximum": 80, "unit": "\u00b0C", "group": "advanced"}]
+[
+  {
+    "key": "mode",
+    "kind": "select",
+    "default": "shadow",
+    "label": {
+      "nl": "Bedrijfsmodus",
+      "en": "Operating mode"
+    },
+    "help": {
+      "nl": "Shadow berekent voorstellen zonder apparaten aan te sturen. Automatisch en advies vereisen apart verleende, tijdelijke aanstuurbevoegdheid; een herstart trekt die in.",
+      "en": "Shadow computes proposals without controlling devices. Automatic and advice need separate temporary control authority; restart revokes it."
+    },
+    "options": [
+      "monitoring",
+      "shadow",
+      "advice",
+      "automatic",
+      "paused"
+    ],
+    "group": "general"
+  },
+  {
+    "key": "stale_seconds",
+    "kind": "number",
+    "default": 900,
+    "label": {
+      "nl": "Maximale meetleeftijd",
+      "en": "Maximum sample age"
+    },
+    "help": {
+      "nl": "Oudere meldingen zijn onbruikbaar voor aansturing. Kies passend bij de rapportagefrequentie; te ruim kan een sensorstoring verbergen.",
+      "en": "Older reports cannot authorize control. Match sensor reporting frequency; too long can hide a failure."
+    },
+    "minimum": 60,
+    "maximum": 86400,
+    "unit": "s",
+    "group": "general"
+  },
+  {
+    "key": "min_switch_seconds",
+    "kind": "number",
+    "default": 300,
+    "label": {
+      "nl": "Minimale schakeltijd",
+      "en": "Minimum switching interval"
+    },
+    "help": {
+      "nl": "Beschermt apparaten tegen snel herhalen. Verlagen kan slijtage verhogen; verhogen vertraagt comfortaanpassingen.",
+      "en": "Protects devices against rapid repeated changes. Lower values can increase wear; higher values delay comfort changes."
+    },
+    "minimum": 30,
+    "maximum": 3600,
+    "unit": "s",
+    "group": "advanced"
+  },
+  {
+    "key": "forecast_hours",
+    "kind": "number",
+    "default": 24,
+    "label": {
+      "nl": "Voorspellingshorizon",
+      "en": "Forecast horizon"
+    },
+    "help": {
+      "nl": "Maximaal beschikbare brongegevens; geen verzonnen verlenging als weergegevens ontbreken.",
+      "en": "Limited to available source coverage; missing weather is never fabricated."
+    },
+    "minimum": 1,
+    "maximum": 72,
+    "unit": "h",
+    "group": "general"
+  },
+  {
+    "key": "learning_samples",
+    "kind": "number",
+    "default": 20,
+    "label": {
+      "nl": "Minimale leermonsters",
+      "en": "Minimum learning samples"
+    },
+    "help": {
+      "nl": "Aantal betrouwbare intervallen voor een opwarm- of afkoelsnelheid. Meer monsters voorkomt overhaaste conclusies.",
+      "en": "Number of valid intervals required for a thermal rate. More samples reduce premature conclusions."
+    },
+    "minimum": 5,
+    "maximum": 500,
+    "unit": "samples",
+    "group": "advanced"
+  },
+  {
+    "key": "outdoor_temperature",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Buitentemperatuur",
+      "en": "Outdoor temperature"
+    },
+    "help": {
+      "nl": "Temperatuursensor in °C of °F; noodzakelijk voor warmteverlies en lokaal woningmodel.",
+      "en": "Sensor in °C or °F; required for heat-loss and local thermal models."
+    },
+    "domains": [
+      "sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "outdoor_humidity",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Buitenvochtigheid",
+      "en": "Outdoor humidity"
+    },
+    "help": {
+      "nl": "Relatieve vochtigheid in %. Nodig om absolute vochtigheid binnen en buiten te vergelijken.",
+      "en": "Relative humidity in %. Needed to compare indoor and outdoor absolute humidity."
+    },
+    "domains": [
+      "sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "weather",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Weersverwachting",
+      "en": "Weather forecast"
+    },
+    "help": {
+      "nl": "Een weather-entiteit met uurlijkse voorspelling. Zonder bron verschijnt geen toekomstige temperatuurreeks.",
+      "en": "A weather entity with an hourly forecast. No future temperature series appears without a source."
+    },
+    "domains": [
+      "weather"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "presence",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Aanwezigheid",
+      "en": "Presence"
+    },
+    "help": {
+      "nl": "Thuis/on betekent aanwezig. Unknown/onbeschikbaar betekent onbekend, nooit bewezen afwezig.",
+      "en": "Home/on means present. Unknown/unavailable means unknown, never confirmed absence."
+    },
+    "domains": [
+      "person",
+      "binary_sensor",
+      "input_boolean"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "vacation",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Vakantiesignaal",
+      "en": "Vacation signal"
+    },
+    "help": {
+      "nl": "Optionele gedeelde vakantiebron. Geplande perioden blijven apart configureerbaar.",
+      "en": "Optional shared vacation signal. Scheduled periods are configured separately."
+    },
+    "domains": [
+      "input_boolean",
+      "binary_sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "manual_pause",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Bestaande handmatige override",
+      "en": "Existing manual override"
+    },
+    "help": {
+      "nl": "Een actief signaal blokkeert aansturing; bestaande handbediening houdt voorrang. Ontbrekende geconfigureerde bron blokkeert ook.",
+      "en": "An active signal blocks control; existing manual control has priority. Missing configured source also blocks control."
+    },
+    "domains": [
+      "input_boolean",
+      "binary_sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "shower",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Doucheactiviteit",
+      "en": "Shower activity"
+    },
+    "help": {
+      "nl": "Optionele bestaande of gedeelde douchebron. Unknown blijft onbekend; bron kan ook van AERIS komen.",
+      "en": "Optional existing or shared shower signal. Unknown remains unknown; can also come from AERIS."
+    },
+    "domains": [
+      "binary_sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "electricity_price",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Elektriciteitsprijs",
+      "en": "Electricity price"
+    },
+    "help": {
+      "nl": "Alleen €/kWh-bron gebruiken. Controleer of belastingen al zijn inbegrepen. ZEPHYR of leverancierssensor kan als bron dienen.",
+      "en": "Use a €/kWh source. Check whether taxes are included. A ZEPHYR or supplier sensor can be selected."
+    },
+    "domains": [
+      "sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "manual_electricity_price",
+    "kind": "number",
+    "default": 0.3,
+    "label": {
+      "nl": "Handmatige stroomprijs",
+      "en": "Manual electricity price"
+    },
+    "help": {
+      "nl": "All-in prijs alleen gebruikt als geen stroomprijsbron is ingesteld. Geen vervanging voor ontbrekende historische tarieven.",
+      "en": "All-in price used only when no electricity price source is configured. Does not replace missing historical prices."
+    },
+    "minimum": 0,
+    "maximum": 10,
+    "unit": "€/kWh",
+    "group": "tariffs"
+  },
+  {
+    "key": "vacation_start",
+    "kind": "datetime",
+    "default": "",
+    "label": {
+      "nl": "Vakantie vanaf",
+      "en": "Vacation start"
+    },
+    "help": {
+      "nl": "Datum en tijd met tijdzone. Zonder geldig begin en einde is er geen geplande vakantie.",
+      "en": "Date and time with timezone. Both valid start and end are required for a scheduled vacation."
+    },
+    "group": "general"
+  },
+  {
+    "key": "vacation_end",
+    "kind": "datetime",
+    "default": "",
+    "label": {
+      "nl": "Vakantie tot",
+      "en": "Vacation end"
+    },
+    "help": {
+      "nl": "Einde is exclusief. Verwachte terugkeer herstelt het gewone programma; controleer comfort na langere afwezigheid.",
+      "en": "End is exclusive. Expected return restores the normal schedule; check comfort after long absences."
+    },
+    "group": "general"
+  },
+  {
+    "key": "zones",
+    "kind": "zones",
+    "default": [],
+    "label": {
+      "nl": "Zones",
+      "en": "Zones"
+    },
+    "help": {
+      "nl": "Voeg ruimtes en bronentiteiten toe. Een fysieke actuator mag maar één eigenaar hebben. Zonder geldige bron geen aansturing.",
+      "en": "Add rooms and source entities. Each physical actuator must have exactly one owner. No valid source means no control."
+    },
+    "group": "zones"
+  },
+  {
+    "key": "gas_meter",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Gasmeter",
+      "en": "Gas meter"
+    },
+    "help": {
+      "nl": "Cumulatieve meter in m³. Niet nogmaals toevoegen aan het energiedashboard. Daling wordt als reset behandeld.",
+      "en": "Cumulative meter in m³. Do not add a duplicate to Energy. A decrease is treated as a reset."
+    },
+    "domains": [
+      "sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "gas_price",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Gastarief",
+      "en": "Gas tariff"
+    },
+    "help": {
+      "nl": "Prijs in €/m³. Geldigheidsperiode uit leveranciersforecast; dagtarieven worden niet als uurtarief behandeld.",
+      "en": "Price in €/m³. Validity comes from supplier forecast; daily gas rates are never treated as hourly arbitrage."
+    },
+    "domains": [
+      "sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "warm_water",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "CV-warmwatertemperatuur",
+      "en": "Boiler hot-water temperature"
+    },
+    "help": {
+      "nl": "Optionele temperatuur voor geschatte verbruiksclassificatie. Overlap met verwarming blijft onbekend om dubbel tellen te voorkomen.",
+      "en": "Optional temperature for estimated consumption allocation. Overlap with heating stays unknown to avoid double counting."
+    },
+    "domains": [
+      "sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "return_temperature",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "CV-retourtemperatuur",
+      "en": "Boiler return temperature"
+    },
+    "help": {
+      "nl": "Alleen analyseren met geldige meetgegevens; een lage temperatuur bewijst geen rendement zonder referentie.",
+      "en": "Analyze only with valid observations; a low temperature does not establish efficiency without a reference."
+    },
+    "domains": [
+      "sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "supply_temperature",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "CV-aanvoertemperatuur",
+      "en": "Boiler supply temperature"
+    },
+    "help": {
+      "nl": "Vergelijk aanvoer/retour; voor rendement zijn extra vermogen- of debietgegevens nodig.",
+      "en": "Compare supply and return; efficiency requires additional flow or power measurements."
+    },
+    "domains": [
+      "sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "workday",
+    "kind": "entity",
+    "default": "",
+    "label": {
+      "nl": "Nederlandse werkdagbron",
+      "en": "Dutch workday source"
+    },
+    "help": {
+      "nl": "Selecteer de bestaande Workday-bron voor Nederlandse feestdagen. Zonder bron wordt alleen weekdag/weekend onderscheiden.",
+      "en": "Select an existing Workday entity for Dutch public holidays. Without one only weekday/weekend is distinguished."
+    },
+    "domains": [
+      "binary_sensor"
+    ],
+    "group": "sources"
+  },
+  {
+    "key": "comfort_temperature",
+    "kind": "number",
+    "default": 20,
+    "label": {
+      "nl": "Comforttemperatuur",
+      "en": "Comfort temperature"
+    },
+    "help": {
+      "nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 °C.",
+      "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 °C."
+    },
+    "minimum": 12,
+    "maximum": 28,
+    "unit": "°C",
+    "group": "comfort"
+  },
+  {
+    "key": "night_temperature",
+    "kind": "number",
+    "default": 17,
+    "label": {
+      "nl": "Nachttemperatuur",
+      "en": "Night temperature"
+    },
+    "help": {
+      "nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 °C.",
+      "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 °C."
+    },
+    "minimum": 10,
+    "maximum": 25,
+    "unit": "°C",
+    "group": "comfort"
+  },
+  {
+    "key": "away_temperature",
+    "kind": "number",
+    "default": 16,
+    "label": {
+      "nl": "Afwezigtemperatuur",
+      "en": "Away temperature"
+    },
+    "help": {
+      "nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 °C.",
+      "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 °C."
+    },
+    "minimum": 8,
+    "maximum": 25,
+    "unit": "°C",
+    "group": "comfort"
+  },
+  {
+    "key": "vacation_temperature",
+    "kind": "number",
+    "default": 12,
+    "label": {
+      "nl": "Vakantietemperatuur",
+      "en": "Vacation temperature"
+    },
+    "help": {
+      "nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 °C.",
+      "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 °C."
+    },
+    "minimum": 5,
+    "maximum": 22,
+    "unit": "°C",
+    "group": "comfort"
+  },
+  {
+    "key": "frost_temperature",
+    "kind": "number",
+    "default": 7,
+    "label": {
+      "nl": "Vorstgrenstemperatuur",
+      "en": "Frost protection temperature"
+    },
+    "help": {
+      "nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 °C.",
+      "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 °C."
+    },
+    "minimum": 5,
+    "maximum": 12,
+    "unit": "°C",
+    "group": "comfort"
+  },
+  {
+    "key": "min_temperature",
+    "kind": "number",
+    "default": 7,
+    "label": {
+      "nl": "Minimumtemperatuur",
+      "en": "Minimum temperature"
+    },
+    "help": {
+      "nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 °C.",
+      "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 °C."
+    },
+    "minimum": 5,
+    "maximum": 22,
+    "unit": "°C",
+    "group": "comfort"
+  },
+  {
+    "key": "max_temperature",
+    "kind": "number",
+    "default": 25,
+    "label": {
+      "nl": "Maximumtemperatuur",
+      "en": "Maximum temperature"
+    },
+    "help": {
+      "nl": "Doel- of veiligheidsgrens voor deze toestand. Een hoger doel verbetert vaak comfort maar verhoogt warmteverlies. Vorstgrens blijft ten minste 5 °C.",
+      "en": "Target or safety boundary for this state. A higher target often improves comfort but increases heat loss. Frost protection remains at least 5 °C."
+    },
+    "minimum": 15,
+    "maximum": 32,
+    "unit": "°C",
+    "group": "comfort"
+  },
+  {
+    "key": "comfort_start",
+    "kind": "time",
+    "default": "06:30",
+    "label": {
+      "nl": "Comfort vanaf",
+      "en": "Comfort from"
+    },
+    "help": {
+      "nl": "Lokale Home Assistant-tijd HH:MM; het interval mag over middernacht lopen. Zomer-/wintertijd volgt de ingestelde HA-tijdzone.",
+      "en": "Local HA time HH:MM; the interval may cross midnight. DST follows the configured HA timezone."
+    },
+    "group": "comfort"
+  },
+  {
+    "key": "comfort_end",
+    "kind": "time",
+    "default": "21:00",
+    "label": {
+      "nl": "Comfort tot",
+      "en": "Comfort until"
+    },
+    "help": {
+      "nl": "Lokale Home Assistant-tijd HH:MM; het interval mag over middernacht lopen. Zomer-/wintertijd volgt de ingestelde HA-tijdzone.",
+      "en": "Local HA time HH:MM; the interval may cross midnight. DST follows the configured HA timezone."
+    },
+    "group": "comfort"
+  },
+  {
+    "key": "weekend_start",
+    "kind": "time",
+    "default": "08:00",
+    "label": {
+      "nl": "Weekend vanaf",
+      "en": "Weekend from"
+    },
+    "help": {
+      "nl": "Lokale Home Assistant-tijd HH:MM; het interval mag over middernacht lopen. Zomer-/wintertijd volgt de ingestelde HA-tijdzone.",
+      "en": "Local HA time HH:MM; the interval may cross midnight. DST follows the configured HA timezone."
+    },
+    "group": "comfort"
+  },
+  {
+    "key": "weekend_end",
+    "kind": "time",
+    "default": "22:00",
+    "label": {
+      "nl": "Weekend tot",
+      "en": "Weekend until"
+    },
+    "help": {
+      "nl": "Lokale Home Assistant-tijd HH:MM; het interval mag over middernacht lopen. Zomer-/wintertijd volgt de ingestelde HA-tijdzone.",
+      "en": "Local HA time HH:MM; the interval may cross midnight. DST follows the configured HA timezone."
+    },
+    "group": "comfort"
+  },
+  {
+    "key": "summer_mode",
+    "kind": "boolean",
+    "default": false,
+    "label": {
+      "nl": "Zomerstand",
+      "en": "Summer mode"
+    },
+    "help": {
+      "nl": "Alleen vorstdoel voorstellen; schakelt bestaande regelingen niet uit.",
+      "en": "Propose only frost target; does not disable existing controllers."
+    },
+    "group": "comfort"
+  },
+  {
+    "key": "hysteresis",
+    "kind": "number",
+    "default": 0.3,
+    "label": {
+      "nl": "Hysterese",
+      "en": "Hysteresis"
+    },
+    "help": {
+      "nl": "Temperatuurmarge die pendelen in de simulatie vermindert. Groter geeft minder schakelen en ruimere temperatuurschommeling.",
+      "en": "Temperature margin reducing simulated cycling. Higher values reduce switching but allow more temperature variation."
+    },
+    "minimum": 0.1,
+    "maximum": 2,
+    "unit": "°C",
+    "group": "advanced"
+  },
+  {
+    "key": "degree_day_base",
+    "kind": "number",
+    "default": 18,
+    "label": {
+      "nl": "Graaddagenbasis",
+      "en": "Degree-day base"
+    },
+    "help": {
+      "nl": "Referentietemperatuur voor lokale graaddagen. Kies een vaste methode voor betrouwbare wintervergelijking.",
+      "en": "Reference temperature for local degree days. Keep the method consistent across winter comparisons."
+    },
+    "minimum": 10,
+    "maximum": 22,
+    "unit": "°C",
+    "group": "model"
+  },
+  {
+    "key": "learning_days",
+    "kind": "number",
+    "default": 30,
+    "label": {
+      "nl": "Leerperiode",
+      "en": "Learning period"
+    },
+    "help": {
+      "nl": "Alleen complete dagen met voldoende temperatuurbereik worden geleerd. Te korte perioden vertekenen de referentie.",
+      "en": "Only complete days with sufficient temperature spread are learned. Short periods can bias the reference."
+    },
+    "minimum": 14,
+    "maximum": 365,
+    "unit": "d",
+    "group": "model"
+  },
+  {
+    "key": "minimum_model_days",
+    "kind": "number",
+    "default": 14,
+    "label": {
+      "nl": "Minimale modeldagen",
+      "en": "Minimum model days"
+    },
+    "help": {
+      "nl": "Onder deze hoeveelheid geen gebruiksvoorspelling of besparingsclaim.",
+      "en": "Below this count no consumption forecast or savings claim is made."
+    },
+    "minimum": 10,
+    "maximum": 100,
+    "unit": "d",
+    "group": "model"
+  },
+  {
+    "key": "manual_gas_price",
+    "kind": "number",
+    "default": 1.3,
+    "label": {
+      "nl": "Handmatige gasprijs",
+      "en": "Manual gas price"
+    },
+    "help": {
+      "nl": "Alleen gebruiken zonder prijsentiteit. Expliciete vaste prijs, nooit toepassen op ontbrekende historische tarieven.",
+      "en": "Used only without a price entity. Explicit fixed price; never applied retroactively to missing historical tariffs."
+    },
+    "minimum": 0,
+    "maximum": 10,
+    "unit": "€/m³",
+    "group": "tariffs"
+  },
+  {
+    "key": "gas_price_all_in",
+    "kind": "boolean",
+    "default": true,
+    "label": {
+      "nl": "Tarief inclusief belastingen",
+      "en": "Tariff includes taxes"
+    },
+    "help": {
+      "nl": "Aan: bron is volledig all-in en belasting, btw en opslag worden niet nogmaals toegevoegd. Uit: onbelaste bron plus onderstaande componenten.",
+      "en": "On: source is fully all-in; tax, VAT and markup are not added again. Off: untaxed source plus components below."
+    },
+    "group": "tariffs"
+  },
+  {
+    "key": "energy_tax",
+    "kind": "number",
+    "default": 0,
+    "label": {
+      "nl": "Energiebelasting",
+      "en": "Energy tax"
+    },
+    "help": {
+      "nl": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
+      "en": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption."
+    },
+    "minimum": 0,
+    "maximum": 5,
+    "unit": "€/m³",
+    "group": "tariffs"
+  },
+  {
+    "key": "supplier_markup",
+    "kind": "number",
+    "default": 0,
+    "label": {
+      "nl": "Leveranciersopslag",
+      "en": "Supplier markup"
+    },
+    "help": {
+      "nl": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
+      "en": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption."
+    },
+    "minimum": -1,
+    "maximum": 5,
+    "unit": "€/m³",
+    "group": "tariffs"
+  },
+  {
+    "key": "vat",
+    "kind": "number",
+    "default": 0.21,
+    "label": {
+      "nl": "Btw-fractie",
+      "en": "VAT fraction"
+    },
+    "help": {
+      "nl": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
+      "en": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption."
+    },
+    "minimum": 0,
+    "maximum": 1,
+    "unit": "fraction",
+    "group": "tariffs"
+  },
+  {
+    "key": "fixed_daily",
+    "kind": "number",
+    "default": 0,
+    "label": {
+      "nl": "Vaste kosten per dag",
+      "en": "Fixed daily costs"
+    },
+    "help": {
+      "nl": "Gebruik het contractbedrag, geen standaard wettelijke garantie. Alleen exclusieve bron krijgt belastingcomponenten; vaste kosten apart van volume.",
+      "en": "Use your contract value, not a guaranteed statutory default. Tax components apply only to an exclusive source; fixed charges remain separate from consumption."
+    },
+    "minimum": 0,
+    "maximum": 100,
+    "unit": "€/d",
+    "group": "tariffs"
+  },
+  {
+    "key": "hot_water_threshold",
+    "kind": "number",
+    "default": 29,
+    "label": {
+      "nl": "Warmwaterdetectie",
+      "en": "Hot-water threshold"
+    },
+    "help": {
+      "nl": "Boven deze gemeten temperatuur is tapwatergebruik mogelijk. Alleen een schatting; gelijktijdige verwarming blijft onbekend.",
+      "en": "Above this measured temperature hot-water consumption is possible. Estimated only; simultaneous heating remains unknown."
+    },
+    "minimum": 20,
+    "maximum": 80,
+    "unit": "°C",
+    "group": "advanced"
+  },
+  {
+    "key": "electricity_price_source",
+    "kind": "select",
+    "default": "entity",
+    "label": {
+      "nl": "Bron elektriciteitstarieven",
+      "en": "Electricity tariff source"
+    },
+    "help": {
+      "nl": "ZEPHYR: neemt all-in kwartierprijzen over, zonder opnieuw belasting toe te voegen. Gas blijft apart. Bij ontbrekende ZEPHYR-prijzen blijft de prijs onbekend.",
+      "en": "ZEPHYR supplies all-in quarter-hour prices without adding taxes again. Gas is separate. Missing ZEPHYR prices remain unknown."
+    },
+    "options": [
+      "entity",
+      "zephyr"
+    ],
+    "group": "tariffs"
+  },
+  {
+    "key": "notification_service",
+    "kind": "text",
+    "default": "",
+    "label": {
+      "nl": "Telefoon voor keuzenotificaties",
+      "en": "Phone for actionable notifications"
+    },
+    "help": {
+      "nl": "Optionele notify.mobile_app-dienst. Voorstellen zijn altijd ook in het paneel beschikbaar. Shadow-testkeuzes sturen nooit apparaten aan.",
+      "en": "Optional notify.mobile_app service. Proposals are always available in the panel. Shadow test choices never control devices."
+    },
+    "group": "general"
+  },
+  {
+    "key": "proposal_seconds",
+    "kind": "number",
+    "default": 300,
+    "minimum": 60,
+    "maximum": 1800,
+    "unit": "s",
+    "label": {
+      "nl": "Geldigheid keuzevoorstel",
+      "en": "Proposal lifetime"
+    },
+    "help": {
+      "nl": "Na deze tijd vervalt een voorstel. Voor uitvoering worden bronnen, conflicten en doel opnieuw gecontroleerd.",
+      "en": "Proposals expire after this duration. Sources, conflicts and target are checked again before execution."
+    },
+    "group": "advanced"
+  }
+]

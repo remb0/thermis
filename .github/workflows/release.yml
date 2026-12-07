@@ -25,4 +25,4 @@ jobs:
       - name: Publish beta
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" thermis.zip --prerelease --title "$GITHUB_REF_NAME — shadow observation beta" --notes-file docs/RELEASE_NOTES.md
+        run: gh release create "$GITHUB_REF_NAME" thermis.zip --prerelease --title "$GITHUB_REF_NAME — sources and actionable control beta" --notes-file docs/RELEASE_NOTES.md

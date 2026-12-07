@@ -76,6 +76,16 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
                         "select_options",
                         "number_min",
                         "number_max",
+                        "floor",
+                        "control_enabled",
+                        "control_zones",
+                        "minimum_sources",
+                        "aggregation",
+                        "source_max_age",
+                        "temperature_sources",
+                        "humidity_sources",
+                        "co2_sources",
+                        "voc_sources",
                     }:
                         valid = False
                         break
@@ -103,6 +113,39 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
                     if actuator and actuator in targets:
                         valid = False
                     targets.add(actuator)
+                    if z.get("floor", "") not in ("", "begane_grond", "eerste_verdieping", "zolder"):
+                        valid = False
+                    if type(z.get("control_enabled", True)) is not bool:
+                        valid = False
+                    if type(z.get("minimum_sources", 1)) is not int or not 1 <= z.get("minimum_sources", 1) <= 20:
+                        valid = False
+                    if z.get("aggregation", "mean") not in ("mean", "median"):
+                        valid = False
+                    for role in ("temperature", "humidity", "co2", "voc"):
+                        sources = z.get(role + "_sources", [])
+                        if (
+                            not isinstance(sources, list)
+                            or len(sources) > 20
+                            or any(not isinstance(e, str) or re.fullmatch(r"sensor\.[a-z0-9_]+", e) is None for e in sources)
+                            or len(set(sources)) != len(sources)
+                        ):
+                            valid = False
+                    selected = z.get("control_zones", [])
+                    if (
+                        not isinstance(selected, list)
+                        or any(not isinstance(e, str) for e in selected)
+                        or len(set(selected)) != len(selected)
+                    ):
+                        valid = False
+                    ages = z.get("source_max_age", {})
+                    if not isinstance(ages, dict) or any(
+                        not isinstance(e, str)
+                        or re.fullmatch(r"sensor\.[a-z0-9_]+", e) is None
+                        or type(age) is not int
+                        or not 60 <= age <= 86400
+                        for e, age in ages.items()
+                    ):
+                        valid = False
                     options = z.get("select_options", [])
                     if not isinstance(options, list) or len(options) > 10 or any(not isinstance(o, str) or len(o) > 80 for o in options):
                         valid = False
@@ -112,6 +155,10 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
                             valid = False
                     if z.get("number_min", 0) >= z.get("number_max", 100):
                         valid = False
+                if valid and any(set(z.get("control_zones", [])) - ids for z in value):
+                    valid = False
+        elif kind == "text":
+            valid = isinstance(value, str) and len(value) <= 160
         if not valid:
             errors[key] = "invalid_value"
         else:
@@ -135,6 +182,9 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
     if result["vacation_start"] and result["vacation_end"] and not errors:
         if datetime.fromisoformat(result["vacation_start"]) >= datetime.fromisoformat(result["vacation_end"]):
             errors["vacation_end"] = "must_be_later"
+    service = result["notification_service"]
+    if service and re.fullmatch(r"notify\.mobile_app_[a-z0-9_]+", service) is None:
+        errors["notification_service"] = "mobile_app_service_required"
     if errors:
         raise InvalidSettings(errors)
     return result

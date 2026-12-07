@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, VERSION
+from .control import Control
 from .core.heating import forecast, learned_rates, target
 from .core.history import merge_records, meter_delta
 from .core.models import Sample, finite
@@ -22,16 +23,21 @@ from .core.safety import Gate
 from .core.settings import validate
 from .core.tariffs import Tariff, allocate, cost
 from .core.ventilation import Drying, heat_loss, psychrometrics
+from .core.zephyr_prices import from_plan
+from .dates import normalize_dates
+from .sources import Sources
 
 LOGGER = logging.getLogger(__name__)
 
 
-class Coordinator(DataUpdateCoordinator):
+class Coordinator(Control, Sources, DataUpdateCoordinator):
     def __init__(self, hass, entry):
         super().__init__(hass, LOGGER, name=DOMAIN, update_interval=timedelta(minutes=1), config_entry=entry)
         self.entry = entry
         self.settings = validate(dict(entry.options))
         self.gate = Gate()
+        self.init_control()
+        self.electricity_tariffs = []
         self.mode = "shadow"  # restart/reload always disarms, regardless of persisted requested mode
         self.records = []
         self.observations: deque[dict[str, Any]] = deque(maxlen=20000)
@@ -84,7 +90,7 @@ class Coordinator(DataUpdateCoordinator):
         entity = self.settings.get(key, "")
         return self.hass.states.get(entity) if entity else None
 
-    def read(self, entity, now, role):
+    def read(self, entity, now, role, maximum_age=None):
         st = self.hass.states.get(entity) if entity else None
         value = finite(st.state) if st is not None else None
         unit = st.attributes.get("unit_of_measurement", "") if st is not None else ""
@@ -119,9 +125,22 @@ class Coordinator(DataUpdateCoordinator):
                 value = None
         at = getattr(st, "last_reported", None) or getattr(st, "last_updated", None)
         sample = Sample(value, at, unit)
-        valid = sample.valid(now, self.settings["stale_seconds"])
+        maximum_age = maximum_age if maximum_age is not None else self.settings["stale_seconds"]
+        valid = sample.valid(now, maximum_age)
         if entity and not valid:
-            self.issues.append({"code": "source_missing_invalid_or_stale", "role": role, "entity": entity})
+            age = (now - at).total_seconds() if at and at.tzinfo else None
+            reason = (
+                "source_missing"
+                if st is None
+                else "source_unavailable"
+                if st.state in ("unknown", "unavailable")
+                else "source_invalid"
+                if value is None
+                else "source_timestamp_invalid"
+                if age is None or age < 0
+                else "source_stale"
+            )
+            self.issues.append({"code": reason, "role": role, "entity": entity, "age_seconds": age, "maximum_age_seconds": maximum_age})
         return value if valid else None
 
     def boolean(self, entity):
@@ -192,12 +211,31 @@ class Coordinator(DataUpdateCoordinator):
         except HomeAssistantError:
             self.issues.append({"code": "weather_forecast_unavailable"})
 
+    def read_zephyr_prices(self, now):
+        self.electricity_tariffs = []
+        if self.settings["electricity_price_source"] != "zephyr":
+            return
+        # This is the same read-only planner.view() used by zephyr/plan. No ZEPHYR settings or controls are changed.
+        entries = self.hass.config_entries.async_loaded_entries("zephyr")
+        if len(entries) != 1:
+            self.issues.append({"code": "zephyr_not_loaded_or_ambiguous"})
+            return
+        planner = getattr(getattr(entries[0], "runtime_data", None), "planner", None)
+        try:
+            self.electricity_tariffs = from_plan(planner.view()) if planner else []
+        except (ValueError, TypeError, KeyError, AttributeError, AssertionError):
+            self.issues.append({"code": "zephyr_prices_invalid"})
+        if not any(t.start <= now < t.end for t in self.electricity_tariffs):
+            self.issues.append({"code": "zephyr_current_price_missing"})
+
     def tariff(self, now):
         if DOMAIN == "thermis":
             key = "gas_price"
             price = self.settings["manual_gas_price"]
             unit = "€/m³"
         else:
+            if self.settings["electricity_price_source"] == "zephyr":
+                return self.electricity_tariffs
             key = "electricity_price"
             price = self.settings["manual_electricity_price"]
             unit = "€/kWh"
@@ -272,12 +310,11 @@ class Coordinator(DataUpdateCoordinator):
         shower = self.boolean(self.settings["shower"])
         pause = self.boolean(self.settings["manual_pause"])
         paused = bool(self.settings["manual_pause"]) and pause is not False
+        self.read_zephyr_prices(now)
         zones = []
         for z in self.settings["zones"]:
-            temperature = self.read(z.get("temperature", ""), now, "temperature")
-            humidity = self.read(z.get("humidity", ""), now, "humidity")
-            co2 = self.read(z.get("co2", ""), now, "co2")
-            voc = self.read(z.get("voc", ""), now, "voc")
+            samples = {role: self.zone_sample(z, now, role) for role in ("temperature", "humidity", "co2", "voc")}
+            temperature, humidity, co2, voc = [samples[role]["value"] for role in ("temperature", "humidity", "co2", "voc")]
             actual = self.actual(z)
             override = self.overrides.get(z["id"])
             window = self.boolean(z.get("window", ""))
@@ -315,11 +352,13 @@ class Coordinator(DataUpdateCoordinator):
                 decision = dry.evaluate(
                     self.settings,
                     now.timestamp(),
-                    rh=humidity,
+                    rh=samples["humidity"]["peak"]
+                    if samples["humidity"]["peak"] is not None and samples["humidity"]["peak"] >= self.settings["humidity_high"]
+                    else humidity,
                     gradient=gradient,
                     shower=shower,
-                    co2=co2,
-                    voc=voc,
+                    co2=samples["co2"]["peak"],
+                    voc=samples["voc"]["peak"],
                     cooking=self.boolean(self.settings["cooking"]),
                     manual=paused or bool(override and now.timestamp() < override["until"]),
                     actual=actual,
@@ -352,7 +391,17 @@ class Coordinator(DataUpdateCoordinator):
                     "reason": decision["reason"],
                 }
             )
-            decision["blocked"] = decision.get("blocked") or ("not_armed" if self.mode in ("automatic", "advice") else self.mode)
+            decision["blocked"] = decision.get("blocked") or (
+                None
+                if self.gate.armed and self.mode == "automatic"
+                else "approval_required"
+                if self.gate.armed and self.mode == "advice"
+                else "not_armed"
+                if self.mode in ("automatic", "advice")
+                else self.mode
+            )
+            if not z.get("control_enabled", True):
+                decision["blocked"] = "analysis_only"
             zones.append(
                 {
                     **z,
@@ -361,6 +410,7 @@ class Coordinator(DataUpdateCoordinator):
                     "co2": co2,
                     "voc": voc,
                     **psych,
+                    "samples": samples,
                     "humidity_gradient": gradient,
                     "decision": decision,
                     "rates": rates,
@@ -372,7 +422,7 @@ class Coordinator(DataUpdateCoordinator):
                 }
             )
         tariffs = self.tariff(now)
-        price = tariffs[0].unit_price if tariffs else None
+        price = next((t.unit_price for t in tariffs if t.start <= now < t.end), None)
         meter_key = "gas_meter" if DOMAIN == "thermis" else "energy_meter"
         meter_entity = self.settings.get(meter_key, "")
         meter = self.read(meter_entity, now, meter_key)
@@ -430,6 +480,15 @@ class Coordinator(DataUpdateCoordinator):
         }
         data = {
             "domain": DOMAIN,
+            "timestamp": now.timestamp(),
+            "timezone": str(dt_util.get_default_time_zone()),
+            "control": self.control,
+            "proposals": self.proposal_list(now),
+            "electricity_source": self.settings["electricity_price_source"],
+            "electricity_price": next((t.unit_price for t in self.electricity_tariffs if t.start <= now < t.end), None),
+            "electricity_tariffs": [
+                {"start": t.start.isoformat(), "end": t.end.isoformat(), "price": t.unit_price} for t in self.electricity_tariffs
+            ],
             "version": VERSION,
             "at": now.isoformat(),
             "mode": self.mode,
@@ -448,6 +507,8 @@ class Coordinator(DataUpdateCoordinator):
             "history": list(self.observations),
             "model_days": self.model_days,
         }
+        await self.process_control(data)
+        data["proposals"] = self.proposal_list(now)
         self.store.async_delay_save(self.snapshot, 60)
         return data
 
@@ -456,7 +517,7 @@ class Coordinator(DataUpdateCoordinator):
         self.store.async_delay_save(self.snapshot, 1)
 
     async def set_settings(self, changes):
-        settings = validate(changes, self.settings)
+        settings = validate(normalize_dates(changes), self.settings)
         for zone in settings["zones"]:
             actuator = zone.get("actuator", "")
             allowed = ("climate",) if DOMAIN == "thermis" else ("fan", "select", "number")
@@ -464,13 +525,13 @@ class Coordinator(DataUpdateCoordinator):
                 raise HomeAssistantError("unsupported_actuator")
         # Panel updates do not grant physical authority. Runtime mode is still explicit.
         self.settings = settings
-        self.gate.armed = False
+        self.disarm()
         self.mode = "shadow"
         self.hass.config_entries.async_update_entry(self.entry, options=settings)
         self.note("settings_updated_shadow")
         await self.async_request_refresh()
 
-    async def request(self, zone_id, value, *, approved=False):
+    async def request(self, zone_id, value, *, approved=False, snapshot=None):
         """The only physical path; no service names accepted from the caller."""
         zone = next((z for z in self.settings["zones"] if z["id"] == zone_id), None)
         if zone is None:
@@ -483,8 +544,19 @@ class Coordinator(DataUpdateCoordinator):
             and state.state not in ("unavailable", "unknown")
             and 0 <= (now - (getattr(state, "last_reported", None) or state.last_updated)).total_seconds() <= self.settings["stale_seconds"]
         )
-        role = "temperature" if DOMAIN == "thermis" else "humidity"
-        fresh = fresh and self.read(zone.get(role, ""), now, role) is not None
+        epoch = self.control_epoch
+        current = next((z for z in (snapshot or self.data or {}).get("zones", []) if z["id"] == zone_id), None)
+        source_id = current["decision"].get("source_zone", zone_id) if current else zone_id
+        source = next((z for z in self.settings["zones"] if z["id"] == source_id), zone)
+        roles = ("temperature",) if DOMAIN == "thermis" else ("humidity", "co2", "voc")
+        fresh = fresh and any(self.zone_sample(source, now, role)["value"] is not None for role in roles)
+        fresh = fresh and zone.get("control_enabled", True) and source.get("control_enabled", True)
+        if (
+            current is None
+            or current["decision"].get("desired") != value
+            or current["decision"].get("blocked") not in (None, "shadow", "not_armed", "approval_required")
+        ):
+            fresh = False
         if zone.get("window") and self.boolean(zone["window"]) is not False:
             fresh = False
         if self.settings["manual_pause"] and self.boolean(self.settings["manual_pause"]) is not False:
@@ -506,6 +578,8 @@ class Coordinator(DataUpdateCoordinator):
         conflicts = await conflicting_controllers(self.hass, actuator)
 
         async def send(target_entity, desired):
+            if epoch != self.control_epoch or not self.gate.armed:
+                raise HomeAssistantError("authority_changed")
             domain = target_entity.split(".")[0]
             if DOMAIN == "thermis" and domain == "climate":
                 service = "set_temperature"
