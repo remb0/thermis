@@ -213,11 +213,20 @@ class Coordinator(DataUpdateCoordinator):
                 return []
             # Only trust explicit validity. An unbounded current entity is observation-only.
             found = False
-            for row in st.attributes.get("forecast", []):
+            forecast_rows = st.attributes.get("forecast", [])
+            for index, row in enumerate(forecast_rows):
                 if not isinstance(row, dict):
                     continue
                 a = dt_util.parse_datetime(str(row.get("start_date", row.get("start", ""))))
                 b = dt_util.parse_datetime(str(row.get("end_date", row.get("end", ""))))
+                # Zonneplan electricity entries are contract slots; next published start closes this slot.
+                # Never infer the final slot's end, or reuse electricity logic for daily gas.
+                if key == "electricity_price" and b is None and "electricity_price" in row and index + 1 < len(forecast_rows):
+                    next_row = forecast_rows[index + 1]
+                    if isinstance(next_row, dict):
+                        candidate = dt_util.parse_datetime(str(next_row.get("start_date", "")))
+                        if a and candidate and a.tzinfo and candidate.tzinfo and (candidate - a).total_seconds() in (900, 1800, 3600):
+                            b = candidate
                 if a and b and a.tzinfo and b.tzinfo and a <= now < b:
                     start = a
                     end = b
@@ -253,6 +262,8 @@ class Coordinator(DataUpdateCoordinator):
         local = dt_util.as_local(now)
         self.issues = []
         await self.get_weather(now)
+        now = dt_util.utcnow()
+        local = dt_util.as_local(now)
         presence = self.boolean(self.settings["presence"])
         vacation = self.vacation(now)
         outside = self.read(self.settings["outdoor_temperature"], now, "temperature")

@@ -3,6 +3,6 @@
 try:
     import probatio as vol
 except ImportError:
-    pass
+    import voluptuous as vol  # noqa: F401 - intentional compatibility re-export
 
 __all__ = ["vol"]

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -142,4 +143,32 @@ async def test_native_service_proposal_uses_same_shadow_gate(hass):
     )
     assert result == {"sent": False, "blocked": "shadow"}
     assert calls == []
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_supplier_tariff_interval_and_unbounded_price(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    now = dt_util.utcnow()
+    key = "gas_price" if DOMAIN == "thermis" else "electricity_price"
+    c.settings[key] = "sensor.example_price"
+    unit = "€/m³" if DOMAIN == "thermis" else "€/kWh"
+    begin = now - timedelta(minutes=10)
+    end = begin + timedelta(hours=1)
+    forecast = (
+        [{"start_date": begin.isoformat(), "end_date": end.isoformat()}]
+        if DOMAIN == "thermis"
+        else [
+            {"start_date": begin.isoformat(), "electricity_price": 4000000},
+            {"start_date": end.isoformat(), "electricity_price": 5000000},
+        ]
+    )
+    hass.states.async_set("sensor.example_price", "0.4", {"unit_of_measurement": unit, "forecast": forecast})
+    tariff = c.tariff(dt_util.utcnow())
+    assert len(tariff) == 1
+    assert tariff[0].start == begin and tariff[0].end == end
+    assert tariff[0].unit_price == 0.4
+    hass.states.async_set("sensor.example_price", "0.4", {"unit_of_measurement": unit})
+    assert c.tariff(now) == []
     await hass.config_entries.async_unload(entry.entry_id)

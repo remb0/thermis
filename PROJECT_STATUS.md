@@ -49,3 +49,7 @@ Disable/unload only the new config entry. It revokes authority, removes the pane
 ## Validation update
 
 77 Python tests per repository passed after native-service and meter timestamp fixes. Ruff/mypy and frontend lint/typecheck/build pass. Twelve local Chromium UI scenarios passed across both integrations; screenshots use clearly labelled fictitious test data. See docs/VALIDATION.md. No live installation or full feature completion claimed.
+
+## Release candidate validation
+
+78 local Python tests pass after supplier-interval coverage and schema compatibility fixes; native Home Assistant 2026.12.0 smoke checks pass. Earlier green HACS/Hassfest/Python/frontend main runs preceded these final fixes and must be repeated on the release commit. Marketplace repositories were added after a verified pre-install config backup; installation and practical validation are still pending. Seven scoped follow-up issues are registered (issues #12–#18) across milestones 0.1, 0.2 and 0.3.
