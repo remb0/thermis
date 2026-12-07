@@ -1,5 +1,5 @@
 # Changelog
 
-## 0.1.0-beta.1 — unreleased
+## 0.1.0-beta.1 — 2026-12-07
 
-Initial shadow observation implementation. See PROJECT_STATUS.md for scope and known limitations. No autonomous-control readiness or savings claim.
+Published and installed shadow-observation beta with built frontend. See PROJECT_STATUS.md for implemented scope, validation and substantial remaining work. Physical authority is locked; no calibrated savings claim.

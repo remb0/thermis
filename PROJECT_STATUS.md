@@ -1,55 +1,63 @@
 # Project status
 
-Updated: 2026-12-07. The full approved assignment is **not complete**. This repository contains an implemented shadow-observation beta, not a fully calibrated autonomous controller.
+Updated: 2026-12-07. **The full approved assignment is not complete.** An installed, tested shadow-observation beta is delivered; advanced control, comprehensive migration and calibrated savings remain in progress.
 
-## Implemented
+## Released and installed
 
-- Independent HA integration, UI config/options, stable installation entities, versioned local Store and unload.
-- Canonical settings catalogue with validation and NL/EN help; panel configuration export/import forces shadow.
-- Five-tab Lit/TypeScript/Vite panel and dashboard card; history chart, thermal forecast only with sufficient observations and weather coverage, explicit missing-data states.
-- Central final actuator gate, locked physical authority in this beta, restart/reload resets to shadow, common WS/native proposal action path.
-- Explicit tariff intervals, all-in tax protection, unknown cost for unqualified interval pricing, meter reset/gap handling and conservative allocation.
-- Degree-day mathematics reused under MIT, validated regression and walk-forward backtest engine; Recorder reconstruction does not write to existing statistics.
-- Ventilation humidity physics, thresholds, base ventilation, bounded drying state machine, CO2/VOC priorities and manual override.
-- Authenticated WebSocket reads, admin mutation/settings/config-export, allowlisted anonymous diagnostics and bounded audit log.
+- Public repository: https://github.com/remb0/thermis
+- HACS prerelease: [v0.1.0-beta.1](https://github.com/remb0/thermis/releases/tag/v0.1.0-beta.1), with built JavaScript/fonts and installation ZIP.
+- Released source commit: `0fdd9230e3124440291ec5ccb592cba5255b8e3c`.
+- [Release candidate CI](https://github.com/remb0/thermis/actions/runs/47837068458): Python, frontend, Hassfest, HACS and exact-current-HA smoke check all passed. Release workflow also passed.
+- Installed through Marketplace on Home Assistant 2026.12.0; config entry loaded successfully, health ok, live panel viewed in an authenticated browser. No HA restart was needed.
+- Runtime verified `mode=shadow`, `armed=false`, `sent_actions=0`. There is no exposed arming endpoint in this beta.
+- Pre-install configuration backup completed. Private entity mappings, backup identifier, migration matrix and live screenshots are held locally and are not published.
 
-## Validation evidence
+## Implemented and tested beta scope
 
-- First local run: 76 Python tests per repository passed, including 5 real HA fixture tests on Home Assistant 2026.2.3. Subsequent changes require rerun before a release.
-- Frontend: 4 Vitest tests per repository; TypeScript check and ESLint passed; Vite production bundles built.
-- Python Ruff and mypy passed before the subsequent native-service enhancement; rerun required.
-- Live household runs, current 2026.12 compatibility, HACS/Hassfest CI and visual matrix are not yet established here. See later validation entries and GitHub Actions for actual outcomes.
+- Independent async HA integration; UI config/options; sensor, binary sensor, select, switch and number entities; stable unique IDs; versioned Store; native observation/proposal actions and unload.
+- Typed settings catalogue with validation and NL/EN help; searchable five-tab Lit/TypeScript/Vite panel; structured zone editor; private configuration import/export and CSV; import/reload/restart cannot grant authority.
+- Climate observation/proposals, comfort/night/away/vacation/frost/window constraints, temporary override, weekday/weekend and Workday source, qualified learned heat/cool rates and weather-limited thermal prediction engine.
+- Explicit tariff periods, all-in tax protection, null costs for unqualified interval pricing, meter timestamps/reset/gap handling and conservative gas allocation. Observed totals are not full-day bills.
+- Licensed ZEPHYR degree-day utilities; validated DD regression and walk-forward backtest engine; Recorder reconstruction writes only local derived records, never existing statistics.
+- Ventilation humidity physics, hysteresis, necessary base ventilation, bounded drying state machine, CO2/VOC priorities and existing manual override. AERIS arbitrates shared demand across analysis zones; published electricity slots outrank lagging scalar state values.
+- Authenticated WebSocket reads, admin settings/mutation/export, final safety gate for all actuator request paths, allowlisted anonymous diagnostics and bounded history/audit.
 
-## Decisions and limitations
+## Validation evidence and limits
 
-- No arming endpoint is exposed. Automatic/advice mode names do not grant physical authority. This deliberate safety restriction must be lifted only in a separately tested feature after explicit activation approval.
-- Existing household automations, templates, helpers, dashboards, statistics, Sheets exports and journals are retained. The private 274-row migration matrix is local, never committed here.
-- Source validity is conservative; absent tariff interval metadata produces unknown cost, not a guessed historic rate.
-- Reconstructed LTS daily means cannot prove original source coverage; those days are not silently admitted as complete training data.
-- Warm-water allocation is an estimate, unknown consumers never receive invented volume. Observed totals are not full-day bills.
+- 78 local Python tests passed, including real HA fixtures on 2026.2.3 and native service/admin/non-admin WebSocket behavior.
+- Separate Python 3.14 / HA 2026.12.0 native coordinator/schema/persistence/shadow smoke checks passed in both local and CI environments. Successful live setup provides additional current-version evidence.
+- TypeScript, ESLint, 4 Vitest tests and reproducible Vite build passed. Twelve local Chromium visual scenarios passed across the two integrations: desktop/tablet/mobile, light/dark, navigation/settings search/zone creation/overflow checks.
+- Public screenshots use **explicitly fictitious test data**. Actual installed panels were separately viewed and their screenshots saved privately.
+- Twelve pre-existing relevant automation configurations retained identical before/after hashes. Existing controllers, helpers, dashboards, export queues and Recorder data were retained.
+- Live approval mutation was not executed against a physical target. Its shadow refusal was tested in isolated HA fixtures; installed runtime authority remains false. Do not equate this with a live physical commissioning test.
 
-## Remaining work from the full assignment
+## Phase assessment
 
-- Complete source/config impact analysis including complete ESPHome source, calendar semantics, all external exports and historical source coverage; turn private entity inventory into tested migration adapters.
-- Expand setup wizard with zone/device/area discovery; per-zone schedules, planned return, arbitrary weekly periods and conditional advanced settings.
-- Persist and validate learned heat-loss, wind/solar effects, calibrated uncertainty, predictive start/stop, budgets and reference winters; wire qualified gas model/backtest results to savings views.
-- Boiler efficiency, gas/electric/airco strategy comparisons with measured COP/efficiency and qualified baselines.
-- Rich shower-period history, water-meter correlation and allocated per-session costs; learned ventilation dry times and forecasts, night/summer/winter optimization, condensate/mold risk, maintenance/power anomalies.
-- Interactive mobile notifications with expiring proposal IDs, end-to-end authorization and the same final gate; live actuator commissioning remains blocked.
-- Full historical imports (helpers, day journal, degree-day external statistics, showers), provenance-aware period reporting and an idempotent Sheets delivery design.
-- Climate proxy entity where useful; full subscription API, per-zone permission checks and deeper controller conflict analysis (templates/dynamic targets/Node-RED cannot be proved absent by a string scan).
-- Complete UI localization of diagnosis/reason/group codes, accessibility and desktop/tablet/mobile light/dark screenshots of installed panels.
-- More HA integration, migration, multizone/cooperation, malformed storage and performance tests; CI validators and exact installed HA version.
-- Public issues/milestones, publish tested HACS beta, backup and shadow-only installation, practical comparison and calibration report.
+| Phase | Current result |
+|---|---|
+| 1 — Analysis | Broad source analysis and live inventory recorded; complete ESPHome/calendar/export dependency coverage remains open. |
+| 2 — Specification | Architecture/data/safety/migration/test specifications recorded; detailed acceptance coverage grows with implementation. |
+| 3 — Repositories | Both public repositories, CI, issues, three milestones and release automation created. |
+| 4/5 — Integrations | Functional installed shadow beta; full requested feature sets remain incomplete. |
+| 6 — Cooperation | Optional entity-based observations without dependencies; rich event contracts and all shared semantics remain open. |
+| 7 — Validation | Beta checks passed; comprehensive acceptance/performance/complete UI localization and physical commissioning remain open. |
+| 8 — Releases | Installable HACS prereleases published. |
+| 9 — Installation | Both installed and configured in shadow with existing controllers retained. |
+| 10 — Practice | Initial actual-vs-proposed runtime comparison completed; calibrated long-term validation awaits reliable observations and more implementation. |
 
-## Recovery
+## Remaining work
 
-Disable/unload only the new config entry. It revokes authority, removes the panel and releases entity listeners; no physical shutdown commands are sent. Existing controllers retain ownership. Keep local history/export; do not restore a full database to remove an integration.
+Tracked as issues [#12–#18](https://github.com/remb0/thermis/issues), milestones 0.1 / 0.2 / 0.3:
 
-## Validation update
+1. Complete private migration coverage, historical journal/helper/degree-day/shower imports, source coverage and idempotent Sheets delivery design. Existing history is preserved, not fully surfaced in the new charts.
+2. Full zone wizard/device/area discovery; independent weekly zone schedules, calendar/planned-return semantics, conditional advanced settings and complete translated diagnostic/group labels.
+3. Wire qualified complete-day coverage to gas reference model and savings UI; calibrated heat-loss/wind/solar models, uncertainty, predictive start/stop, budgets, reference winters and source-strategy comparisons.
+4. Rich per-shower history/water correlation/costs and boiler efficiency; learned ventilation dry times and forecasts, seasonal/night optimization, condensate/mold risk, maintenance/power anomalies. **AERIS humidity forecast curves are not implemented in this beta.**
+5. Expiring interactive notification approvals, deeper ownership analysis (including dynamic targets/Node-RED), optional climate proxy, subscription API and additional migration/storage/multizone/cooperation/Recorder/performance tests.
+6. Sensor freshness/placement/calibration review and sustained shadow observation before any activation proposal. No automatic financial savings claim or autonomous-control readiness.
 
-77 Python tests per repository passed after native-service and meter timestamp fixes. Ruff/mypy and frontend lint/typecheck/build pass. Twelve local Chromium UI scenarios passed across both integrations; screenshots use clearly labelled fictitious test data. See docs/VALIDATION.md. No live installation or full feature completion claimed.
+## Recovery and next session
 
-## Release candidate validation
+Disable/unload only the new config entry. It revokes authority and removes its panel/listeners; no physical shutdown is sent. Keep existing automations/helpers intact and export derived data before removing new integration files. Do not restore or mutate the Recorder database to uninstall.
 
-78 local Python tests pass after supplier-interval coverage and schema compatibility fixes; native Home Assistant 2026.12.0 smoke checks pass. Earlier green HACS/Hassfest/Python/frontend main runs preceded these final fixes and must be repeated on the release commit. Marketplace repositories were added after a verified pre-install config backup; installation and practical validation are still pending. Seven scoped follow-up issues are registered (issues #12–#18) across milestones 0.1, 0.2 and 0.3.
+Next session: verify current installed/released state, read this status plus local migration evidence, resolve source coverage and complete the 0.2 model/migration issues. Do not enable physical control without explicit user permission and commissioning tests.
