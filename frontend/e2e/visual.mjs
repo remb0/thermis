@@ -20,13 +20,14 @@ const server=http.createServer(async(req,res)=>{
   const history=Array.from({length:241},(_,i)=>({at:now-(240-i)*180,zone:'example_living',temperature:19+Math.sin(i/50)*.5,humidity:57+Math.sin(i/40)*3,actual,desired:domain==='thermis'?20:33,shower:i>140&&i<155,shower_status:i>140&&i<155?'Douchen':'Normaal',shower_evidence:i>180?'motion_supported_inference':'external_unassessed',water_flow:i>140&&i<155?8:0,humidity_target:55,presence:i<180,heating:i<120}));
   const forecast=domain==='thermis'?Array.from({length:12},(_,i)=>({at:new Date((now+(i+1)*3600)*1000).toISOString(),temperature:20+Math.sin(i/3)*.4,low:19.5,high:21,target:20,heating:i<3,reason:'comfort',kind:'predicted'})):Array.from({length:9},(_,i)=>({at:new Date((now+(i+1)*300)*1000).toISOString(),humidity:58-i*.3,low:54-i*.3,high:62-i*.3,target:55,reason:'observed_drying',kind:'predicted'}));
   const zone={id:'example_living',name:'Voorbeeldruimte',temperature:19.4,humidity:58,co2:740,voc:null,absolute_humidity:9.4,dew_point:11.2,actuator:domain==='thermis'?'climate.example':'select.example',decision:{desired:actual,actual,reason:domain==='thermis'?'comfort':'base_ventilation',blocked:'shadow'},forecast,rates:domain==='thermis'?{heating:{ready:true,value:.4,samples:42},cooling:{ready:true,value:.2,samples:46}}:{}};
-  const snapshot={domain,version:'0.3.0-beta.3',at:new Date().toISOString(),mode:'shadow',armed:false,control:'shadow',timezone:'Europe/Amsterdam',proposals:[],water:{today_liters:120,flow_l_min:0,status:'Normaal',today_source:'existing_daily_counter',scope:'whole_house_not_shower_only'},outside:6.4,presence:true,vacation:false,shower:false,price:domain==='thermis'?1.5:.3,zones:[zone],history,totals:{amount_observed_today:domain==='thermis'?2.74:.28,cost_observed_today:domain==='thermis'?4.11:.084,reference_method:'not_yet_calibrated'},issues:[{code:'source_missing_invalid_or_stale',role:'voc',entity:'sensor.example_voc'}],events:[{at:new Date().toISOString(),code:'action_blocked',zone:'example_living',reason:'shadow',value:actual}],tariffs:[{start:new Date((now-3600)*1000).toISOString(),end:new Date((now+82800)*1000).toISOString(),price:1.5}],weather:[]};
+  const snapshot={domain,version:'0.5.0-beta.1',at:new Date().toISOString(),mode:'shadow',armed:false,control:'shadow',timezone:'Europe/Amsterdam',proposals:[],water:{today_liters:120,flow_l_min:0,status:'Normaal',today_source:'existing_daily_counter',scope:'whole_house_not_shower_only'},outside:6.4,presence:true,vacation:false,shower:false,price:domain==='thermis'?1.5:.3,zones:[zone],history,totals:{amount_observed_today:domain==='thermis'?2.74:.28,cost_observed_today:domain==='thermis'?4.11:.084,reference_method:'not_yet_calibrated'},issues:[{code:'source_missing_invalid_or_stale',role:'voc',entity:'sensor.example_voc'}],events:[{at:new Date().toISOString(),code:'action_blocked',zone:'example_living',reason:'shadow',value:actual}],tariffs:[{start:new Date((now-3600)*1000).toISOString(),end:new Date((now+82800)*1000).toISOString(),price:1.5}],weather:[]};
   snapshot.inspection_sources=['sensor.example_temperature','sensor.example_humidity'];
   snapshot.cv_comparison_sources=[];
   snapshot.price_info={source:'sensor.example_price',reason:null};
   snapshot.shower_detection={active:false,status:'Normaal',reason:'awaiting_motion',maximum_minutes:45,evidence:'motion_supported_inference'};
   snapshot.journal={enabled:false,export_enabled:false,external_writers:['automation.example'],today:null,records:[{record_id:'gas-dag-2026-12-01',datum:'2026-12-01',status:'Definitief',verbruik_m3:2.1,kosten_variabel_eur:3.15,meetdekking:100}],months:[],delivery:{},counters:{proposals:3},validation:{status:'ok',issues:[]}};
-  const settings=Object.fromEntries(fields.map(f=>[f.key,f.default]));settings.electricity_price_source='zephyr';settings.vacation_when_away=true;settings.zones=[{floor:'eerste_verdieping',id:'example_living',name:'Voorbeeldruimte',temperature:'sensor.example_temperature',humidity:'sensor.example_humidity',actuator:zone.actuator}];
+  snapshot.presence_status={person_home:false,occupied:false,motion_recent:false,office_expected_away:true,basis:'person_away'};snapshot.decision_log={enabled:true,pending:0,uncertain:0,sent:12,worksheet:'Voorbeeld beslislog'};
+  const settings=Object.fromEntries(fields.map(f=>[f.key,f.default]));settings.electricity_price_source='zephyr';settings.vacation_when_away=true;settings.office_schedule_enabled=true;settings.zones=[{floor:'eerste_verdieping',id:'example_living',name:'Voorbeeldruimte',temperature:'sensor.example_temperature',humidity:'sensor.example_humidity',actuator:zone.actuator}];
   res.setHeader('content-type','text/html; charset=utf-8');res.end(`<!doctype html><html lang="nl"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}aside{font:12px system-ui;padding:8px 18px;background:#ffe8b5;color:#422600}</style><aside>LOKALE UI-TEST · UITSLUITEND FICTIEVE VOORBEELDGEGEVENS · GEEN LIVE HOME ASSISTANT</aside><${domain}-panel></${domain}-panel><script type="module">
   import '/assets/${domain}/${domain}-panel.js';
   const snapshot=${JSON.stringify(snapshot)},fields=${JSON.stringify(fields)},settings=${JSON.stringify(settings)};
@@ -75,10 +76,17 @@ try{
        await page.setViewportSize({width,height});
       }
       await panel.getByRole('searchbox').fill('');
+      await panel.getByRole('searchbox').fill('');
       const savedChoices=await panel.getByLabel('Bedrijfsmodus',{exact:true}).evaluate(el=>el.value);
       await panel.getByRole('searchbox').fill('elektriciteit');
       const sourceChoice=await panel.getByLabel('Bron elektriciteitstarieven',{exact:true}).evaluate(el=>el.value);
       if(savedChoices!=='shadow'||sourceChoice!=='zephyr')throw Error('Displayed select choice differs from stored settings');
+      await panel.getByRole('searchbox').fill('');
+      await panel.getByRole('navigation',{name:'Instellingencategorieën'}).getByRole('button',{name:/^Aanwezigheid/}).click();
+      if(await panel.locator('.weekday-choices input:checked').count()!==2)throw Error('Office weekday choices not restored');
+      await panel.getByRole('navigation',{name:'Instellingencategorieën'}).getByRole('button',{name:'Beslislog en spreadsheet',exact:false}).click();
+      const sheetPicker=await page.evaluate(d=>Array.from(document.querySelector(d+'-panel').shadowRoot.querySelectorAll('ha-selector')).some(el=>el.selector?.config_entry?.integration==='google_sheets'),domain);
+      if(!sheetPicker)throw Error('Missing native spreadsheet selector');
       await panel.getByRole('searchbox').fill('');
       await panel.getByRole('navigation',{name:'Instellingencategorieën'}).getByRole('button',{name:'Vakantie',exact:false}).click();
       const vacation=panel.getByLabel('Vakantie als niemand thuis is',{exact:true});

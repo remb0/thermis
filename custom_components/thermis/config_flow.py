@@ -22,7 +22,9 @@ def schema(values: dict) -> vol.Schema:
         kind = f["kind"]
         if kind == "zones":
             continue  # Zone entities are added through the structured panel editor.
-        if kind == "entities":
+        if kind == "sheet_entry":
+            field = selector.ConfigEntrySelector(selector.ConfigEntrySelectorConfig(integration="google_sheets"))
+        elif kind == "entities":
             field = selector.EntitySelector(selector.EntitySelectorConfig(domain=f["domains"], multiple=True))
         elif kind == "integration":
             field = selector.ConfigEntrySelector(selector.ConfigEntrySelectorConfig(integration=f["integration"]))
@@ -32,8 +34,8 @@ def schema(values: dict) -> vol.Schema:
             field = selector.NumberSelector(
                 selector.NumberSelectorConfig(min=f["minimum"], max=f["maximum"], step="any", mode=selector.NumberSelectorMode.BOX)
             )
-        elif kind == "select":
-            field = selector.SelectSelector(selector.SelectSelectorConfig(options=f["options"]))
+        elif kind in ("select", "weekdays"):
+            field = selector.SelectSelector(selector.SelectSelectorConfig(options=f["options"], multiple=kind == "weekdays"))
         elif kind == "boolean":
             field = selector.BooleanSelector()
         elif kind == "datetime":

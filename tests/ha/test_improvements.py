@@ -104,7 +104,7 @@ async def test_actionable_control_requires_choice_and_rechecks_sources(hass):
 async def test_automatic_control_and_revocation(hass):
     entry = await setup(hass)
     c = entry.runtime_data
-    hass.states.async_set("climate.example", "heat", {"temperature": 17, "min_temp": 7, "max_temp": 30})
+    hass.states.async_set("climate.example", "heat", {"temperature": 10, "min_temp": 7, "max_temp": 30})
     hass.states.async_set("sensor.example_humidity", "85", {"unit_of_measurement": "%"})
     calls = []
 
@@ -117,7 +117,7 @@ async def test_automatic_control_and_revocation(hass):
         "climate" if DOMAIN == "thermis" else "fan", "set_temperature" if DOMAIN == "thermis" else "set_percentage", physical
     )
     await c.set_control("without_notifications")
-    assert len(calls) == 1
+    assert len(calls) == 1, (c.data["zones"][0]["decision"], c.mode, c.gate.armed, list(c.events)[-5:])
     await c.async_refresh()
     assert len(calls) == 1  # minimum switching interval
     await c.set_control("shadow")

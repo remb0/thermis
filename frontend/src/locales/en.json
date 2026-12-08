@@ -204,7 +204,9 @@
     "tariff_unit_invalid": "The tariff source has an invalid unit",
     "tariff_source_unavailable": "The tariff source is unavailable; no price is assumed",
     "tariff_validity_unknown": "The tariff validity period is unknown or expired",
-    "tariff_value_invalid": "The tariff source has no valid amount"
+    "tariff_value_invalid": "The tariff source has no valid amount",
+    "configured": "Configured presence source",
+    "person_with_motion": "Person with supporting motion"
   },
   "floor": "Floor",
   "begane_grond": "Ground floor",
@@ -357,6 +359,8 @@
     "safety": "Safety",
     "journal": "Gas journal and export",
     "previous_model": "Compare previous models",
-    "arrival": "Arrival and previous thermostat programme"
+    "arrival": "Arrival and previous thermostat programme",
+    "presence": "Presence",
+    "decision_log": "Decision log and spreadsheet"
   }
 }

@@ -44,6 +44,15 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
             )
         elif kind == "boolean":
             valid = type(value) is bool
+        elif kind == "sheet_entry":
+            valid = isinstance(value, str) and (value == "" or re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value) is not None)
+        elif kind == "weekdays":
+            valid = (
+                isinstance(value, list)
+                and len(value) <= 7
+                and all(isinstance(v, str) and v in f["options"] for v in value)
+                and len(set(value)) == len(value)
+            )
         elif kind == "select":
             valid = value in f["options"]
         elif kind == "entity":
@@ -243,6 +252,14 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
     if result["vacation_start"] and result["vacation_end"] and not errors:
         if datetime.fromisoformat(result["vacation_start"]) >= datetime.fromisoformat(result["vacation_end"]):
             errors["vacation_end"] = "must_be_later"
+    if result["office_start"] >= result["office_end"]:
+        errors["office_end"] = "must_be_later"
+    if result["presence_strategy"] == "person_with_motion" and not result["presence"].startswith("person."):
+        errors["presence"] = "person_required"
+    if result["decision_log_enabled"] and (not result["decision_sheets_entry"] or not result["decision_sheet_tab"].strip()):
+        errors["decision_sheets_entry"] = "spreadsheet_required"
+    if any(c in result["decision_sheet_tab"] for c in "[]:*?/\\"):
+        errors["decision_sheet_tab"] = "invalid_tab_name"
     service = result["notification_service"]
     if service and re.fullmatch(r"notify\.mobile_app_[a-z0-9_]+", service) is None:
         errors["notification_service"] = "mobile_app_service_required"

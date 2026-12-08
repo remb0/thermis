@@ -204,7 +204,9 @@
     "tariff_unit_invalid": "De tariefbron heeft een onjuiste eenheid",
     "tariff_source_unavailable": "De tariefbron is nog niet beschikbaar; er wordt geen prijs aangenomen",
     "tariff_validity_unknown": "De geldigheidsperiode van dit tarief is onbekend of verlopen",
-    "tariff_value_invalid": "De tariefbron levert geen geldig bedrag"
+    "tariff_value_invalid": "De tariefbron levert geen geldig bedrag",
+    "configured": "Bestaande aanwezigheidsbron",
+    "person_with_motion": "Persoon met aanvullende beweging"
   },
   "floor": "Verdieping",
   "begane_grond": "Begane grond",
@@ -357,6 +359,8 @@
     "safety": "Veiligheid",
     "journal": "Gasdagboek en export",
     "previous_model": "Vorige modellen vergelijken",
-    "arrival": "Aankomst en oud thermostaatprogramma"
+    "arrival": "Aankomst en oud thermostaatprogramma",
+    "presence": "Aanwezigheid",
+    "decision_log": "Beslislog en spreadsheet"
   }
 }

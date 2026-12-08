@@ -1174,3 +1174,145 @@ FIELDS.extend(
         },
     ]
 )
+
+FIELDS.extend(
+    [
+        {
+            "key": "presence_strategy",
+            "kind": "select",
+            "default": "configured",
+            "options": ["configured", "person_with_motion"],
+            "group": "presence",
+            "label": {"nl": "Aanwezigheid bepalen", "en": "Presence strategy"},
+            "help": {
+                "nl": "Persoon met beweging: jouw persoon bepaalt of jij thuis bent. Recente binnenbeweging kan bewoning aantonen, ook door iemand anders. Een kantoorpatroon is een verwachting, geen bewijs van afwezigheid.",
+                "en": "Person with motion: your person determines whether you are home. Recent indoor motion can establish occupancy by someone else. Office hours are an expectation, not proof of absence.",
+            },
+        },
+        {
+            "key": "presence_motion_sources",
+            "kind": "entities",
+            "default": [],
+            "domains": ["binary_sensor"],
+            "group": "presence",
+            "label": {"nl": "Beweging binnenshuis", "en": "Indoor motion"},
+            "help": {
+                "nl": "Alleen echte beweging of bezetting binnen. Gebruik geen buiten-, camera-, batterij- of storingsmeldingen. Een overgang naar uit telt niet als beweging.",
+                "en": "Use actual indoor motion or occupancy, not outdoor/camera/battery/fault entities. An off transition does not count as movement.",
+            },
+        },
+        {
+            "key": "presence_motion_minutes",
+            "kind": "number",
+            "default": 15,
+            "minimum": 1,
+            "maximum": 60,
+            "unit": "min",
+            "group": "presence",
+            "label": {"nl": "Recente beweging", "en": "Recent motion"},
+            "help": {
+                "nl": "Hoe lang een positieve beweging als aanvullend bewijs van bewoning meetelt.",
+                "en": "How long positive motion supports household occupancy.",
+            },
+        },
+        {
+            "key": "office_schedule_enabled",
+            "kind": "boolean",
+            "default": False,
+            "group": "presence",
+            "label": {"nl": "Verwacht kantoorpatroon", "en": "Expected office pattern"},
+            "help": {
+                "nl": "Een gebruikelijk patroon naast je persoon. Thuisblijven wordt niet overschreven door het rooster; onbekende locatie wordt niet als bewezen afwezig gelogd.",
+                "en": "A usual pattern alongside your person. Staying home overrides the schedule; unknown location is not logged as proven absence.",
+            },
+        },
+        {
+            "key": "office_days",
+            "kind": "weekdays",
+            "default": ["tue", "thu"],
+            "options": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+            "group": "presence",
+            "label": {"nl": "Gebruikelijke kantoordagen", "en": "Usual office days"},
+            "help": {"nl": "Dagen waarop je meestal naar kantoor gaat.", "en": "Days when you usually go to the office."},
+        },
+        {
+            "key": "office_start",
+            "kind": "time",
+            "default": "07:30",
+            "group": "presence",
+            "label": {"nl": "Verwacht weg vanaf", "en": "Expected away from"},
+            "help": {"nl": "Lokale Home Assistant-tijd; alleen verwachting.", "en": "Local Home Assistant time; expectation only."},
+        },
+        {
+            "key": "office_end",
+            "kind": "time",
+            "default": "17:00",
+            "group": "presence",
+            "label": {"nl": "Verwacht terug om", "en": "Expected return at"},
+            "help": {
+                "nl": "Lokale Home Assistant-tijd; thuiskomst blijft gebaseerd op de persoon/beweging.",
+                "en": "Local Home Assistant time; actual return still uses person/motion evidence.",
+            },
+        },
+        {
+            "key": "decision_log_enabled",
+            "kind": "boolean",
+            "default": False,
+            "group": "decision_log",
+            "label": {"nl": "Beslislog naar spreadsheet", "en": "Decision log to spreadsheet"},
+            "help": {
+                "nl": "Legt gewijzigde adviezen en periodieke meetmomenten vast, ook in Shadow. Dit geeft geen fysieke bevoegdheid en bewijst nog geen optimale werking.",
+                "en": "Records changed advice and periodic observations, including Shadow. This never grants physical authority or proves optimal operation.",
+            },
+        },
+        {
+            "key": "decision_sheets_entry",
+            "kind": "text",
+            "default": "",
+            "group": "decision_log",
+            "label": {"nl": "Google Sheets-koppeling voor beslislog", "en": "Decision log Google Sheets entry"},
+            "help": {
+                "nl": "Config-entry-ID van een bestaande Google Sheets-koppeling. Dagtotalen en andere tabbladen blijven intact.",
+                "en": "Config entry ID of an existing Google Sheets integration. Day totals and other tabs are retained.",
+            },
+        },
+        {
+            "key": "decision_sheet_tab",
+            "kind": "text",
+            "default": "Beslislog",
+            "group": "decision_log",
+            "label": {"nl": "Tabblad beslislog", "en": "Decision log worksheet"},
+            "help": {
+                "nl": "Een apart tabblad voor deze integratie. Het wordt alleen bij ingeschakeld loggen aangemaakt als het nog ontbreekt.",
+                "en": "A dedicated tab for this integration. Created only when logging is enabled and the tab does not yet exist.",
+            },
+        },
+        {
+            "key": "decision_log_interval",
+            "kind": "number",
+            "default": 15,
+            "minimum": 1,
+            "maximum": 60,
+            "unit": "min",
+            "group": "decision_log",
+            "label": {"nl": "Periodieke logregel", "en": "Periodic log row"},
+            "help": {
+                "nl": "Naast relevante besliswijzigingen maximaal dit interval tussen meetmomenten. Kleine meetfluctuaties maken niet steeds een nieuwe regel.",
+                "en": "In addition to decision changes, the maximum time between observations. Small fluctuations do not create a row each time.",
+            },
+        },
+    ]
+)
+
+for _field in FIELDS:
+    if _field["key"] == "decision_sheets_entry":
+        _field["kind"] = "sheet_entry"
+        _field["label"] = {"nl": "Spreadsheet voor beslislog", "en": "Decision log spreadsheet"}
+        _field["help"] = {
+            "nl": "Kies een bestaande Google Sheets-koppeling. Andere tabbladen en dagtotalen blijven intact.",
+            "en": "Choose an existing Google Sheets integration. Other tabs and day totals are retained.",
+        }
+
+for _field in FIELDS:
+    if _field["key"] == "presence":
+        _field["group"] = "presence"

@@ -37,7 +37,9 @@ def coordinator(hass, entry_id):
     {
         vol.Required("type"): DOMAIN + "/read",
         vol.Optional("entry_id"): str,
-        vol.Optional("view", default="snapshot"): vol.In(["snapshot", "settings", "csv", "diagnostics", "setup", "journal_csv"]),
+        vol.Optional("view", default="snapshot"): vol.In(
+            ["snapshot", "settings", "csv", "diagnostics", "setup", "decision_log", "journal_csv"]
+        ),
     }
 )
 @websocket_api.async_response
@@ -48,7 +50,12 @@ async def read(hass, connection, msg):
             connection.send_result(msg["id"], {"entries": [{"id": e.entry_id, "title": e.title} for e in entries]})
             return
         c = coordinator(hass, msg["entry_id"])
-        if msg["view"] == "setup":
+        if msg["view"] == "decision_log":
+            if not connection.user.is_admin:
+                connection.send_error(msg["id"], "unauthorized", "Administrator required")
+                return
+            result = {"status": c.decision_log_status(), "rows": c.decision_log.data["rows"]}
+        elif msg["view"] == "setup":
             if not connection.user.is_admin:
                 connection.send_error(msg["id"], "unauthorized", "Administrator required")
                 return
@@ -104,6 +111,7 @@ async def read(hass, connection, msg):
         vol.Required("entry_id"): str,
         vol.Required("action"): vol.In(
             [
+                "decision_delivery",
                 "settings",
                 "import",
                 "reset",
@@ -150,6 +158,8 @@ async def mutate(hass, connection, msg):
         elif action == "journal_delivery":
             result = await c.resolve_delivery(data.get("record_id"), data.get("choice"))
             await c.async_request_refresh()
+        elif action == "decision_delivery":
+            result = await c.resolve_decision_delivery(data.get("record_id"), data.get("choice"))
         elif action == "resume_zone":
             zone = data.get("zone")
             if not any(z["id"] == zone for z in c.settings["zones"]):
