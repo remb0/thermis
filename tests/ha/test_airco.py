@@ -118,9 +118,10 @@ async def test_heating_interlock_unknown_window_and_restart_disarm(hass):
 
 
 @pytest.mark.asyncio
-async def test_dry_dispatch_never_sets_temperature_and_shadow_energy_is_observed(hass):
+async def test_dry_dispatch_never_sets_temperature_and_shadow_energy_is_observed(hass, freezer):
     from datetime import timedelta
 
+    freezer.move_to("2026-12-08T12:00:00Z")
     entry, c = await configured(hass)
     hass.states.async_set("sensor.example_temperature", "23", {"unit_of_measurement": "°C"})
     hass.states.async_set("sensor.example_humidity", "75", {"unit_of_measurement": "%"})

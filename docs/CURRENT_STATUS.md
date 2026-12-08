@@ -1,6 +1,6 @@
 # Actuele werking en status — 8 december 2026
 
-THERMIS v0.6.0-beta.1; AERIS v0.5.1-beta.1. Dit document beschrijft de huidige implementatie; oudere validatiebestanden zijn historische meetmomenten. Praktijkresultaten zijn beperkt tot de afzonderlijk vermelde controles.
+THERMIS v0.6.0-beta.2; AERIS v0.5.1-beta.1. Dit document beschrijft de huidige implementatie; oudere validatiebestanden zijn historische meetmomenten. Praktijkresultaten zijn beperkt tot de afzonderlijk vermelde controles.
 
 ## THERMIS Airco: zelfstandig onderdeel
 

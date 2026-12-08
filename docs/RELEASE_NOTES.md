@@ -1,4 +1,4 @@
-# v0.6.0-beta.1
+# v0.6.0-beta.2
 
 Independent Airco page, planning, settings, Shadow notifications, conditional forecasts and electric-energy journal on a separate worksheet. Thermostat and AC authority are independent and restart disarmed. Cooling/drying has temperature, ownership, manual-priority, exclusion and heating interlocks.
 
