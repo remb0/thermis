@@ -1,5 +1,7 @@
 # THERMIS — Intelligent Heating Management
 
+Zie [actuele werking en status](docs/CURRENT_STATUS.md) voor airco, aanwezigheid, uitsluitingen, spreadsheetkolommen en de ZEPHYR-interface. De uitgebreide [openstaande punten](docs/OPEN_POINTS.md) maken onderscheid tussen implementatie en praktijkvalidatie.
+
 An independent Home Assistant custom integration inspired by [ZEPHYR](https://github.com/cardinal808/ZEPHYR), with licensed reuse of its degree-day utilities, settings helpers, typography and theme.
 
 **Shadow observation beta. The full assignment is still in progress. Starts disarmed in Shadow Mode. Administrators can explicitly grant session-only physical authority, with actionable approval or without notifications. Savings and prediction quality require calibration.** See [project status](PROJECT_STATUS.md), [specification](docs/SPECIFICATION.md) and [source analysis](docs/ZEPHYR_ANALYSIS.md).

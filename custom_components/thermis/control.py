@@ -10,6 +10,7 @@ from homeassistant.util import dt as dt_util
 
 class Control:
     # Host attributes provided by Coordinator (runtime mixin contract).
+    airco_respond: Any
     settings: Any
     hass: Any
     issues: Any
@@ -204,7 +205,16 @@ class Control:
             if user is None or not user.is_admin:
                 self.note("notification_unauthorized")
                 return
-            parts = action[len(prefix) :].split(":")
+            suffix = action[len(prefix) :]
+            if suffix.startswith("airco:"):
+                parts = suffix.split(":")
+                if len(parts) == 3:
+                    try:
+                        await self.airco_respond(parts[1], parts[2])
+                    except HomeAssistantError:
+                        self.note("airco_proposal_rejected")
+                return
+            parts = suffix.split(":")
             if len(parts) != 2:
                 return
             try:

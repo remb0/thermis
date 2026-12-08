@@ -112,3 +112,18 @@ async def test_manual_hold_does_not_hide_underlying_policy(hass):
     assert zone["policy_decision"]["desired"] != held
     assert not c.gate.armed and c.action_audit == []
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_floor_exclusion_keeps_observations_and_blocks_dispatch(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    await c.set_settings({"zones": [{**c.settings["zones"][0], "floor": "zolder"}], "ignored_floors": ["zolder"]})
+    assert c.data["zones"][0]["temperature"] is not None
+    assert c.data["zones"][0]["control_enabled"] is False
+    assert c.data["zones"][0]["decision"]["blocked"] == "analysis_only"
+    with patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as send:
+        value = c.data["zones"][0]["decision"]["desired"]
+        assert not (await c._request_locked("living", value, snapshot=c.data, dry_run=True))["would_send"]
+        send.assert_not_awaited()
+    await hass.config_entries.async_unload(entry.entry_id)

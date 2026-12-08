@@ -103,7 +103,7 @@
     "air_quality": "Air quality priority",
     "shower_or_humidity": "Shower, cooking or humidity demand",
     "drying": "Drying in progress",
-    "dry": "Dry conditions confirmed",
+    "dry": "Dry",
     "base_ventilation": "Necessary base ventilation",
     "missing_sensors": "Sensor failure fallback",
     "boost_limit_check_sensors": "Boost timer limit: check sensors",
@@ -206,7 +206,10 @@
     "tariff_validity_unknown": "The tariff validity period is unknown or expired",
     "tariff_value_invalid": "The tariff source has no valid amount",
     "configured": "Configured presence source",
-    "person_with_motion": "Person with supporting motion"
+    "person_with_motion": "Person with supporting motion",
+    "auto": "Automatic policy",
+    "cool": "Cool",
+    "off": "Off"
   },
   "floor": "Floor",
   "begane_grond": "Ground floor",
@@ -361,6 +364,9 @@
     "previous_model": "Compare previous models",
     "arrival": "Arrival and previous thermostat programme",
     "presence": "Presence",
-    "decision_log": "Decision log and spreadsheet"
-  }
+    "decision_log": "Decision log and spreadsheet",
+    "exclusions": "Control exclusions",
+    "airco": "AC"
+  },
+  "airco": "AC"
 }

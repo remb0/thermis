@@ -1,5 +1,7 @@
 """Read-only ownership analysis of action targets, scripts, groups and declared external controllers."""
 
+import re
+
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -55,7 +57,11 @@ async def ownership_report(hass, entity_id, zone=None):
                 uncertain = _dynamic(value["device_id"])
             if isinstance(service, str):
                 if _dynamic(service):
-                    uncertain = True
+                    # A strictly literal domain concatenated with one variable cannot control another domain.
+                    scoped = re.fullmatch(
+                        r"\{\{\s*(['\"])([a-z_]+)\.\1\s*~\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?\s*\}\}", service
+                    )
+                    uncertain = not scoped or scoped.group(2) in (entity_id.split(".")[0], "homeassistant", "script", "scene")
                 elif service.startswith("script.") and service not in ("script.turn_on", "script.turn_off", "script.toggle"):
                     if service in seen or configs.get(service) is None:
                         uncertain = True

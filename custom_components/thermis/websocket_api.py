@@ -99,7 +99,7 @@ async def read(hass, connection, msg):
             writer.writerows(c.records)
             result = {"csv": out.getvalue()}
         else:
-            result = {**(c.data or {}), "proposals": c.proposal_list(dt_util.utcnow())}
+            result = {**(c.data or {}), "proposals": c.proposal_list(dt_util.utcnow()), "decision_log": c.decision_log_status()}
         connection.send_result(msg["id"], result)
     except HomeAssistantError as err:
         connection.send_error(msg["id"], "not_loaded", str(err))
@@ -111,6 +111,11 @@ async def read(hass, connection, msg):
         vol.Required("entry_id"): str,
         vol.Required("action"): vol.In(
             [
+                "airco_control",
+                "airco_override",
+                "airco_resume",
+                "airco_respond",
+                "airco_test",
                 "decision_delivery",
                 "settings",
                 "import",
@@ -142,7 +147,23 @@ async def mutate(hass, connection, msg):
         data = msg["data"]
         action = msg["action"]
         result = {"ok": True}
-        if action == "journal_repair":
+        if action == "airco_control":
+            await c.set_airco_control(data.get("control"))
+        elif action == "airco_override":
+            await c.airco_override(data.get("unit"), data.get("mode"), data.get("target"), data.get("clear") is True)
+        elif action == "airco_resume":
+            c.airco_saved["holds"].pop(data.get("unit"), None)
+            await c.save()
+            await c.async_request_refresh()
+        elif action == "airco_respond":
+            result = await c.airco_respond(data.get("id"), data.get("choice"))
+        elif action == "airco_test":
+            await c.async_request_refresh()
+            unit = next((u for u in c.data["airco"]["units"] if u["id"] == data.get("unit")), None)
+            if unit is None:
+                raise HomeAssistantError("unknown_unit")
+            result = await c.airco_propose(unit, simulation=True)
+        elif action == "journal_repair":
             from .journal_recorder import repair_day
 
             result = await repair_day(c, data.get("day"))

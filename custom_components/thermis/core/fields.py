@@ -1316,3 +1316,217 @@ for _field in FIELDS:
 for _field in FIELDS:
     if _field["key"] == "presence":
         _field["group"] = "presence"
+
+FIELDS.extend(
+    [
+        {
+            "key": "ignored_zones",
+            "kind": "zone_choices",
+            "default": [],
+            "group": "exclusions",
+            "label": {"nl": "Zones negeren bij sturing", "en": "Zones excluded from control"},
+            "help": {
+                "nl": "Metingen en diagnose blijven zichtbaar. Deze zones leveren geen stuurvraag en kunnen niet worden bediend via deze integratie.",
+                "en": "Observations remain visible. Excluded zones cannot request or receive control.",
+            },
+        },
+        {
+            "key": "ignored_floors",
+            "kind": "choices",
+            "options": ["begane_grond", "eerste_verdieping", "zolder"],
+            "default": [],
+            "group": "exclusions",
+            "label": {"nl": "Verdiepingen negeren bij sturing", "en": "Floors excluded from control"},
+            "help": {
+                "nl": "Sluit alle zones op deze verdieping uit, inclusief airco en gedeelde ventilatievraag. Andere integraties en automations worden niet aangepast.",
+                "en": "Exclude every zone on the floor, including AC and shared ventilation demand. Other controllers remain unchanged.",
+            },
+        },
+    ]
+)
+
+FIELDS.extend(
+    [
+        {
+            "key": "airco_enabled",
+            "kind": "boolean",
+            "default": False,
+            "group": "airco",
+            "label": {"nl": "Aircoregeling berekenen", "en": "Calculate AC plan"},
+            "help": {
+                "nl": "Eigen regeling; fysieke bevoegdheid blijft na herstart uit.",
+                "en": "Independent policy; physical authority resets after restart.",
+            },
+        },
+        {
+            "key": "airco_units",
+            "kind": "airco_units",
+            "default": [],
+            "group": "airco",
+            "label": {"nl": "Airco’s en meetzones", "en": "AC devices and source zones"},
+            "help": {
+                "nl": "Koppel elke airco aan een meetzone en eigen elektriciteitsmeters. Thermostaatapparaten kunnen niet dubbel worden gekoppeld.",
+                "en": "Link each AC to a source zone and electric meters. Thermostat targets cannot be reused.",
+            },
+        },
+        {
+            "key": "airco_policy",
+            "kind": "select",
+            "default": "auto",
+            "group": "airco",
+            "label": {"nl": "Airco standaardbeleid", "en": "Default AC policy"},
+            "help": {
+                "nl": "Automatisch kiest koelen of ontvochtigen op basis van metingen; geen automatische verwarming. Tijdvakken en tijdelijke plannen kunnen dit verfijnen.",
+                "en": "Auto chooses cooling or drying from measurements; no automatic heating.",
+            },
+            "options": ["auto", "cool", "dry", "off"],
+        },
+        {
+            "key": "airco_cool_target",
+            "kind": "number",
+            "default": 24,
+            "group": "airco",
+            "label": {"nl": "Koeltemperatuur", "en": "Cooling target"},
+            "help": {
+                "nl": "Eigen aircogrens, los van CV- en AERIS-instellingen.",
+                "en": "Independent AC limit, separate from heating and AERIS.",
+            },
+            "minimum": 16,
+            "maximum": 30,
+            "unit": "°C",
+        },
+        {
+            "key": "airco_hysteresis",
+            "kind": "number",
+            "default": 0.5,
+            "group": "airco",
+            "label": {"nl": "Koelmarge", "en": "Cooling margin"},
+            "help": {
+                "nl": "Eigen aircogrens, los van CV- en AERIS-instellingen.",
+                "en": "Independent AC limit, separate from heating and AERIS.",
+            },
+            "minimum": 0.2,
+            "maximum": 3,
+            "unit": "°C",
+        },
+        {
+            "key": "airco_humidity_high",
+            "kind": "number",
+            "default": 65,
+            "group": "airco",
+            "label": {"nl": "Ontvochtigen vanaf", "en": "Start drying at"},
+            "help": {
+                "nl": "Eigen aircogrens, los van CV- en AERIS-instellingen.",
+                "en": "Independent AC limit, separate from heating and AERIS.",
+            },
+            "minimum": 40,
+            "maximum": 90,
+            "unit": "%",
+        },
+        {
+            "key": "airco_humidity_low",
+            "kind": "number",
+            "default": 58,
+            "group": "airco",
+            "label": {"nl": "Vochtigheid bereikt", "en": "Drying target"},
+            "help": {
+                "nl": "Eigen aircogrens, los van CV- en AERIS-instellingen.",
+                "en": "Independent AC limit, separate from heating and AERIS.",
+            },
+            "minimum": 30,
+            "maximum": 85,
+            "unit": "%",
+        },
+        {
+            "key": "airco_dry_min_temperature",
+            "kind": "number",
+            "default": 19,
+            "group": "airco",
+            "label": {"nl": "Minimumtemperatuur voor ontvochtigen", "en": "Minimum drying temperature"},
+            "help": {
+                "nl": "Eigen aircogrens, los van CV- en AERIS-instellingen.",
+                "en": "Independent AC limit, separate from heating and AERIS.",
+            },
+            "minimum": 16,
+            "maximum": 26,
+            "unit": "°C",
+        },
+        {
+            "key": "airco_min_switch_minutes",
+            "kind": "number",
+            "default": 10,
+            "group": "airco",
+            "label": {"nl": "Minimale tijd tussen airco-opdrachten", "en": "Minimum command interval"},
+            "help": {
+                "nl": "Eigen aircogrens, los van CV- en AERIS-instellingen.",
+                "en": "Independent AC limit, separate from heating and AERIS.",
+            },
+            "minimum": 3,
+            "maximum": 60,
+            "unit": "min",
+        },
+        {
+            "key": "airco_when_away",
+            "kind": "boolean",
+            "default": False,
+            "group": "airco",
+            "label": {"nl": "Airco toestaan bij afwezigheid", "en": "Allow AC when away"},
+            "help": {
+                "nl": "Standaard uit. Onbekende aanwezigheid geeft geen toestemming. Vakantie blijft uit adviseren.",
+                "en": "Off by default. Unknown presence never authorizes control; vacation still advises off.",
+            },
+        },
+        {
+            "key": "airco_shadow_notifications",
+            "kind": "boolean",
+            "default": False,
+            "group": "airco",
+            "label": {"nl": "Airco Shadow met notificaties", "en": "AC Shadow notifications"},
+            "help": {
+                "nl": "Alleen gewijzigde adviezen, maximaal één melding per airco per 30 minuten. Simuleren voert nooit een apparaatopdracht uit.",
+                "en": "Changed proposals only, at most once per unit per 30 minutes. Simulation never commands a device.",
+            },
+        },
+        {
+            "key": "airco_notification_service",
+            "kind": "text",
+            "default": "",
+            "group": "airco",
+            "label": {"nl": "Airco meldingsapparaat", "en": "AC notification device"},
+            "help": {
+                "nl": "Kies een mobiele meldingsactie; staat los van thermostaatmeldingen.",
+                "en": "Choose a mobile notification action, independent of thermostat notifications.",
+            },
+        },
+        {
+            "key": "airco_log_enabled",
+            "kind": "boolean",
+            "default": False,
+            "group": "airco",
+            "label": {"nl": "Airco naar eigen spreadsheettab", "en": "AC decisions to separate worksheet"},
+            "help": {
+                "nl": "Bewaart advies, werkelijke HVAC-modus, kWh, meetwaarden, voorspellingen en blokkades; geen gasgegevens.",
+                "en": "Records policy, actual HVAC mode, kWh, sources, forecasts and blockers; no gas metrics.",
+            },
+        },
+        {
+            "key": "airco_sheets_entry",
+            "kind": "sheet_entry",
+            "default": "",
+            "group": "airco",
+            "label": {"nl": "Spreadsheet airco", "en": "AC spreadsheet"},
+            "help": {"nl": "Bestaande Google Sheets-koppeling.", "en": "Existing Google Sheets integration."},
+        },
+        {
+            "key": "airco_sheet_tab",
+            "kind": "text",
+            "default": "THERMIS_Airco",
+            "group": "airco",
+            "label": {"nl": "Tabblad airco", "en": "AC worksheet"},
+            "help": {
+                "nl": "Apart van het thermostaat-beslislog en gasdagboek.",
+                "en": "Separate from thermostat decisions and gas journal.",
+            },
+        },
+    ]
+)

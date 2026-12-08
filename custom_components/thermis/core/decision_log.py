@@ -40,7 +40,12 @@ def row_for(domain, version, data, zone, source, preflight, now, trigger):
         "meetruimte": source.get("name", source["id"]),
         "apparaat": zone.get("actuator", ""),
         "modus": data.get("mode"),
-        "automatisch_bevoegd": bool(data.get("armed")),
+        "automatisch_bevoegd": bool(data.get("armed")) and data.get("control") == "without_notifications",
+        "fysieke_bevoegdheid": "Automatisch"
+        if data.get("control") == "without_notifications" and data.get("armed")
+        else "Toestemming per voorstel"
+        if data.get("armed")
+        else "Geen (Shadow)",
         "werkelijk": display(actual),
         "regeladvies": display(desired),
         "effectief_voorstel": display(zone["decision"].get("desired")),

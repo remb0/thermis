@@ -1,3 +1,5 @@
+> Historisch document. Voor de huidige werking en beperkingen: [CURRENT_STATUS](CURRENT_STATUS.md) en [openstaande punten](OPEN_POINTS.md).
+
 # v0.2 acceptance coverage
 
 | Request | Implementation | Evidence / practical limit |

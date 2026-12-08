@@ -76,6 +76,10 @@ async def test_dynamic_targets_and_groups_show_owners_but_read_only_mentions_do_
     hass.data["automation"] = SimpleNamespace(get_entity=lambda _: SimpleNamespace(raw_config=config))
     hass.states.async_set("automation.example", "on")
     assert not (await ownership_report(hass, target, zone))["owners"]
+    config["actions"] = [{"action": "{{ 'notify.' ~ notify_target }}", "data": {"message": target}}]
+    assert not (await ownership_report(hass, target, zone))["uncertain"]
+    config["actions"] = [{"action": "{{ chosen_service }}", "data": {"entity_id": target}}]
+    assert "automation.example" in (await ownership_report(hass, target, zone))["uncertain"]
     config["actions"] = [{"action": target.split(".")[0] + ".turn_on", "target": {"entity_id": "{{ states('input_text.target') }}"}}]
     assert "automation.example" in (await ownership_report(hass, target, zone))["uncertain"]
     hass.states.async_set("group.room", "on", {"entity_id": [target]})

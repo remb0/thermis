@@ -1,3 +1,5 @@
+> Historisch document. Voor de huidige werking en beperkingen: [CURRENT_STATUS](CURRENT_STATUS.md) en [openstaande punten](OPEN_POINTS.md).
+
 # ZEPHYR source analysis
 
 Inspected source: cardinal808/ZEPHYR, commit 5010aed44103b2b03e040fb21baf89a81bd729c2, 2026-12-07. Integration manifest 0.8.353; frontend package version differs (0.8.23).

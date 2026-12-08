@@ -1,3 +1,5 @@
+> Historisch document. Voor de huidige werking en beperkingen: [CURRENT_STATUS](CURRENT_STATUS.md) en [openstaande punten](OPEN_POINTS.md).
+
 # Validation evidence — 2026-12-07
 +
 +- 78 pytest cases passed per integration: pure models plus 7 Home Assistant fixture cases, including native services and admin/non-admin WebSocket behavior. Tested HA dependency: 2026.2.3, Python 3.13.14.

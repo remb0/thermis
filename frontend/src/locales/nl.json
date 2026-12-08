@@ -103,7 +103,7 @@
     "air_quality": "Luchtkwaliteit heeft voorrang",
     "shower_or_humidity": "Douche, koken of vochtvraag",
     "drying": "Badkamer droogt",
-    "dry": "Droge toestand bevestigd",
+    "dry": "Ontvochtigen",
     "base_ventilation": "Noodzakelijke basisventilatie",
     "missing_sensors": "Terugval bij sensorstoring",
     "boost_limit_check_sensors": "Boosttimer bereikt: controleer sensoren",
@@ -206,7 +206,10 @@
     "tariff_validity_unknown": "De geldigheidsperiode van dit tarief is onbekend of verlopen",
     "tariff_value_invalid": "De tariefbron levert geen geldig bedrag",
     "configured": "Bestaande aanwezigheidsbron",
-    "person_with_motion": "Persoon met aanvullende beweging"
+    "person_with_motion": "Persoon met aanvullende beweging",
+    "auto": "Automatisch beleid",
+    "cool": "Koelen",
+    "off": "Uit"
   },
   "floor": "Verdieping",
   "begane_grond": "Begane grond",
@@ -361,6 +364,9 @@
     "previous_model": "Vorige modellen vergelijken",
     "arrival": "Aankomst en oud thermostaatprogramma",
     "presence": "Aanwezigheid",
-    "decision_log": "Beslislog en spreadsheet"
-  }
+    "decision_log": "Beslislog en spreadsheet",
+    "exclusions": "Uitsluiten van sturing",
+    "airco": "Airco"
+  },
+  "airco": "Airco"
 }

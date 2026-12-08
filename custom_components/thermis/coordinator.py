@@ -19,6 +19,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from .airco import Airco
 from .conflicts import ownership_report
 from .const import DOMAIN, VERSION
 from .control import Control
@@ -27,6 +28,7 @@ from .core.arrival import advice_estimate, estimated_arrival, thermostat_program
 from .core.decision_log import DecisionLog
 from .core.drying_model import Episodes
 from .core.environment_model import fit_environment, predict_environment
+from .core.exclusions import control_allowed
 from .core.forecast_validation import capture, evaluate
 from .core.heating import forecast, learned_rates, target
 from .core.history import merge_records, meter_delta
@@ -48,7 +50,7 @@ from .sources import Sources
 LOGGER = logging.getLogger(__name__)
 
 
-class Coordinator(DecisionServices, Control, Sources, Observability, Journaling, DataUpdateCoordinator):
+class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Journaling, DataUpdateCoordinator):
     def __init__(self, hass, entry):
         super().__init__(hass, LOGGER, name=DOMAIN, update_interval=timedelta(minutes=1), config_entry=entry)
         self.entry = entry
@@ -56,6 +58,7 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
         self.learning_context = self.context_key(self.settings)
         self.gate = Gate()
         self.init_control()
+        self.init_airco()
         self.init_decision_services()
         self.init_observability()
         self.init_journal()
@@ -118,6 +121,7 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
             self.water_records = saved.get("water_records", [])[-20000:]
             self.practice = saved.get("practice", {})
             self.decision_log = DecisionLog(saved.get("decision_log"))
+            self.airco_saved.update(saved.get("airco", {}))
             self.presence_motion = saved.get("presence_motion", {})
             self.absence = Absence(saved.get("absence"))
             from .core.journal import DayJournal
@@ -154,6 +158,7 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
             "water_records": self.water_records,
             "practice": self.practice,
             "decision_log": self.decision_log.data,
+            "airco": self.airco_saved,
             "presence_motion": self.presence_motion,
             "absence": self.absence.dump(),
             "journal": self.journal.data,
@@ -164,6 +169,7 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
 
     async def flush_on_stop(self, event=None):
         self.disarm()
+        self.disarm_airco()
         await self.stop_decision_delivery()
         task = getattr(self, "journal_task", None)
         if task and not task.done():
@@ -481,7 +487,8 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
         calendar_data = {"state": calendar_state.state, "attributes": calendar_state.attributes} if calendar_state else None
         arrival = estimated_arrival(now, self.settings, person_data, calendar_data, (self.hass.config.latitude, self.hass.config.longitude))
         zones = []
-        for z in self.settings["zones"]:
+        for original_zone in self.settings["zones"]:
+            z = {**original_zone, "control_enabled": control_allowed(self.settings, original_zone)}
             samples = {role: self.zone_sample(z, now, role) for role in ("temperature", "humidity", "co2", "voc")}
             temperature, humidity, co2, voc = [samples[role]["value"] for role in ("temperature", "humidity", "co2", "voc")]
             actual = self.actual(z)
@@ -845,6 +852,9 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
             "action_audit": self.action_audit[-50:],
             "practice": self.practice,
         }
+        data["airco"] = await self.airco_snapshot(data, now)
+        await self.log_airco(data, now)
+        await self.process_airco(data, now)
         data["decision_log"] = await self.record_decisions(data, now)
         await self.process_control(data)
         data["proposals"] = self.proposal_list(now)
@@ -890,6 +900,7 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
         if settings.get("water_meter") != self.settings.get("water_meter"):
             self.previous_water = None
         self.learning_context = context
+        self.disarm_airco()
         self.settings = settings
         self.calendar_cache.clear()
         self.disarm()
@@ -919,6 +930,12 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
         epoch = self.control_epoch
         current = next((z for z in (snapshot or self.data or {}).get("zones", []) if z["id"] == zone_id), None)
         desired_mode = current["decision"].get("hvac_mode") if current else None
+        if desired_mode != "off":
+            for unit in self.settings["airco_units"]:
+                if unit["zone"] == zone_id:
+                    ac_state = self.hass.states.get(unit["actuator"])
+                    if ac_state is None or ac_state.state in ("cool", "dry", "unknown", "unavailable"):
+                        fresh = False
         if desired_mode and (
             desired_mode not in ("heat", "off") or state is None or desired_mode not in state.attributes.get("hvac_modes", [])
         ):
@@ -927,7 +944,7 @@ class Coordinator(DecisionServices, Control, Sources, Observability, Journaling,
         source = next((z for z in self.settings["zones"] if z["id"] == source_id), zone)
         roles = ("temperature",) if DOMAIN == "thermis" else ("humidity", "co2", "voc")
         fresh = fresh and any(self.zone_sample(source, now, role)["value"] is not None for role in roles)
-        fresh = fresh and zone.get("control_enabled", True) and source.get("control_enabled", True)
+        fresh = fresh and control_allowed(self.settings, zone) and control_allowed(self.settings, source)
         if (
             current is None
             or current["decision"].get("desired") != value

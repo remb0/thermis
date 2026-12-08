@@ -1,3 +1,5 @@
+> Historisch document. Voor de huidige werking en beperkingen: [CURRENT_STATUS](CURRENT_STATUS.md) en [openstaande punten](OPEN_POINTS.md).
+
 # Ontwikkelopdracht: THERMIS & AERIS – Home Assistant HACS-integraties
 
 ## 1. Opdracht

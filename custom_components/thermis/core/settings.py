@@ -46,11 +46,17 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
             valid = type(value) is bool
         elif kind == "sheet_entry":
             valid = isinstance(value, str) and (value == "" or re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value) is not None)
-        elif kind == "weekdays":
+        elif kind in ("weekdays", "choices", "zone_choices"):
+            zones = raw.get("zones", result["zones"])
+            options = (
+                [z.get("id") for z in zones if isinstance(z, dict)]
+                if kind == "zone_choices" and isinstance(zones, list)
+                else f.get("options", [])
+            )
             valid = (
                 isinstance(value, list)
-                and len(value) <= 7
-                and all(isinstance(v, str) and v in f["options"] for v in value)
+                and len(value) <= 40
+                and all(isinstance(v, str) and v in options for v in value)
                 and len(set(value)) == len(value)
             )
         elif kind == "select":
@@ -78,6 +84,8 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
                 valid = value == "" or isinstance(value, str) and datetime.fromisoformat(value).tzinfo is not None
             except (TypeError, ValueError):
                 valid = False
+        elif kind == "airco_units":
+            valid = isinstance(value, list)
         elif kind == "zones":
             valid = isinstance(value, list) and len(value) <= 30
             if valid:
@@ -260,6 +268,31 @@ def validate(raw: dict, existing: dict | None = None) -> dict:
         errors["decision_sheets_entry"] = "spreadsheet_required"
     if any(c in result["decision_sheet_tab"] for c in "[]:*?/\\"):
         errors["decision_sheet_tab"] = "invalid_tab_name"
+    if set(result["ignored_zones"]) - {z["id"] for z in result["zones"]}:
+        errors["ignored_zones"] = "unknown_zone"
+    from .airco import validate_units
+
+    try:
+        validate_units(result["airco_units"], result["zones"])
+    except (ValueError, KeyError, TypeError):
+        errors["airco_units"] = "invalid_airco_units"
+    if result["airco_humidity_low"] >= result["airco_humidity_high"]:
+        errors["airco_humidity_low"] = "must_be_lower"
+    if result["airco_log_enabled"] and (not result["airco_sheets_entry"] or not result["airco_sheet_tab"].strip()):
+        errors["airco_sheets_entry"] = "spreadsheet_required"
+    if (
+        any(c in result["airco_sheet_tab"] for c in "[]:*?/\\")
+        or result["airco_log_enabled"]
+        and result["decision_log_enabled"]
+        and result["airco_sheets_entry"] == result["decision_sheets_entry"]
+        and result["airco_sheet_tab"] == result["decision_sheet_tab"]
+    ):
+        errors["airco_sheet_tab"] = "separate_tab_required"
+    if (
+        result["airco_notification_service"]
+        and re.fullmatch(r"notify\.mobile_app_[a-z0-9_]+", result["airco_notification_service"]) is None
+    ):
+        errors["airco_notification_service"] = "mobile_app_service_required"
     service = result["notification_service"]
     if service and re.fullmatch(r"notify\.mobile_app_[a-z0-9_]+", service) is None:
         errors["notification_service"] = "mobile_app_service_required"

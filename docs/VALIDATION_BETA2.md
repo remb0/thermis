@@ -1,3 +1,5 @@
+> Historisch document. Voor de huidige werking en beperkingen: [CURRENT_STATUS](CURRENT_STATUS.md) en [openstaande punten](OPEN_POINTS.md).
+
 # Beta 2 validation
 
 The test fixtures contain fictitious entities and never connect to household devices.

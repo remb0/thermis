@@ -55,3 +55,13 @@ def test_decision_cadence_restores_and_formula_like_text_is_literal():
     assert restored.due("room", "same", 1901, 900) == "periodieke_meting"
     assert restored.due("room", "new", 1100, 900) == "beslissing_gewijzigd"
     assert safe_text("=IMPORTXML(secret)").startswith("'")
+
+
+def test_approval_authority_is_not_automatic_authority():
+    from thermis_core.decision_log import row_for
+
+    zone = {"id": "example", "decision": {"actual": 20, "desired": 21, "reason": "comfort"}}
+    now = datetime(2026, 12, 8, 8, 0, tzinfo=ZoneInfo("Europe/Amsterdam"))
+    for control, armed, automatic in [("shadow", False, False), ("with_notifications", True, False), ("without_notifications", True, True)]:
+        row = row_for("thermis", "example", {"control": control, "armed": armed}, zone, zone, {}, now, "example")
+        assert row["automatisch_bevoegd"] is automatic

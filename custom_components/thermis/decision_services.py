@@ -67,6 +67,19 @@ class DecisionServices:
         self.presence_status, self.presence_motion = presence_report(
             dt_util.as_local(now), self.settings, person.state if person else None, motions, self.presence_motion
         )
+        self.presence_status["motion_details"] = [
+            {
+                "entity": entity,
+                "name": self.hass.states.get(entity).attributes.get("friendly_name", entity) if self.hass.states.get(entity) else entity,
+                "state": row["state"] or "unavailable",
+                "available": row["state"] in ("on", "off"),
+                "recent": entity in self.presence_status["motion_sources"],
+            }
+            for entity, row in motions.items()
+        ]
+        self.presence_status["person_entity"] = self.settings["presence"]
+        self.presence_status["person_state"] = person.state if person else "unavailable"
+        self.presence_status["person_source"] = person.attributes.get("source") if person else None
         return self.presence_status["occupied"]
 
     async def record_decisions(self, data, now):
@@ -91,17 +104,41 @@ class DecisionServices:
                 else {"blocked": "no_proposal"}
             )
             row = row_for(DOMAIN, VERSION, data, zone, source, check, dt_util.as_local(now), trigger)
+            state = self.hass.states.get(zone["actuator"])
+            from .core.decision_log import safe_text
+
+            row["apparaat"] = safe_text(state.attributes.get("friendly_name", zone["actuator"]) if state else zone["actuator"])
+            row["apparaat_entity_id"] = zone["actuator"]
+            owners = zone.get("owners", {}).get("owners", [])
+            row["eigenaren"] = safe_text(
+                ", ".join(self.hass.states.get(e).attributes.get("friendly_name", e) if self.hass.states.get(e) else e for e in owners)
+                or "Geen directe regelaar gevonden"
+            )
+            row["eigenaarschap_gecontroleerd"] = zone.get("owners", {}).get("reviewed", False)
+            row["persoon_bron"] = safe_text(data.get("presence_status", {}).get("person_source") or "")
             added = self.decision_log.add(row, copy.deepcopy(target), key, digest, now.timestamp()) or added
         if added:
             await self.save()
-        rows = self.decision_log.data["rows"]
+        self.schedule_decision_delivery(now)
+        return self.decision_log_status()
+
+    def decision_targets(self):
+        targets = []
+        for enabled, entry, tab in [
+            ("decision_log_enabled", "decision_sheets_entry", "decision_sheet_tab"),
+            ("airco_log_enabled", "airco_sheets_entry", "airco_sheet_tab"),
+        ]:
+            if self.settings.get(enabled):
+                targets.append({"entry": self.settings[entry], "tab": self.settings[tab]})
+        return targets
+
+    def schedule_decision_delivery(self, now):
         if (
-            any(r["status"] != "sent" and r["target"] == target for r in rows)
+            any(r["status"] != "sent" and r["target"] in self.decision_targets() for r in self.decision_log.data["rows"])
             and now.timestamp() - self.decision_checked >= 60
             and (self.decision_task is None or self.decision_task.done())
         ):
             self.decision_task = self.entry.async_create_background_task(self.hass, self.deliver_decisions(), DOMAIN + " decision export")
-        return self.decision_log_status()
 
     def decision_log_status(self):
         return {
@@ -113,80 +150,79 @@ class DecisionServices:
     async def deliver_decisions(self):
         async with self.decision_lock:
             self.decision_checked = dt_util.utcnow().timestamp()
-            if not self.settings["decision_log_enabled"]:
-                return
-            target = {"entry": self.settings["decision_sheets_entry"], "tab": self.settings["decision_sheet_tab"]}
-            rows = [r for r in self.decision_log.data["rows"] if r["target"] == target and r["status"] != "sent"]
-            if not rows:
-                return
-            try:
-                entry = self.hass.config_entries.async_get_entry(target["entry"])
-                if entry is None or entry.domain != "google_sheets" or not self.hass.services.has_service("google_sheets", "append_sheet"):
-                    raise HomeAssistantError("google_sheets_not_loaded")
-                await entry.runtime_data.async_ensure_token_valid()
-                url = await self.hass.async_add_executor_job(ensure_worksheet, entry, target["tab"], list(rows[0]["row"]))
+            for target in self.decision_targets():
+                await self.deliver_decision_target(target)
+
+    async def deliver_decision_target(self, target):
+        rows = [r for r in self.decision_log.data["rows"] if r["target"] == target and r["status"] != "sent"]
+        if not rows:
+            return
+        try:
+            entry = self.hass.config_entries.async_get_entry(target["entry"])
+            if entry is None or entry.domain != "google_sheets" or not self.hass.services.has_service("google_sheets", "append_sheet"):
+                raise HomeAssistantError("google_sheets_not_loaded")
+            await entry.runtime_data.async_ensure_token_valid()
+            url = await self.hass.async_add_executor_job(ensure_worksheet, entry, target["tab"], list(rows[0]["row"]))
+            self.decision_log.data.setdefault("urls", {})[target["entry"] + ":" + target["tab"]] = url
+            if target == {"entry": self.settings["decision_sheets_entry"], "tab": self.settings["decision_sheet_tab"]}:
                 self.decision_log.data.update(spreadsheet_url=url, worksheet=target["tab"])
-                response = await self.hass.services.async_call(
-                    "google_sheets",
-                    "get_sheet",
-                    {"config_entry": target["entry"], "worksheet": target["tab"], "rows": 200},
-                    blocking=True,
-                    return_response=True,
-                )
-                seen = {str(v) for row in response.get("range", []) for v in row}
-                for record in rows:
-                    if record["row"]["record_id"] in seen:
-                        record["status"] = "sent"
-                        self.decision_log.data.update(last_success=dt_util.utcnow().isoformat(), last_error=None)
-                    elif record["status"] == "inflight":
-                        record["status"] = "uncertain"
-                batch = [r for r in rows if r["status"] == "pending"][:20]
-                # Never redirect an old queue or dispatch after logging was disabled.
-                if (
-                    not batch
-                    or not self.settings["decision_log_enabled"]
-                    or target != {"entry": self.settings["decision_sheets_entry"], "tab": self.settings["decision_sheet_tab"]}
-                ):
-                    await self.save()
-                    return
-                for record in batch:
-                    record["status"] = "inflight"
-                await self.save()
-                await self.hass.services.async_call(
-                    "google_sheets",
-                    "append_sheet",
-                    {
-                        "config_entry": target["entry"],
-                        "worksheet": target["tab"],
-                        "add_created_column": False,
-                        "data": [r["row"] for r in batch],
-                    },
-                    blocking=True,
-                )
-                for record in batch:
+            response = await self.hass.services.async_call(
+                "google_sheets",
+                "get_sheet",
+                {"config_entry": target["entry"], "worksheet": target["tab"], "rows": 200},
+                blocking=True,
+                return_response=True,
+            )
+            seen = {str(v) for row in response.get("range", []) for v in row}
+            for record in rows:
+                if record["row"]["record_id"] in seen:
+                    record["status"] = "sent"
+                    self.decision_log.data.update(last_success=dt_util.utcnow().isoformat(), last_error=None)
+                elif record["status"] == "inflight":
                     record["status"] = "uncertain"
+            batch = [r for r in rows if r["status"] == "pending"][:20]
+            # Never redirect an old queue or dispatch after logging was disabled.
+            if not batch or target not in self.decision_targets():
                 await self.save()
-                response = await self.hass.services.async_call(
-                    "google_sheets",
-                    "get_sheet",
-                    {"config_entry": target["entry"], "worksheet": target["tab"], "rows": 200},
-                    blocking=True,
-                    return_response=True,
-                )
-                seen = {str(v) for row in response.get("range", []) for v in row}
-                for record in batch:
-                    if record["row"]["record_id"] in seen:
-                        record["status"] = "sent"
-                self.decision_log.data.update(
-                    last_success=dt_util.utcnow().isoformat()
-                    if any(r["status"] == "sent" for r in batch)
-                    else self.decision_log.data.get("last_success"),
-                    last_error=None if all(r["status"] == "sent" for r in batch) else "export_readback_unconfirmed",
-                )
-            except Exception as error:
-                # Inflight/uncertain rows are reconciled on the next pass, never blindly retried.
-                self.decision_log.data["last_error"] = type(error).__name__
+                return
+            for record in batch:
+                record["status"] = "inflight"
             await self.save()
+            await self.hass.services.async_call(
+                "google_sheets",
+                "append_sheet",
+                {
+                    "config_entry": target["entry"],
+                    "worksheet": target["tab"],
+                    "add_created_column": False,
+                    "data": [r["row"] for r in batch],
+                },
+                blocking=True,
+            )
+            for record in batch:
+                record["status"] = "uncertain"
+            await self.save()
+            response = await self.hass.services.async_call(
+                "google_sheets",
+                "get_sheet",
+                {"config_entry": target["entry"], "worksheet": target["tab"], "rows": 200},
+                blocking=True,
+                return_response=True,
+            )
+            seen = {str(v) for row in response.get("range", []) for v in row}
+            for record in batch:
+                if record["row"]["record_id"] in seen:
+                    record["status"] = "sent"
+            self.decision_log.data.update(
+                last_success=dt_util.utcnow().isoformat()
+                if any(r["status"] == "sent" for r in batch)
+                else self.decision_log.data.get("last_success"),
+                last_error=None if all(r["status"] == "sent" for r in batch) else "export_readback_unconfirmed",
+            )
+        except Exception as error:
+            # Inflight/uncertain rows are reconciled on the next pass, never blindly retried.
+            self.decision_log.data["last_error"] = type(error).__name__
+        await self.save()
 
     async def resolve_decision_delivery(self, record_id, choice):
         if choice not in ("already_exported", "retry_after_verification"):
