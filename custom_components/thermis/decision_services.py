@@ -2,6 +2,7 @@
 
 import asyncio
 import copy
+from collections import deque
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
@@ -43,6 +44,7 @@ class DecisionServices:
     _request_locked: Any
 
     def init_decision_services(self):
+        self.decision_history: deque[dict[str, Any]] = deque(maxlen=100)
         self.decision_log = DecisionLog()
         self.presence_motion = {}
         self.presence_status = {}
@@ -81,6 +83,50 @@ class DecisionServices:
         self.presence_status["person_state"] = person.state if person else "unavailable"
         self.presence_status["person_source"] = person.attributes.get("source") if person else None
         return self.presence_status["occupied"]
+
+    def record_local_decisions(self, data, now):
+        """Keep recent decision changes independently of spreadsheet delivery."""
+        previous = {row.get("zone_id"): row for row in self.decision_history}
+        for current in self.local_decision_rows(data):
+            last = previous.get(current["zone_id"], {})
+            if any(last.get(key) != value for key, value in current.items()):
+                self.decision_history.append({**current, "at": now.isoformat()})
+
+    def local_decision_rows(self, data):
+        for zone in data["zones"]:
+            decision = zone["decision"]
+            policy = zone.get("policy_decision", decision)
+            yield {
+                "zone_id": zone["id"],
+                "name": zone.get("name", zone["id"]),
+                "mode": data["mode"],
+                "reason": decision.get("reason"),
+                "policy_reason": policy.get("reason"),
+                "blocked": decision.get("blocked"),
+                "advice": policy.get("desired"),
+                "actual": decision.get("actual"),
+                "proposed": decision.get("desired"),
+            }
+        airco = data.get("airco") or {}
+        for unit in airco.get("units", []):
+            decision = unit["decision"]
+            policy = unit["policy"]
+            shadow = airco["control"] == "shadow"
+            blocked = decision.get("blocked") or ("shadow" if shadow else None)
+            yield {
+                "zone_id": "airco:" + unit["id"],
+                "name": unit["name"],
+                "mode": airco["control"],
+                "reason": decision.get("reason"),
+                "policy_reason": policy.get("reason"),
+                "blocked": blocked,
+                "advice": policy.get("target"),
+                "advice_mode": policy.get("mode"),
+                "actual": unit.get("actual_target"),
+                "actual_mode": unit.get("actual_mode"),
+                "proposed": decision.get("target") if not blocked else None,
+                "proposed_mode": decision.get("mode") if not blocked else None,
+            }
 
     async def record_decisions(self, data, now):
         if not self.settings["decision_log_enabled"]:

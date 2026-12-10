@@ -33,6 +33,17 @@ def coordinator(hass, entry_id):
     return entry.runtime_data
 
 
+def notification_example(hass):
+    """Use the same message for the preview and the delivery test."""
+    dutch = hass.config.language.lower().startswith("nl")
+    return {
+        "title": "Thermis · Test",
+        "message": "Voorbeeld: Thermis adviseert 20 °C in de woonkamer."
+        if dutch
+        else "Example: Thermis recommends 20 °C in the living room.",
+    }
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): DOMAIN + "/read",
@@ -68,6 +79,7 @@ async def read(hass, connection, msg):
                 "fields": FIELDS,
                 "settings": c.settings,
                 "timezone": str(dt_util.get_default_time_zone()),
+                "notification_example": notification_example(hass),
                 "notification_services": [
                     "notify." + s for s in hass.services.async_services().get("notify", {}) if s.startswith("mobile_app_")
                 ],
@@ -127,6 +139,7 @@ async def read(hass, connection, msg):
                 "mode",
                 "reconstruct",
                 "control",
+                "test_notification",
                 "test_proposal",
                 "respond",
                 "resume_zone",
@@ -190,6 +203,21 @@ async def mutate(hass, connection, msg):
             await c.async_request_refresh()
         elif action == "control":
             await c.set_control(data.get("control"))
+        elif action == "test_notification":
+            service = data.get("service")
+            prefix = "notify.mobile_app_"
+            if not isinstance(service, str) or not service.startswith(prefix):
+                raise HomeAssistantError("notification_service_unavailable")
+            name = service.removeprefix("notify.")
+            if not hass.services.has_service("notify", name):
+                raise HomeAssistantError("notification_service_unavailable")
+            await hass.services.async_call(
+                "notify",
+                name,
+                notification_example(hass),
+                blocking=True,
+                context=connection.context(msg),
+            )
         elif action == "test_proposal":
             await c.async_request_refresh()
             result = await c.create_proposal(data.get("zone"), simulation=True)

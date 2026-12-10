@@ -23,3 +23,15 @@
 ## Historische logkwaliteit
 
 Aanwezigheidsregels van vóór de correctie van de persoon-/wifi-koppeling kunnen onterecht afwezig melden. Bestaande regels worden niet als nieuwe waarneming herschreven. Controleer bron en tijdstip bij historische beoordeling.
+
+## Vervolgwerk uit de GitHub-issues — 10 december 2026
+
+De oorspronkelijke issues bevatten de volledige scope en acceptatiecriteria.
+
+- [Historische migratie en herkomst van meetgegevens](https://github.com/remb0/thermis/issues/12)
+- [Voorspellingen en besparingen kwalificeren](https://github.com/remb0/thermis/issues/13)
+- [Zonemenu, planning en tweetalige hulp afronden](https://github.com/remb0/thermis/issues/14)
+- [Regelverantwoordelijkheid en actieve modi valideren](https://github.com/remb0/thermis/issues/15)
+- [Shadow Mode in de woning verder valideren](https://github.com/remb0/thermis/issues/16)
+- [Acceptatietests uitbreiden](https://github.com/remb0/thermis/issues/17)
+- [Warmwater- en doucheverbruik toerekenen en warmtebronnen vergelijken](https://github.com/remb0/thermis/issues/18)

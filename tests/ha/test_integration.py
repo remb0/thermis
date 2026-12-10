@@ -174,3 +174,62 @@ async def test_supplier_tariff_interval_and_unbounded_price(hass):
     hass.states.async_set("sensor.example_price", "0.4", {"unit_of_measurement": unit})
     assert c.tariff(now) == []
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_notification_preview_and_delivery(hass, hass_ws_client, hass_access_token, hass_read_only_access_token):
+    entry = await setup(hass)
+    calls = []
+
+    async def notify(call):
+        calls.append(call.data)
+
+    hass.services.async_register("notify", "mobile_app_example", notify)
+    admin = await hass_ws_client(hass, hass_access_token)
+    read = {"id": 1, "type": DOMAIN + "/read", "entry_id": entry.entry_id, "view": "settings"}
+    await admin.send_json(read)
+    settings = (await admin.receive_json())["result"]
+    send = {**read, "type": DOMAIN + "/mutate"}
+    del send["view"]
+    send.update(id=2, action="test_notification", data={"service": "notify.mobile_app_example"})
+
+    viewer = await hass_ws_client(hass, hass_read_only_access_token)
+    await viewer.send_json(send)
+    assert not (await viewer.receive_json())["success"]
+    assert calls == []
+
+    await admin.send_json(send)
+    assert (await admin.receive_json())["success"]
+    assert calls == [settings["notification_example"]]
+
+    await admin.send_json({**send, "id": 3, "data": {"service": "notify.mobile_app_missing"}})
+    assert not (await admin.receive_json())["success"]
+    await admin.send_json({**read, "id": 4})
+    assert (await admin.receive_json())["result"]["settings"] == settings["settings"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_local_decision_log_records_changes_without_export(hass):
+    entry = await setup(hass)
+    coordinator = entry.runtime_data
+    history = coordinator.decision_history
+    history.clear()
+    zone = {
+        "id": "test",
+        "decision": {"actual": 10, "desired": 10, "reason": "shadow", "blocked": "shadow"},
+        "policy_decision": {"desired": 20, "reason": "comfort"},
+    }
+    data = {"zones": [zone], "mode": "shadow"}
+    now = dt_util.utcnow()
+    assert not coordinator.settings["decision_log_enabled"]
+    coordinator.record_local_decisions(data, now)
+    coordinator.record_local_decisions(data, now)
+    assert len(history) == 1
+    assert history[0]["advice"] == 20
+    assert history[0]["proposed"] == 10
+    zone["decision"]["blocked"] = "manual_hold"
+    coordinator.record_local_decisions(data, now)
+    assert len(history) == 2
+    assert coordinator.snapshot()["decision_history"][-1]["blocked"] == "manual_hold"
+    await hass.config_entries.async_unload(entry.entry_id)

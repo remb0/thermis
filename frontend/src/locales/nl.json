@@ -1,4 +1,15 @@
 {
+  "decision_modes": {"cool": "Koelen", "dry": "Ontvochtigen", "off": "Uit", "unknown": "Onbekend", "unavailable": "Onbereikbaar"},
+  "hour_range": "Tijdsbereik",
+  "notification_example": "Voorbeeldmelding",
+  "notification_send_test": "Verstuur testmelding",
+  "notification_test_sent": "Testmelding verstuurd naar Home Assistant.",
+  "decision_history": "Besluitlogboek",
+  "decision_history_empty": "Er zijn nog geen besluiten vastgelegd.",
+  "decision_blocked": "Blokkade",
+  "decision_actual": "Werkelijk",
+  "decision_advice": "Advies",
+  "decision_proposed": "Voorstel",
   "plan": "Plan",
   "control": "Regeling",
   "savings": "Besparing",
@@ -347,6 +358,7 @@
   "shower_status": "Tekststatus douche",
   "shower_detection": "Douche-detectie",
   "groups": {
+    "notifications": "Meldingen",
     "general": "Algemeen",
     "advanced": "Geavanceerd",
     "sources": "Bronnen",
