@@ -615,7 +615,7 @@ FIELDS.extend(
                 "nl": "Optionele notify.mobile_app-dienst. Voorstellen zijn altijd ook in het paneel beschikbaar. Shadow-testkeuzes sturen nooit apparaten aan.",
                 "en": "Optional notify.mobile_app service. Proposals are always available in the panel. Shadow test choices never control devices.",
             },
-            "group": "general",
+            "group": "notifications",
         },
         {
             "key": "proposal_seconds",
@@ -1491,7 +1491,7 @@ FIELDS.extend(
             "key": "airco_notification_service",
             "kind": "text",
             "default": "",
-            "group": "airco",
+            "group": "notifications",
             "label": {"nl": "Airco meldingsapparaat", "en": "AC notification device"},
             "help": {
                 "nl": "Kies een mobiele meldingsactie; staat los van thermostaatmeldingen.",

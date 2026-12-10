@@ -121,6 +121,9 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             self.water_records = saved.get("water_records", [])[-20000:]
             self.practice = saved.get("practice", {})
             self.decision_log = DecisionLog(saved.get("decision_log"))
+            history = saved.get("decision_history")
+            if isinstance(history, list):
+                self.decision_history.extend(row for row in history[-100:] if isinstance(row, dict))
             self.airco_saved.update(saved.get("airco", {}))
             self.presence_motion = saved.get("presence_motion", {})
             self.absence = Absence(saved.get("absence"))
@@ -158,6 +161,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             "water_records": self.water_records,
             "practice": self.practice,
             "decision_log": self.decision_log.data,
+            "decision_history": list(self.decision_history),
             "airco": self.airco_saved,
             "presence_motion": self.presence_motion,
             "absence": self.absence.dump(),
@@ -855,6 +859,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         data["airco"] = await self.airco_snapshot(data, now)
         await self.log_airco(data, now)
         await self.process_airco(data, now)
+        self.record_local_decisions(data, now)
+        data["decision_history"] = list(reversed(self.decision_history))
         data["decision_log"] = await self.record_decisions(data, now)
         await self.process_control(data)
         data["proposals"] = self.proposal_list(now)

@@ -1,4 +1,15 @@
 {
+  "decision_modes": {"cool": "Cooling", "dry": "Drying", "off": "Off", "unknown": "Unknown", "unavailable": "Unavailable"},
+  "hour_range": "Time range",
+  "notification_example": "Example notification",
+  "notification_send_test": "Send test notification",
+  "notification_test_sent": "Test notification sent through Home Assistant.",
+  "decision_history": "Decision log",
+  "decision_history_empty": "No decisions have been recorded yet.",
+  "decision_blocked": "Blocker",
+  "decision_actual": "Actual",
+  "decision_advice": "Advice",
+  "decision_proposed": "Proposal",
   "plan": "Plan",
   "control": "Control",
   "savings": "Savings",
@@ -347,6 +358,7 @@
   "shower_status": "Shower text status",
   "shower_detection": "Shower detection",
   "groups": {
+    "notifications": "Notifications",
     "general": "General",
     "advanced": "Advanced",
     "sources": "Sources",

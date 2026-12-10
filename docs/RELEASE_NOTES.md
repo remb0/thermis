@@ -1,5 +1,7 @@
-# v0.6.0-beta.3
+# v0.6.0-beta.4
 
-Maintenance beta: the existing panel is rebuilt with Vite 8.4.1. Frontend lint and test dependencies were updated, and the four GitHub Actions upgrades are pinned to immutable commits. No backend control changes, settings migration, or change in physical authority is made by this release. The previous live validation record still applies only to the versions it names; this beta has not been installed or validated on a household system.
+- Choose a timeline range from 1 to 72 hours.
+- In Settings → Notifications, preview a message and test the selected Home Assistant Companion App destination. The test uses a sample message and does not create an equipment proposal.
+- Open Decision log to see the last 100 local changes, with the observed value, policy advice, effective proposal and any blocker. Google Sheets remains optional.
 
-Installation and rollback: export the current configuration first, keep or verify Shadow/unarmed authority, and retain the prior installed beta. If reverting, reinstall the previous beta and verify the existing configuration, dashboards and history. No reconfiguration is required by this maintenance beta.
+For rollout, export the current configuration and retain the previous installed beta for rollback. New log entries are collected after installation.

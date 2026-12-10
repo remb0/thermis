@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0-beta.4 — 2026-12-10
+
+- Flexible time-range selector on the timeline.
+- Settings now show a phone notification preview and allow administrators to test the selected destination.
+- A local decision log explains changes in advice, effective proposals and blockers, including in Shadow Mode.
+
 ## 0.6.0-beta.3 — 2026-12-08
 
 - Rebuild the bundled panel with Vite 8.4.1 and update frontend test and lint dependencies.
