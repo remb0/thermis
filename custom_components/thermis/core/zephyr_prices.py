@@ -15,6 +15,8 @@ def from_plan(view):
             raise ValueError("zephyr_format")
         if row.get("indicative") is not False:
             continue  # indicative prices are never charged as contractual prices
+        if row["buy"] is None:
+            continue  # The plan also contains quarters whose market price is not published yet.
         start = datetime.fromisoformat(row["start"])
         tariffs.append(Tariff(start, start + timedelta(minutes=15), row["buy"], all_in=True))
     return validate_tariffs(tariffs)

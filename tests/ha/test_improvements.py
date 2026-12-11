@@ -173,3 +173,24 @@ def test_datetime_ha_zone_dst_and_clear():
             with pytest.raises(HomeAssistantError, match="invalid_local_datetime"):
                 normalize_dates({"vacation_start": wall})
         assert normalize_dates({"vacation_start": ""})["vacation_start"] == ""
+
+
+async def test_shadow_advice_sends_once_and_can_only_simulate(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    notify = AsyncMock()
+    hass.services.async_register("notify", "mobile_app_test", notify)
+    c.settings.update(shadow_notifications=True, notification_service="notify.mobile_app_test")
+    zone = {**c.data["zones"][0], "decision": {"actual": 19, "desired": 20, "blocked": "competing_controller"}}
+    data = {**c.data, "zones": [zone]}
+
+    with patch.object(c, "request", new_callable=AsyncMock) as request:
+        await c.process_control(data)
+        await c.process_control({**data, "timestamp": data["timestamp"] + 3600})
+        notify.assert_awaited_once()
+        proposal = next(iter(c.proposals.values()))
+        assert proposal["delivery"] == "phone_service_accepted"
+        assert not c.practice
+        assert (await c.respond(proposal["id"], "accept"))["blocked"] == "simulation"
+        request.assert_not_awaited()
+        assert c.gate.armed is False

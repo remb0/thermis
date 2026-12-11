@@ -30,7 +30,8 @@ class Sources:
             entry = registry.async_get(entity)
             origin = entry.device_id if entry and entry.device_id else entity
             duplicate = origin in origins
-            origins.add(origin)
+            if value is not None:
+                origins.add(origin)
             if duplicate:
                 flags.append("shared_physical_source")
             details.append(

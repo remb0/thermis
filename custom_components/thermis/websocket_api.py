@@ -49,7 +49,7 @@ def notification_example(hass):
         vol.Required("type"): DOMAIN + "/read",
         vol.Optional("entry_id"): str,
         vol.Optional("view", default="snapshot"): vol.In(
-            ["snapshot", "settings", "csv", "diagnostics", "setup", "decision_log", "journal_csv"]
+            ["snapshot", "settings", "csv", "diagnostics", "setup", "decision_log", "journal_csv", "status"]
         ),
     }
 )
@@ -66,6 +66,34 @@ async def read(hass, connection, msg):
                 connection.send_error(msg["id"], "unauthorized", "Administrator required")
                 return
             result = {"status": c.decision_log_status(), "rows": c.decision_log.data["rows"]}
+        elif msg["view"] == "status":
+            data = c.data or {}
+            zone_keys = (
+                "id",
+                "temperature",
+                "samples",
+                "decision",
+                "forecast_status",
+                "environment_model",
+                "forecast_validation",
+                "owners",
+            )
+            result = {
+                "version": data.get("version"),
+                "mode": data.get("mode"),
+                "armed": data.get("armed"),
+                "electricity_price": data.get("electricity_price"),
+                "heating_notifications": data.get("heating_notifications"),
+                "zones": [
+                    {**{key: zone.get(key) for key in zone_keys}, "forecast_points": len(zone["forecast"])}
+                    for zone in data.get("zones", [])
+                ],
+                "airco": [
+                    {"id": unit["id"], "decision": unit["decision"], "owners": unit["owners"]}
+                    for unit in data.get("airco", {}).get("units", [])
+                ],
+                "issues": data.get("issues", []),
+            }
         elif msg["view"] == "setup":
             if not connection.user.is_admin:
                 connection.send_error(msg["id"], "unauthorized", "Administrator required")

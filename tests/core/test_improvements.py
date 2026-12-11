@@ -13,6 +13,7 @@ def test_zephyr_all_in_slots_negative_prices_and_indicative_exclusion():
             "quarters": [
                 {"start": NOW.isoformat(), "buy": -0.1, "market": -0.3, "indicative": False},
                 {"start": (NOW + timedelta(minutes=15)).isoformat(), "buy": 0.4, "indicative": True},
+                {"start": (NOW + timedelta(minutes=30)).isoformat(), "buy": None, "indicative": False},
             ]
         }
     )

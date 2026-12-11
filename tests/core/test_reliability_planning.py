@@ -137,6 +137,15 @@ def test_environment_model_learns_physical_coefficients_not_future_values():
     assert not fit_environment(response_rows()[:8])["ready"]
 
 
+def test_environment_falls_back_when_optional_weather_effect_is_implausible():
+    rows = response_rows()
+    for row in rows:
+        row["solar_proxy"] = 1 - row["solar_proxy"]
+    model = fit_environment(rows)
+    assert model["ready"]
+    assert "cloud_solar_proxy" not in model["features"]
+
+
 @pytest.mark.parametrize("day,hours", [("2026-03-29", 23), ("2026-10-25", 25)])
 def test_daily_coverage_respects_dst_and_does_not_turn_partial_days_complete(day, hours):
     a, b = local_day_bounds(day, "Europe/Amsterdam")

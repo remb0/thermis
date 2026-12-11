@@ -56,29 +56,45 @@ def fit_environment(rows, minimum=60):
         return empty
     if max(r["delta"] for r in samples) - min(r["delta"] for r in samples) < 2:
         return {**empty, "reason": "insufficient_temperature_spread"}
-    features = ["heating", "loss"]
+    base = ["heating", "loss"]
+    optional = []
     if all(r["wind"] is not None for r in samples) and max(r["wind"] for r in samples) - min(r["wind"] for r in samples) >= 1:
-        features.append("wind_loss")
+        optional.append("wind_loss")
     if all(r["solar"] is not None for r in samples) and max(r["solar"] for r in samples) - min(r["solar"] for r in samples) >= 0.2:
-        features.append("cloud_solar_proxy")
-    x = [
-        [r["heating"], -r["delta"]]
-        + ([-r["delta"] * r["wind"]] if "wind_loss" in features else [])
-        + ([r["solar"]] if "cloud_solar_proxy" in features else [])
-        for r in samples
-    ]
-    n = len(features)
-    coefficients = solve(
-        [[sum(row[i] * row[j] for row in x) for j in range(n)] for i in range(n)],
-        [sum(row[i] * r["rate"] for row, r in zip(x, samples)) for i in range(n)],
-    )
-    if coefficients is None:
-        return {**empty, "reason": "model_not_identifiable"}
+        optional.append("cloud_solar_proxy")
+
+    # Retain a simpler physical model if the optional weather effects are collinear or implausible.
     limits = {"heating": 10, "loss": 2, "wind_loss": 0.2, "cloud_solar_proxy": 5}
-    if any(not math.isfinite(c) or not 0 <= c <= limits[f] for f, c in zip(features, coefficients)) or coefficients[0] <= 0:
-        return {**empty, "reason": "response_coefficients_unphysical"}
-    residuals = [r["rate"] - sum(c * value for c, value in zip(coefficients, row)) for r, row in zip(samples, x)]
-    sigma = (sum(r * r for r in residuals) / max(1, len(samples) - n)) ** 0.5
+    best = None
+    identifiable = False
+    candidates = [[], *([feature] for feature in optional)]
+    if len(optional) > 1:
+        candidates.append(optional)
+    for extra in candidates:
+        features = base + extra
+        x = [
+            [r["heating"], -r["delta"]]
+            + ([-r["delta"] * r["wind"]] if "wind_loss" in extra else [])
+            + ([r["solar"]] if "cloud_solar_proxy" in extra else [])
+            for r in samples
+        ]
+        n = len(features)
+        coefficients = solve(
+            [[sum(row[i] * row[j] for row in x) for j in range(n)] for i in range(n)],
+            [sum(row[i] * r["rate"] for row, r in zip(x, samples)) for i in range(n)],
+        )
+        if coefficients is None:
+            continue
+        identifiable = True
+        if any(not math.isfinite(c) or not 0 <= c <= limits[f] for f, c in zip(features, coefficients)) or coefficients[0] <= 0:
+            continue
+        residuals = [r["rate"] - sum(c * value for c, value in zip(coefficients, row)) for r, row in zip(samples, x)]
+        sigma = (sum(r * r for r in residuals) / max(1, len(samples) - n)) ** 0.5
+        if best is None or sigma < best[0] * 0.95:
+            best = sigma, features, coefficients
+    if best is None:
+        return {**empty, "reason": "response_coefficients_unphysical" if identifiable else "model_not_identifiable"}
+    sigma, features, coefficients = best
     return {
         "ready": True,
         "samples": len(samples),

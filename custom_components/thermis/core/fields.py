@@ -618,6 +618,17 @@ FIELDS.extend(
             "group": "notifications",
         },
         {
+            "key": "shadow_notifications",
+            "kind": "boolean",
+            "default": False,
+            "label": {"nl": "Cv-advies op je telefoon in simulatiemodus", "en": "Phone alerts for simulated heating advice"},
+            "help": {
+                "nl": "Stuurt een melding bij gewijzigd advies, maximaal één per ruimte per 30 minuten. Simuleren verandert de thermostaat nooit.",
+                "en": "Send changed advice at most once per room every 30 minutes. Simulation never changes the thermostat.",
+            },
+            "group": "notifications",
+        },
+        {
             "key": "proposal_seconds",
             "kind": "number",
             "default": 300,
