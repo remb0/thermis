@@ -28,7 +28,7 @@ from .core.arrival import advice_estimate, estimated_arrival, thermostat_program
 from .core.decision_log import DecisionLog
 from .core.drying_model import Episodes
 from .core.environment_model import fit_environment, predict_environment
-from .core.exclusions import control_allowed
+from .core.exclusions import control_allowed, zone_excluded
 from .core.forecast_validation import capture, evaluate
 from .core.heating import forecast, learned_rates, target
 from .core.history import merge_records, meter_delta
@@ -492,7 +492,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         arrival = estimated_arrival(now, self.settings, person_data, calendar_data, (self.hass.config.latitude, self.hass.config.longitude))
         zones = []
         for original_zone in self.settings["zones"]:
-            z = {**original_zone, "control_enabled": control_allowed(self.settings, original_zone)}
+            excluded = zone_excluded(self.settings, original_zone)
+            z = {**original_zone, "excluded": excluded, "control_enabled": control_allowed(self.settings, original_zone)}
             samples = {role: self.zone_sample(z, now, role) for role in ("temperature", "humidity", "co2", "voc")}
             temperature, humidity, co2, voc = [samples[role]["value"] for role in ("temperature", "humidity", "co2", "voc")]
             actual = self.actual(z)

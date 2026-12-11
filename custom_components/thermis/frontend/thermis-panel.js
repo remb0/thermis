@@ -592,8 +592,10 @@ var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:bor
 	}
 	render() {
 		let e = this.data;
-		return e ? L`<section class="card"><h2>${this.tr("Airco · plan en bediening", "AC · plan and controls")}</h2><p class="muted">${this.tr("Eigen regeling voor koelen en ontvochtigen, los van de thermostaat. Een tijdelijk plan geeft geen fysieke bevoegdheid.", "Independent cooling and drying. A temporary plan does not grant physical authority.")}</p><p><strong>${this.tr("Actieve aircobevoegdheid", "Active AC authority")}: ${e.control === "shadow" ? "Shadow" : e.control === "with_notifications" ? this.tr("Toestemming per voorstel", "Approval per proposal") : this.tr("Automatisch", "Automatic")}</strong></p>${this.hass?.user?.is_admin ? L`<div class="row"><label>${this.tr("Airco bevoegdheid", "AC authority")}<select aria-label="Airco bevoegdheid" .value=${this.authority} @change=${(e) => this.authority = e.target.value}><option value="shadow">Shadow</option><option value="with_notifications">${this.tr("Fysiek met toestemming per melding", "Physical with approval per notification")}</option><option value="without_notifications">${this.tr("Fysiek automatisch", "Physical automatic")}</option></select></label><button @click=${() => this.send("airco_control", { control: this.authority })}>${this.tr("Bevoegdheid toepassen", "Apply authority")}</button></div>` : B}</section>
- ${e.units.length ? e.units.map((e) => {
+		if (!e) return L`<p>Airco…</p>`;
+		let t = e.units.filter((e) => e.decision.blocked !== "airco_excluded");
+		return L`<section class="card"><h2>${this.tr("Airco · plan en bediening", "AC · plan and controls")}</h2><p class="muted">${this.tr("Eigen regeling voor koelen en ontvochtigen, los van de thermostaat. Een tijdelijk plan geeft geen fysieke bevoegdheid.", "Independent cooling and drying. A temporary plan does not grant physical authority.")}</p><p><strong>${this.tr("Actieve aircobevoegdheid", "Active AC authority")}: ${e.control === "shadow" ? "Shadow" : e.control === "with_notifications" ? this.tr("Toestemming per voorstel", "Approval per proposal") : this.tr("Automatisch", "Automatic")}</strong></p>${this.hass?.user?.is_admin ? L`<div class="row"><label>${this.tr("Airco bevoegdheid", "AC authority")}<select aria-label="Airco bevoegdheid" .value=${this.authority} @change=${(e) => this.authority = e.target.value}><option value="shadow">Shadow</option><option value="with_notifications">${this.tr("Fysiek met toestemming per melding", "Physical with approval per notification")}</option><option value="without_notifications">${this.tr("Fysiek automatisch", "Physical automatic")}</option></select></label><button @click=${() => this.send("airco_control", { control: this.authority })}>${this.tr("Bevoegdheid toepassen", "Apply authority")}</button></div>` : B}</section>
+ ${t.length ? t.map((e) => {
 			let t = this.controls[e.id] ?? {
 				mode: e.override?.mode ?? "auto",
 				target: e.override?.target ?? 24
@@ -675,7 +677,7 @@ var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:bor
 			id: e.id,
 			choice: "skip"
 		})}>${this.tr("Overslaan", "Skip")}</button></div>` : B}</section>`)}
- <section class="card"><h3>${this.tr("Airco spreadsheet", "AC spreadsheet")}</h3><p>${e.log?.worksheet ?? "—"} · ${this.tr("Bevestigd", "Confirmed")}: ${e.log?.sent ?? 0} · ${this.tr("Wachtrij/onzeker", "Queued/uncertain")}: ${e.log?.pending ?? 0}</p>${e.log?.url?.startsWith("https://docs.google.com/spreadsheets/d/") ? L`<a href=${e.log.url} target="_blank" rel="noopener">${this.tr("Open aircolog", "Open AC log")}</a>` : B}</section>` : L`<p>Airco…</p>`;
+ <section class="card"><h3>${this.tr("Airco spreadsheet", "AC spreadsheet")}</h3><p>${e.log?.worksheet ?? "—"} · ${this.tr("Bevestigd", "Confirmed")}: ${e.log?.sent ?? 0} · ${this.tr("Wachtrij/onzeker", "Queued/uncertain")}: ${e.log?.pending ?? 0}</p>${e.log?.url?.startsWith("https://docs.google.com/spreadsheets/d/") ? L`<a href=${e.log.url} target="_blank" rel="noopener">${this.tr("Open aircolog", "Open AC log")}</a>` : B}</section>`;
 	}
 }, be = class extends q {
 	constructor(...e) {
@@ -947,6 +949,7 @@ var we = o`
 			unknown: "Onbekend",
 			unavailable: "Onbereikbaar"
 		},
+		no_visible_rooms: "Geen ruimtes zichtbaar. Controleer het verdiepingsfilter of de uitsluitingen in Instellingen.",
 		hour_range: "Tijdsbereik",
 		notification_example: "Voorbeeldmelding",
 		notification_send_test: "Verstuur testmelding",
@@ -954,9 +957,13 @@ var we = o`
 		decision_history: "Besluitlogboek",
 		decision_history_empty: "Er zijn nog geen besluiten vastgelegd.",
 		decision_blocked: "Blokkade",
-		decision_actual: "Werkelijk",
-		decision_advice: "Advies",
-		decision_proposed: "Voorstel",
+		decision_actual: "Gemeten toestand",
+		decision_advice: "Berekend advies",
+		decision_proposed: "Voorgesteld doel",
+		decision_same: "Advies en voorgesteld doel",
+		decision_explanation_title: "Wat betekenen deze waarden?",
+		decision_explanation: "Het berekende advies komt uit de regels. Het voorgestelde doel is de uitkomst na toepassing van de actieve voorwaarden. In simulatie blijft het bij een berekening. De gemeten toestand geeft weer wat het apparaat op dat moment rapporteerde.",
+		decision_no_target: "Geen doel",
 		plan: "Plan",
 		control: "Regeling",
 		savings: "Besparing",
@@ -1337,6 +1344,7 @@ var we = o`
 			unknown: "Unknown",
 			unavailable: "Unavailable"
 		},
+		no_visible_rooms: "No rooms are visible. Check the floor filter or exclusions in Settings.",
 		hour_range: "Time range",
 		notification_example: "Example notification",
 		notification_send_test: "Send test notification",
@@ -1344,9 +1352,13 @@ var we = o`
 		decision_history: "Decision log",
 		decision_history_empty: "No decisions have been recorded yet.",
 		decision_blocked: "Blocker",
-		decision_actual: "Actual",
-		decision_advice: "Advice",
-		decision_proposed: "Proposal",
+		decision_actual: "Observed state",
+		decision_advice: "Calculated advice",
+		decision_proposed: "Proposed target",
+		decision_same: "Advice and proposed target",
+		decision_explanation_title: "What do these values mean?",
+		decision_explanation: "Calculated advice comes from the rules. The proposed target is the outcome after applying active constraints. Simulation only computes a target. The observed state is what the device reported at that time.",
+		decision_no_target: "No target",
 		plan: "Plan",
 		control: "Control",
 		savings: "Savings",
@@ -2034,7 +2046,7 @@ var Ae = class extends q {
 					this.error = this.tr("no_entry");
 					return;
 				}
-				this.data = await this.ws("read"), this.controlEdited || (this.selectedControl = this.data.control ?? "shadow"), this.error = "";
+				this.data = await this.ws("read"), this.floorFilter && !this.data.zones.some((e) => !e.excluded && e.floor === this.floorFilter) && (this.floorFilter = ""), this.view === "airco" && !this.data.airco?.enabled && (this.view = "plan"), this.controlEdited || (this.selectedControl = this.data.control ?? "shadow"), this.error = "";
 			} catch (e) {
 				this.error = String(e.message ?? e);
 			} finally {
@@ -2099,7 +2111,7 @@ var Ae = class extends q {
 			"decision_history",
 			"settings",
 			"diagnostics"
-		].map((e) => L`<button class=${this.view === e ? "active" : ""} aria-current=${this.view === e ? "page" : B} @click=${() => this.view = e}>${e === "control" ? this.lang === "nl" ? "Thermostaat" : "Thermostat" : this.tr(e)}</button>`)}</nav><div class="header-tools"><span class="header-status" title=${e?.armed ? this.reason(e.mode) : this.tr("shadow")}>${this.headerStatus(e)}</span><button class="header-refresh" aria-label=${this.tr("refresh")} @click=${() => this.load()}>↻</button><details class="version-details"><summary aria-label=${this.lang === "nl" ? "Versie en updates" : "Version and updates"}>v${e?.version ?? "—"}</summary><div class="version-popover"><strong>${Z.toUpperCase()}</strong><p>${this.tr("beta")}</p>${this.versionCheck()}</div></details></div></header><main>
+		].filter((t) => t !== "airco" || e?.airco?.enabled).map((e) => L`<button class=${this.view === e ? "active" : ""} aria-current=${this.view === e ? "page" : B} @click=${() => this.view = e}>${e === "control" ? this.lang === "nl" ? "Thermostaat" : "Thermostat" : this.tr(e)}</button>`)}</nav><div class="header-tools"><span class="header-status" title=${e?.armed ? this.reason(e.mode) : this.tr("shadow")}>${this.headerStatus(e)}</span><button class="header-refresh" aria-label=${this.tr("refresh")} @click=${() => this.load()}>↻</button><details class="version-details"><summary aria-label=${this.lang === "nl" ? "Versie en updates" : "Version and updates"}>v${e?.version ?? "—"}</summary><div class="version-popover"><strong>${Z.toUpperCase()}</strong><p>${this.tr("beta")}</p>${this.versionCheck()}</div></details></div></header><main>
   ${this.error ? L`<p class="error" role="alert">${this.tr("failed")}: ${this.error}</p>` : B}${this.notice ? L`<p class="banner" role="status">${this.notice}</p>` : B}
   ${e ? this.view === "plan" ? this.plan(e) : this.view === "control" ? this.control(e) : this.view === "airco" ? L`<thermis-airco-page .hass=${this.hass} .data=${e.airco} .locale=${this.lang} .timezone=${e.timezone ?? "Europe/Amsterdam"} @airco-action=${(e) => this.mutate(e.detail.action, e.detail.data)}></thermis-airco-page>` : this.view === "savings" ? this.savings(e) : this.view === "decision_history" ? this.decisionLogView(e) : this.view === "settings" ? this.settings() : this.diagnostics(e) : L`<p class="empty">${this.tr("loading")}</p>`}
   <footer>${Z.toUpperCase()} · ${this.headerStatus(e)} · ${e?.at ? new Date(e.at).toLocaleString(this.lang) : ""}</footer></main>`;
@@ -2255,7 +2267,7 @@ var Ae = class extends q {
 		return new Date(e).toLocaleString(this.lang, { timeZone: this.data?.timezone ?? this.settingsView?.timezone ?? "UTC" });
 	}
 	overview(e) {
-		return L`<section class="card"><h2>${this.tr("source_overview")}</h2><div class="zone-fields">${this.visibleZones(e).map((e) => L`<div><h3>${e.name || e.id}</h3><span>${e.floor ? this.tr(e.floor) : this.tr("unassigned")}</span>${Object.entries(e.samples ?? {}).filter(([, e]) => e.sources.length).map(([e, t]) => L`<p class="muted">${this.tr(e)}: <span class=${t.valid_sources === t.sources.length ? "source-ok" : "source-attention"}>${t.valid_sources === t.sources.length ? "✓" : "⚠"} ${t.valid_sources}/${t.sources.length}${t.valid_sources === t.sources.length ? "" : this.lang === "nl" ? " · aandacht nodig" : " · attention needed"}</span> · ${this.num(t.spread, e === "temperature" ? "°C" : e === "co2" ? "ppm" : e === "voc" ? "µg/m³" : "%")} ${this.tr("spread")}</p>`)}</div>`)}</div></section>`;
+		return L`<section class="card"><h2>${this.tr("source_overview")}</h2><div class="zone-fields">${e.zones.map((e) => L`<div><h3>${e.name || e.id}</h3><span>${e.floor ? this.tr(e.floor) : this.tr("unassigned")}${e.excluded ? " · " + this.tr("excluded") : ""}</span>${Object.entries(e.samples ?? {}).filter(([, e]) => e.sources.length).map(([e, t]) => L`<p class="muted">${this.tr(e)}: <span class=${t.valid_sources === t.sources.length ? "source-ok" : "source-attention"}>${t.valid_sources === t.sources.length ? "✓" : "⚠"} ${t.valid_sources}/${t.sources.length}${t.valid_sources === t.sources.length ? "" : this.lang === "nl" ? " · aandacht nodig" : " · attention needed"}</span> · ${this.num(t.spread, e === "temperature" ? "°C" : e === "co2" ? "ppm" : e === "voc" ? "µg/m³" : "%")} ${this.tr("spread")}</p>`)}</div>`)}</div></section>`;
 	}
 	practiceView(e) {
 		return L`<section class="card"><h2>${this.tr("practice")}</h2><p>${this.tr("practice_help")}</p><div class="zone-fields">${[
@@ -2387,7 +2399,7 @@ var Ae = class extends q {
 		return e ? L`<section class="card"><h2>${this.tr("settings_impact")}</h2><p>${e.effects.map((e) => this.reason(e)).join(" · ")}</p>${e.changes.map((e) => L`<p><b>${this.settingsView?.fields.find((t) => t.key === e.key)?.label[this.lang] ?? e.key}</b>: ${this.settingValue(e.before)} → ${this.settingValue(e.after)}</p>`)}${e.changes.length ? B : L`<p>${this.tr("no_changes")}</p>`}</section>` : B;
 	}
 	visibleZones(e) {
-		return e.zones.filter((e) => !this.floorFilter || e.floor === this.floorFilter);
+		return e.zones.filter((e) => !e.excluded && (!this.floorFilter || e.floor === this.floorFilter));
 	}
 	floorChoice() {
 		return L`<label class="search">${this.tr("display_floor")}<select .value=${this.floorFilter} @change=${(e) => this.floorFilter = e.target.value}>${[
@@ -2395,14 +2407,14 @@ var Ae = class extends q {
 			"begane_grond",
 			"eerste_verdieping",
 			"zolder"
-		].map((e) => L`<option value=${e} .selected=${this.floorFilter === e}>${this.tr(e || "all_floors")}</option>`)}</select></label>`;
+		].filter((e) => !e || this.data?.zones.some((t) => !t.excluded && t.floor === e)).map((e) => L`<option value=${e} .selected=${this.floorFilter === e}>${this.tr(e || "all_floors")}</option>`)}</select></label>`;
 	}
 	plan(e) {
 		return L`${this.notificationStatus(e)}${this.floorChoice()}<div class="grid">${this.metric(this.tr("outside"), e.outside, "°C")}${this.priceCard(e)}${this.metric(this.tr("presence"), e.presence)}${this.metric(this.tr("shower"), e.shower)}${e.electricity_source === "zephyr" ? this.metric(this.tr("electricity_zephyr"), e.electricity_price, "€/kWh") : B}</div>
   <div class="row"><h2>${this.tr("table")}</h2>${this.hourRange()}</div>
-  ${e.zones.length ? this.visibleZones(e).map((t) => L`<article class="card plan-zone" data-state=${t.control_enabled === !1 ? "ignored" : t.decision.desired !== null && t.decision.actual !== null && t.decision.desired > t.decision.actual ? "active" : "hold"}><div class="row"><div><h2>${t.name || t.id}</h2>${t.floor ? L`<span class="muted">${this.tr(t.floor)}</span>` : B}<div class="muted">${this.num(t.temperature, "°C")} · ${this.num(t.humidity, "%")} · ${this.num(t.co2, "ppm")}</div></div><span class="pill">${this.reason(t.decision.reason)}</span></div>
+  ${this.visibleZones(e).length ? this.visibleZones(e).map((t) => L`<article class="card plan-zone" data-state=${t.control_enabled === !1 ? "ignored" : t.decision.desired !== null && t.decision.actual !== null && t.decision.desired > t.decision.actual ? "active" : "hold"}><div class="row"><div><h2>${t.name || t.id}</h2>${t.floor ? L`<span class="muted">${this.tr(t.floor)}</span>` : B}<div class="muted">${this.num(t.temperature, "°C")} · ${this.num(t.humidity, "%")} · ${this.num(t.co2, "ppm")}</div></div><span class="pill">${this.reason(t.decision.reason)}</span></div>
    <thermis-timeline .timezone=${e.timezone ?? "UTC"} .history=${e.history} .forecast=${t.forecast} .zone=${t.id} .hours=${this.hours} .now=${Date.parse(e.at) / 1e3} .metric=${"temperature"} .locale=${this.lang}></thermis-timeline>
-   ${this.forecastNotice(t)}${this.zoneInsights(t)}</article>`) : L`<p class="card empty">${this.tr("empty")}</p>`}
+   ${this.forecastNotice(t)}${this.zoneInsights(t)}</article>`) : L`<p class="card empty">${this.tr("no_visible_rooms")}</p>`}
    ${e.tariffs.map((e) => L`<p class="muted">${this.tr("tariff_period")}: ${new Date(e.start).toLocaleString(this.lang)} → ${new Date(e.end).toLocaleString(this.lang)}</p>`)}`;
 	}
 	control(e) {
@@ -2474,30 +2486,34 @@ var Ae = class extends q {
 		}
 	}
 	localDecisionHistory(e) {
-		let t = e.decision_history ?? [], n = (e, t) => {
+		let t = new Set(e.zones.filter((e) => e.excluded).map((e) => e.id)), n = new Set(e.airco?.enabled ? e.airco.units.filter((e) => !t.has(e.zone)).map((e) => "airco:" + e.id) : []), r = (e.decision_history ?? []).filter((e) => e.zone_id.startsWith("airco:") ? n.has(e.zone_id) : !t.has(e.zone_id)), i = (e, t) => {
 			let n = typeof e == "number" ? this.num(e, "°C") : "";
 			return [t ? this.tr("decision_modes." + t) : "", n].filter(Boolean).join(" · ") || this.tr("unknown");
 		};
 		return L`<section class="card">
    <h2>${this.tr("decision_history")}</h2>
-   ${t.length ? t.map((e) => L`<article class="stat decision-entry">
+   <details><summary>${this.tr("decision_explanation_title")}</summary><p>${this.tr("decision_explanation")}</p></details>
+   ${r.length ? r.map((e) => {
+			let t = e.advice == null && !e.advice_mode ? null : i(e.advice, e.advice_mode), n = e.proposed == null && !e.proposed_mode ? null : i(e.proposed, e.proposed_mode), r = i(e.actual, e.actual_mode);
+			return L`<article class="stat decision-entry">
     <div><time datetime=${e.at}>${this.clock(e.at)}</time> · ${this.reason(e.mode)}</div>
     <div><strong>${e.name}</strong> · ${this.reason(e.reason)}
     ${e.policy_reason && e.policy_reason !== e.reason ? L`<p>${this.reason(e.policy_reason)}</p>` : B}
     ${e.blocked && e.blocked !== e.reason ? L`<p>${this.tr("decision_blocked")} · ${this.reason(e.blocked)}</p>` : B}</div>
     <div>
-     ${this.tr("decision_actual")} ${n(e.actual, e.actual_mode)} ·
-     ${this.tr("decision_advice")} ${n(e.advice, e.advice_mode)} ·
-     ${this.tr("decision_proposed")} ${n(e.proposed, e.proposed_mode)}
+     <div><strong>${this.tr("decision_actual")}</strong> · ${r}</div>
+     ${t !== null && t === n ? L`<div><strong>${this.tr("decision_same")}</strong> · ${t}</div>` : L`<div><strong>${this.tr("decision_advice")}</strong> · ${t ?? this.tr("decision_no_target")}</div>
+        <div><strong>${this.tr("decision_proposed")}</strong> · ${n ?? this.tr("decision_no_target")}</div>`}
     </div>
-   </article>`) : L`<p>${this.tr("decision_history_empty")}</p>`}
+   </article>`;
+		}) : L`<p>${this.tr("decision_history_empty")}</p>`}
   </section>`;
 	}
 	decisionLogView(e) {
 		let t = e.decision_log;
 		if (!t) return this.localDecisionHistory(e);
 		let n = this.lang === "nl";
-		return L`${this.localDecisionHistory(e)}<section class="card"><h2>${n ? "Beslislog en spreadsheet" : "Decision log and spreadsheet"}</h2><p>${t.enabled ? n ? "Adviezen en onderbouwing worden vastgelegd, ook in Shadow Mode." : "Advice and evidence are recorded, including in Shadow Mode." : n ? "Schakel spreadsheetexport in via Instellingen om adviezen ook naar je spreadsheet te schrijven." : "Enable spreadsheet export in Settings to also write advice to your spreadsheet."}</p><p>${n ? "Bevestigd in spreadsheet" : "Confirmed in spreadsheet"}: ${t.sent} · ${n ? "Wachtrij" : "Queue"}: ${t.pending} · ${n ? "Ontvangst onzeker" : "Receipt uncertain"}: ${t.uncertain}</p>${t.last_success ? L`<p class="muted">${n ? "Laatst bevestigd" : "Last confirmed"}: ${this.clock(t.last_success)}</p>` : B}${t.last_error || t.overflow ? L`<p class="error">${t.last_error ?? ""} ${t.overflow ? `${n ? "Logregels niet opgenomen wegens volle wachtrij" : "Rows not recorded due to full queue"}: ${t.overflow}` : ""}</p>` : B}<p class="muted">${n ? "Het regeladvies, effectieve voorstel, werkelijke stand en blokkades staan apart. Het effect van een niet-uitgevoerde opdracht is niet gemeten. Bij onzekere ontvangst wordt niet blind opnieuw geschreven." : "Policy advice, effective proposal, actual operation and blockers are separate. The effect of an unexecuted command is not measured. Uncertain delivery is not blindly retried."}</p><div class="actions">${t.spreadsheet_url?.startsWith("https://docs.google.com/spreadsheets/d/") ? L`<a href=${t.spreadsheet_url} target="_blank" rel="noopener">${n ? "Open beslislog" : "Open decision log"}</a>` : B}${this.hass?.user?.is_admin ? L`<button @click=${async () => {
+		return L`${this.localDecisionHistory(e)}<section class="card"><h2>${n ? "Beslislog en spreadsheet" : "Decision log and spreadsheet"}</h2><p>${t.enabled ? n ? "Adviezen en onderbouwing worden vastgelegd, ook in Shadow Mode." : "Advice and evidence are recorded, including in Shadow Mode." : n ? "Schakel spreadsheetexport in via Instellingen om adviezen ook naar je spreadsheet te schrijven." : "Enable spreadsheet export in Settings to also write advice to your spreadsheet."}</p><p>${n ? "Bevestigd in spreadsheet" : "Confirmed in spreadsheet"}: ${t.sent} · ${n ? "Wachtrij" : "Queue"}: ${t.pending} · ${n ? "Ontvangst onzeker" : "Receipt uncertain"}: ${t.uncertain}</p>${t.last_success ? L`<p class="muted">${n ? "Laatst bevestigd" : "Last confirmed"}: ${this.clock(t.last_success)}</p>` : B}${t.last_error || t.overflow ? L`<p class="error">${t.last_error ?? ""} ${t.overflow ? `${n ? "Logregels niet opgenomen wegens volle wachtrij" : "Rows not recorded due to full queue"}: ${t.overflow}` : ""}</p>` : B}<p class="muted">${n ? "Controleer de regel in je spreadsheet als de ontvangst onzeker is." : "Check the row in your spreadsheet if delivery is uncertain."}</p><div class="actions">${t.spreadsheet_url?.startsWith("https://docs.google.com/spreadsheets/d/") ? L`<a href=${t.spreadsheet_url} target="_blank" rel="noopener">${n ? "Open beslislog" : "Open decision log"}</a>` : B}${this.hass?.user?.is_admin ? L`<button @click=${async () => {
 			try {
 				let e = await this.ws("read", { view: "decision_log" });
 				Q("thermis-decision-evidence.json", JSON.stringify(e, null, 2), "application/json");

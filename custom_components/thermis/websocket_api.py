@@ -70,6 +70,8 @@ async def read(hass, connection, msg):
             data = c.data or {}
             zone_keys = (
                 "id",
+                "excluded",
+                "control_enabled",
                 "temperature",
                 "samples",
                 "decision",

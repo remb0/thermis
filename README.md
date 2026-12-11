@@ -8,6 +8,14 @@ An independent Home Assistant custom integration inspired by [ZEPHYR](https://gi
 
 Provides a five-tab panel, observations, source checks, validated settings, proposal history, CSV export and anonymous diagnostics. Prediction curves appear only when prerequisites are met; missing measurements remain unknown. The repository contains no household-specific configuration.
 
+## Decision log
+
+**Calculated advice** comes from the rules. **Proposed target** is the outcome after applying active constraints. **Observed state** is what the device reported. When advice and target match, they appear on one line. Any blocker appears next to the decision. **Simulation (Shadow)** only computes a target.
+
+## Show only the rooms in use
+
+Use **Settings → Exclusions** to exclude unused rooms or entire floors. An exclusion hides the room from Plan, Thermostat and the decision log and suppresses new proposals and notifications. Measurements are available in Diagnostics. The room returns after you clear the applicable exclusions. For a living-room-only setup, select **Simulation (Shadow)**, exclude the other rooms or floors and turn off **Calculate AC plan**.
+
 ## HACS installation
 
 1. In HACS/Marketplace, add `https://github.com/remb0/thermis` as a custom **integration** repository.

@@ -296,6 +296,8 @@ class Airco:
         airco["proposals"] = list(self.airco_proposals.values())
 
     async def airco_propose(self, unit, *, simulation):
+        if unit["decision"].get("blocked") in ("airco_paused", "airco_excluded"):
+            raise HomeAssistantError(unit["decision"]["blocked"])
         token = secrets.token_hex(16)
         # A proposal records exact mode+target and never survives reconfiguration/restart.
         proposal = {
@@ -420,11 +422,13 @@ class Airco:
         await self.async_request_refresh()
 
     async def log_airco(self, data, now):
-        if not self.settings["airco_log_enabled"]:
+        if not self.settings["airco_enabled"] or not self.settings["airco_log_enabled"]:
             return
         target = {"entry": self.settings["airco_sheets_entry"], "tab": self.settings["airco_sheet_tab"]}
         for unit in data["airco"]["units"]:
             decision = unit["decision"]
+            if decision.get("blocked") in ("airco_paused", "airco_excluded"):
+                continue
             fingerprint = hashlib.sha256(
                 json.dumps(
                     {

@@ -1335,10 +1335,10 @@ FIELDS.extend(
             "kind": "zone_choices",
             "default": [],
             "group": "exclusions",
-            "label": {"nl": "Zones negeren bij sturing", "en": "Zones excluded from control"},
+            "label": {"nl": "Ruimtes uitsluiten", "en": "Exclude rooms"},
             "help": {
-                "nl": "Metingen en diagnose blijven zichtbaar. Deze zones leveren geen stuurvraag en kunnen niet worden bediend via deze integratie.",
-                "en": "Observations remain visible. Excluded zones cannot request or receive control.",
+                "nl": "Verbergt deze ruimtes in Plan en Thermostaat en pauzeert hun voorstellen en meldingen. Metingen zijn beschikbaar bij Diagnose.",
+                "en": "Hides these rooms from Plan and Thermostat and pauses their proposals and notifications. Measurements are available in Diagnostics.",
             },
         },
         {
@@ -1347,10 +1347,10 @@ FIELDS.extend(
             "options": ["begane_grond", "eerste_verdieping", "zolder"],
             "default": [],
             "group": "exclusions",
-            "label": {"nl": "Verdiepingen negeren bij sturing", "en": "Floors excluded from control"},
+            "label": {"nl": "Verdiepingen uitsluiten", "en": "Exclude floors"},
             "help": {
-                "nl": "Sluit alle zones op deze verdieping uit, inclusief airco en gedeelde ventilatievraag. Andere integraties en automations worden niet aangepast.",
-                "en": "Exclude every zone on the floor, including AC and shared ventilation demand. Other controllers remain unchanged.",
+                "nl": "Past dezelfde uitsluiting toe op alle ruimtes op de gekozen verdiepingen, inclusief gekoppelde airco’s.",
+                "en": "Applies the same exclusion to every room on the selected floors, including linked AC units.",
             },
         },
     ]

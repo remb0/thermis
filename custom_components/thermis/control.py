@@ -63,7 +63,7 @@ class Control:
     async def create_proposal(self, zone_id, *, simulation=False, automatic_preview=False):
         data = self.data or {}
         zone = next((z for z in data.get("zones", []) if z["id"] == zone_id), None)
-        if zone is None or zone["decision"].get("desired") is None:
+        if zone is None or zone.get("excluded") or zone["decision"].get("desired") is None:
             raise HomeAssistantError("no_proposal")
         now = dt_util.utcnow()
         for p in self.proposal_list(now):

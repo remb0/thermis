@@ -63,3 +63,20 @@ it('shows a product mark, current version and sidebar categories while preservin
  expect(panel.draft.example).toBe('draft');
  expect(panel.data?.armed).toBe(false);
 });
+
+it('hides excluded rooms from Plan and the decision log',()=>{
+ const panel=fixture();
+ const zones=[
+  {id:'living',name:'Woonkamer',floor:'begane_grond',decision:{actual:19,desired:20,reason:'comfort'},forecast:[]},
+  {id:'office',name:'Kantoor',floor:'eerste_verdieping',excluded:true,decision:{actual:17,desired:20,reason:'comfort'},forecast:[]},
+ ];
+ const decision_history=zones.map(zone=>({at:'2026-12-11T19:00:00Z',zone_id:zone.id,name:zone.name,actual:19,advice:20,proposed:20,blocked:null,mode:'shadow',reason:'comfort'}));
+ panel.data={...panel.data,zones,decision_history,at:'2026-12-11T19:00:00Z'} as unknown as Snapshot;
+ const root=document.createElement('div');
+ render(panel.render(),root);
+ expect(Array.from(root.querySelectorAll('.plan-zone h2'),heading=>heading.textContent)).toEqual(['Woonkamer']);
+ panel.view='decision_history';
+ render(panel.render(),root);
+ expect(root.querySelector('.decision-entry')?.textContent).toContain('Advies en voorgesteld doel');
+ expect(root.textContent).not.toContain('Kantoor');
+});

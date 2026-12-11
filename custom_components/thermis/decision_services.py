@@ -94,6 +94,8 @@ class DecisionServices:
 
     def local_decision_rows(self, data):
         for zone in data["zones"]:
+            if zone.get("excluded"):
+                continue
             decision = zone["decision"]
             policy = zone.get("policy_decision", decision)
             yield {
@@ -108,8 +110,12 @@ class DecisionServices:
                 "proposed": decision.get("desired"),
             }
         airco = data.get("airco") or {}
-        for unit in airco.get("units", []):
+        if not airco.get("enabled"):
+            return
+        for unit in airco["units"]:
             decision = unit["decision"]
+            if decision.get("blocked") in ("airco_paused", "airco_excluded"):
+                continue
             policy = unit["policy"]
             shadow = airco["control"] == "shadow"
             blocked = decision.get("blocked") or ("shadow" if shadow else None)
@@ -134,7 +140,7 @@ class DecisionServices:
         target = {"entry": self.settings["decision_sheets_entry"], "tab": self.settings["decision_sheet_tab"]}
         added = False
         for zone in data["zones"]:
-            if not zone.get("actuator"):
+            if zone.get("excluded") or not zone.get("actuator"):
                 continue
             digest = fingerprint(data, zone)
             key = zone["id"] + ":" + target["entry"] + ":" + target["tab"]

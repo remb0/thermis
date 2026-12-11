@@ -120,6 +120,10 @@ async def test_floor_exclusion_keeps_observations_and_blocks_dispatch(hass):
     c = entry.runtime_data
     await c.set_settings({"zones": [{**c.settings["zones"][0], "floor": "zolder"}], "ignored_floors": ["zolder"]})
     assert c.data["zones"][0]["temperature"] is not None
+    assert c.data["zones"][0]["excluded"] is True
+    assert list(c.local_decision_rows(c.data)) == []
+    with pytest.raises(HomeAssistantError, match="no_proposal"):
+        await c.create_proposal("living", simulation=True)
     assert c.data["zones"][0]["control_enabled"] is False
     assert c.data["zones"][0]["decision"]["blocked"] == "analysis_only"
     with patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as send:
