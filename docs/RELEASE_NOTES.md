@@ -1,7 +1,7 @@
-# v0.6.0-beta.4
+# v0.6.0-beta.5
 
-- Choose a timeline range from 1 to 72 hours.
-- In Settings → Notifications, preview a message and test the selected Home Assistant Companion App destination. The test uses a sample message and does not create an equipment proposal.
-- Open Decision log to see the last 100 local changes, with the observed value, policy advice, effective proposal and any blocker. Google Sheets remains optional.
-
-For rollout, export the current configuration and retain the previous installed beta for rollback. New log entries are collected after installation.
+- Opt in to phone alerts for changed heating advice in simulation mode. The thermostat stays under its existing controller.
+- Show a clear notification status, separate chart labels for measurements, target and forecast, and explain genuine data gaps.
+- Distinguish forecast readiness from historic validation. Use a simpler physically valid room model if additional weather effects are unsupported.
+- Retain known Zephyr quarter-hour prices when future quarters have no published price.
+- Keep a fresh reading from an alternate entity on the same device if the first reading is stale, while counting the device once.

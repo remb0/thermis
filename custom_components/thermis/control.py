@@ -28,6 +28,8 @@ class Control:
         self.proposals = {}
         self.proposal_recent = {}
         self.practice = {}
+        self.shadow_advice = {}
+        self.shadow_last_sent = {}
         self.control_lock = asyncio.Lock()
         self.control_epoch = 0
         self.unsub_notification = None
@@ -53,12 +55,12 @@ class Control:
         expired = [p for p in self.proposals.values() if p["expires"] <= now.timestamp()]
         for proposal in expired:
             self.note("proposal_expired", zone=proposal["zone"], simulation=proposal["simulation"])
-            if proposal["simulation"]:
+            if proposal["simulation"] and not proposal.get("automatic_preview"):
                 self.practice["expired"] = {"at": now.isoformat(), "verified": True}
         self.proposals = {k: p for k, p in self.proposals.items() if p["expires"] > now.timestamp()}
         return list(self.proposals.values())
 
-    async def create_proposal(self, zone_id, *, simulation=False):
+    async def create_proposal(self, zone_id, *, simulation=False, automatic_preview=False):
         data = self.data or {}
         zone = next((z for z in data.get("zones", []) if z["id"] == zone_id), None)
         if zone is None or zone["decision"].get("desired") is None:
@@ -68,6 +70,7 @@ class Control:
             if (
                 p["zone"] == zone_id
                 and p["simulation"] == simulation
+                and p.get("automatic_preview", False) == automatic_preview
                 and p["value"] == zone["decision"]["desired"]
                 and p.get("hvac_mode") == zone["decision"].get("hvac_mode")
             ):
@@ -82,12 +85,14 @@ class Control:
             "value": zone["decision"]["desired"],
             "expires": now.timestamp() + self.settings["proposal_seconds"],
             "simulation": simulation,
+            "automatic_preview": automatic_preview,
             "epoch": self.control_epoch,
             "delivery": "panel_only",
             "hvac_mode": zone["decision"].get("hvac_mode"),
         }
         self.proposals[token] = proposal
-        self.proposal_recent[zone_id] = (proposal["value"], now.timestamp())
+        if not simulation:
+            self.proposal_recent[zone_id] = (proposal["value"], now.timestamp())
         self.note("proposal_created", zone=zone_id, simulation=simulation)
         service = self.settings["notification_service"]
         if service:
@@ -103,7 +108,8 @@ class Control:
                         domain,
                         name,
                         {
-                            "title": DOMAIN.upper() + (" · Shadow-test" if simulation else " · Voorstel"),
+                            "title": DOMAIN.upper()
+                            + (" · Simulatieadvies" if automatic_preview else " · Shadow-test" if simulation else " · Voorstel"),
                             "message": f"{proposal['name']}: {proposal['value']} " + ("°C" if DOMAIN == "thermis" else "%"),
                             "data": {
                                 "tag": DOMAIN + "_" + zone_id,
@@ -116,7 +122,7 @@ class Control:
                         blocking=True,
                     )
                     proposal["delivery"] = "phone_service_accepted"
-                    if simulation:
+                    if simulation and not automatic_preview:
                         self.practice["sent"] = {"at": now.isoformat(), "verified": True, "meaning": "notify_service_accepted_not_receipt"}
                 except HomeAssistantError:
                     proposal["delivery"] = "failed"
@@ -131,7 +137,7 @@ class Control:
             now = dt_util.utcnow()
             if proposal is None or proposal["expires"] <= now.timestamp() or proposal["epoch"] != self.control_epoch:
                 raise HomeAssistantError("proposal_expired")
-            if proposal["simulation"]:
+            if proposal["simulation"] and not proposal.get("automatic_preview"):
                 self.practice["accepted" if choice == "accept" else "skipped"] = {"at": now.isoformat(), "verified": True, "via": via}
             if choice == "skip" or proposal["simulation"]:
                 self.note(
@@ -161,6 +167,7 @@ class Control:
 
     async def process_control(self, data):
         if not self.gate.armed:
+            await self.process_shadow_advice(data)
             return
         for zone in data["zones"]:
             decision = zone["decision"]
@@ -191,6 +198,40 @@ class Control:
                         await self.create_proposal(zone["id"])
                     finally:
                         self.data = old_data
+
+    async def process_shadow_advice(self, data):
+        if self.mode != "shadow" or not self.settings["shadow_notifications"] or not self.settings["notification_service"]:
+            return
+        for zone in data["zones"]:
+            decision = zone["decision"]
+            desired, actual = decision.get("desired"), decision.get("actual")
+            zone_id = zone["id"]
+            mode = decision.get("hvac_mode")
+            if (
+                not zone.get("actuator")
+                or not zone.get("control_enabled", True)
+                or zone.get("temperature") is None
+                or decision.get("blocked") not in ("shadow", "competing_controller")
+                or desired is None
+                or actual is None
+                or (desired == actual and (not mode or mode == zone.get("actuator_state")))
+            ):
+                self.shadow_advice.pop(zone_id, None)
+                continue
+            advice = (desired, mode)
+            now = data["timestamp"]
+            if self.shadow_advice.get(zone_id) == advice or now - self.shadow_last_sent.get(zone_id, -1800) < 1800:
+                continue
+            self.shadow_last_sent[zone_id] = now
+            old_data = self.data
+            self.data = data
+            try:
+                proposal = await self.create_proposal(zone_id, simulation=True, automatic_preview=True)
+            finally:
+                self.data = old_data
+            if proposal["delivery"] == "phone_service_accepted":
+                self.shadow_advice[zone_id] = advice
+            self.note("shadow_advice_delivery", zone=zone_id, delivery=proposal["delivery"])
 
     def listen_notifications(self):
         from .const import DOMAIN

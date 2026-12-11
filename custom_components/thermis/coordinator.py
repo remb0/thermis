@@ -696,6 +696,17 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     "rates": rates,
                     "shower_source": "configured_sensor" if self.settings["shower"] else "not_configured",
                     "forecast": prediction,
+                    "forecast_status": (
+                        "available"
+                        if prediction
+                        else "temperature_missing"
+                        if temperature is None
+                        else "weather_missing"
+                        if not any(0 < (datetime.fromisoformat(row["at"]) - now).total_seconds() <= 7200 for row in self.weather)
+                        else environment["reason"]
+                    )
+                    if DOMAIN == "thermis"
+                    else None,
                     "heat_loss_w_estimated": heat_loss(self.settings["airflow"], temperature, outside, self.settings["heat_recovery"])
                     if DOMAIN == "aeris" and temperature is not None and outside is not None
                     else None,
@@ -864,6 +875,13 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         data["decision_log"] = await self.record_decisions(data, now)
         await self.process_control(data)
         data["proposals"] = self.proposal_list(now)
+        service = self.settings["notification_service"]
+        data["heating_notifications"] = {
+            "enabled": self.settings["shadow_notifications"],
+            "service": service,
+            "available": bool(service and self.hass.services.has_service(*service.split(".", 1))),
+            "last": next((event for event in reversed(self.events) if event["code"] == "shadow_advice_delivery"), None),
+        }
         self.store.async_delay_save(self.snapshot, 60)
         return data
 
