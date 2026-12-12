@@ -21,6 +21,8 @@ class Control:
     async_request_refresh: Any
     async_update_listeners: Any
     request: Any
+    dispatch_lock: Any
+    _request_locked: Any
     practice: Any
 
     def init_control(self):
@@ -110,12 +112,15 @@ class Control:
                         {
                             "title": DOMAIN.upper()
                             + (" · Simulatieadvies" if automatic_preview else " · Shadow-test" if simulation else " · Voorstel"),
-                            "message": f"{proposal['name']}: {proposal['value']} " + ("°C" if DOMAIN == "thermis" else "%"),
+                            "message": self.proposal_message(zone, proposal),
                             "data": {
                                 "tag": DOMAIN + "_" + zone_id,
                                 "actions": [
-                                    {"action": prefix + "accept", "title": "Simuleren" if simulation else "Uitvoeren"},
-                                    {"action": prefix + "skip", "title": "Overslaan"},
+                                    {"action": prefix + "skip", "title": "Negeren"},
+                                    {
+                                        "action": prefix + "accept",
+                                        "title": "Toepassen" if automatic_preview or not simulation else "Simuleren",
+                                    },
                                 ],
                             },
                         },
@@ -129,6 +134,51 @@ class Control:
                     self.issues.append({"code": "notification_delivery_failed"})
         return proposal
 
+    def proposal_message(self, zone, proposal):
+        from .const import DOMAIN
+
+        unit = "°C" if DOMAIN == "thermis" else "%"
+
+        def value(number):
+            return "onbekend" if number is None else f"{number:g} {unit}"
+
+        reasons = {
+            "predictive_start": "Eerder opwarmen om op tijd de geplande temperatuur te bereiken.",
+            "predictive_stop": "Eerder terugschakelen omdat de kamer nog warmte vasthoudt.",
+            "comfort": "Het comfortprogramma is actief.",
+            "night": "Het nachtprogramma is actief.",
+            "weekly_schedule": "Dit is de instelling volgens het weekschema.",
+            "away": "Er is niemand thuis.",
+            "vacation": "De vakantiestand is actief.",
+            "summer": "De zomerstand is actief.",
+            "frost": "Vorstbeveiliging is nodig.",
+            "open_window": "Er staat een raam open.",
+            "manual_override": "Er geldt een tijdelijke handmatige instelling.",
+        }
+        reason = reasons.get(zone["decision"].get("reason"), "Op basis van het actuele advies voor deze ruimte.")
+        lines = [proposal["name"]]
+        if DOMAIN == "thermis":
+            lines.append(f"Nu: {value(zone.get('temperature'))}")
+        lines.extend(
+            [
+                f"Huidige instelling: {value(zone['decision'].get('actual'))}",
+                f"Thermis wil: {value(proposal['value'])}",
+                f"Waarom: {reason}",
+            ]
+        )
+        if proposal.get("hvac_mode"):
+            lines.append("Verwarming: " + {"heat": "verwarmen", "off": "uit"}.get(proposal["hvac_mode"], proposal["hvac_mode"]))
+        if proposal.get("automatic_preview"):
+            lines.append(
+                "Simulatie: Toepassen voert alleen dit advies eenmalig uit. Thermis blijft in simulatie. Blokkades blijven gelden."
+            )
+        elif proposal["simulation"]:
+            lines.append("Testmelding: Simuleren verandert geen apparaten.")
+        else:
+            lines.append("Wacht op jouw keuze: Toepassen of Negeren.")
+        lines.append("Geldig tot: " + dt_util.as_local(dt_util.utc_from_timestamp(proposal["expires"])).strftime("%H:%M"))
+        return "\n".join(lines)
+
     async def respond(self, token, choice, *, via="panel"):
         if choice not in ("accept", "skip"):
             raise HomeAssistantError("invalid_choice")
@@ -139,7 +189,10 @@ class Control:
                 raise HomeAssistantError("proposal_expired")
             if proposal["simulation"] and not proposal.get("automatic_preview"):
                 self.practice["accepted" if choice == "accept" else "skipped"] = {"at": now.isoformat(), "verified": True, "via": via}
-            if choice == "skip" or proposal["simulation"]:
+            one_shot = proposal["simulation"] and proposal.get("automatic_preview", False)
+            if one_shot and (self.mode != "shadow" or self.control != "shadow"):
+                raise HomeAssistantError("authority_changed")
+            if choice == "skip" or proposal["simulation"] and not one_shot:
                 self.note(
                     "proposal_skipped" if choice == "skip" else "proposal_simulated",
                     zone=proposal["zone"],
@@ -148,7 +201,7 @@ class Control:
                 )
                 self.async_update_listeners()
                 return {"sent": False, "blocked": "skipped" if choice == "skip" else "simulation"}
-            if self.control != "with_notifications" or not self.gate.armed:
+            if not one_shot and (self.control != "with_notifications" or not self.gate.armed):
                 raise HomeAssistantError("not_armed")
             # Refresh every source and re-evaluate the exact proposal immediately before dispatch.
             self.proposal_recent[proposal["zone"]] = (proposal["value"], now.timestamp())
@@ -163,6 +216,10 @@ class Control:
             ):
                 raise HomeAssistantError("proposal_changed")
             self.note("proposal_accepted", zone=proposal["zone"], via=via, simulation=False)
+            if one_shot:
+                # Local authority for this consumed proposal only; never arm the coordinator.
+                async with self.dispatch_lock:
+                    return await self._request_locked(proposal["zone"], proposal["value"], approved=True, one_shot=True)
             return await self.request(proposal["zone"], proposal["value"], approved=True)
 
     async def process_control(self, data):
@@ -233,6 +290,43 @@ class Control:
                 self.shadow_advice[zone_id] = advice
             self.note("shadow_advice_delivery", zone=zone_id, delivery=proposal["delivery"])
 
+    async def notify_proposal_result(self, proposal, reason):
+        """Report dispatch, without claiming the device has already reached its target."""
+        service = self.settings.get("notification_service", "")
+        domain, _, name = service.partition(".")
+        if domain != "notify" or not name.startswith("mobile_app_") or not self.hass.services.has_service(domain, name):
+            return
+        reasons = {
+            "competing_controller": "Een andere regeling bestuurt deze thermostaat.",
+            "sensor_unavailable_or_stale": "Een meting is niet bruikbaar of een veiligheidsblokkade is actief.",
+            "minimum_switch_interval": "De minimale tijd tussen twee opdrachten is nog niet verstreken.",
+            "device_limit": "De instelling valt buiten de apparaatgrenzen.",
+            "proposal_expired": "Het advies is verlopen of al afgehandeld.",
+            "proposal_changed": "De situatie is veranderd; bekijk het nieuwe advies.",
+            "authority_changed": "De instellingen of bevoegdheid zijn gewijzigd.",
+            "simulation": "Dit was alleen een test; er is niets uitgevoerd.",
+        }
+        message = (
+            f"Opdracht verstuurd: {proposal['name']} naar {proposal['value']:g} °C."
+            if reason is None
+            else "Niet toegepast: " + reasons.get(reason, "De opdracht kon niet worden uitgevoerd.")
+        )
+        if proposal.get("automatic_preview"):
+            message += " Thermis blijft in simulatie."
+        try:
+            await self.hass.services.async_call(
+                domain,
+                name,
+                {
+                    "title": "Thermis · " + ("Opdracht verstuurd" if reason is None else "Niet toegepast"),
+                    "message": message,
+                    "data": {"tag": "thermis_" + proposal["zone"]},
+                },
+                blocking=True,
+            )
+        except HomeAssistantError:
+            self.note("notification_delivery_failed", zone=proposal["zone"])
+
     def listen_notifications(self):
         from .const import DOMAIN
 
@@ -258,9 +352,14 @@ class Control:
             parts = suffix.split(":")
             if len(parts) != 2:
                 return
+            proposal = self.proposals.get(parts[0])
             try:
-                await self.respond(*parts, via="phone")
+                result = await self.respond(*parts, via="phone")
+                reason = result.get("blocked")
             except HomeAssistantError as err:
-                self.note("proposal_rejected", reason=str(err))
+                reason = str(err)
+                self.note("proposal_rejected", reason=reason)
+            if parts[1] == "accept" and proposal:
+                await self.notify_proposal_result(proposal, reason)
 
         self.unsub_notification = self.hass.bus.async_listen("mobile_app_notification_action", receive)
