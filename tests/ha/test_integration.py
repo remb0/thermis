@@ -233,3 +233,20 @@ async def test_local_decision_log_records_changes_without_export(hass):
     assert len(history) == 2
     assert coordinator.snapshot()["decision_history"][-1]["blocked"] == "manual_hold"
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_learning_period_survives_reload_after_source_change(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    before = len(c.observations)
+    hass.states.async_set("sensor.other_temperature", "20", {"unit_of_measurement": "°C"})
+    await c.set_settings({"zones": [{**c.settings["zones"][0], "temperature": "sensor.other_temperature"}]})
+    start = c.data["zones"][0]["learning_start"]
+    assert start["reason"] == "sources_changed"
+    assert c.data["zones"][0]["temperature"] == 20
+    assert len(c.observations) > before
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.runtime_data.data["zones"][0]["learning_start"] == start
+    assert await hass.config_entries.async_unload(entry.entry_id)

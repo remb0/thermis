@@ -56,6 +56,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         self.entry = entry
         self.settings = validate(dict(entry.options))
         self.learning_context = self.context_key(self.settings)
+        self.learning_change = {}
         self.gate = Gate()
         self.init_control()
         self.init_airco()
@@ -101,9 +102,33 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         )
         return hashlib.sha256(json.dumps({k: settings.get(k) for k in keys}, sort_keys=True).encode()).hexdigest()[:16]
 
+    @staticmethod
+    def learning_sources(settings, zone):
+        roles = ("temperature", "humidity")
+        return (
+            tuple((role, zone.get(role + "_sources") or [zone.get(role)]) for role in roles),
+            zone.get("source_max_age", {}),
+            *(settings.get(key) for key in ("weather", "outdoor_temperature", "outdoor_humidity")),
+        )
+
+    def learning_start(self, zone, previous):
+        if self.learning_change.get("context") == self.learning_context:
+            return {
+                "at": self.learning_change["at"],
+                "reason": "sources_changed" if zone in self.learning_change["sources"] else "settings_changed",
+            }
+        if previous and any(
+            row.get("zone") == zone and row.get("learning_context") not in (None, self.learning_context) for row in self.observations
+        ):
+            return {"at": dt_util.utc_from_timestamp(previous[0]["at"]).isoformat(), "reason": "first_observation"}
+        return None
+
     async def restore(self):
         try:
             saved = await self.store.async_load() or {}
+            change = saved.get("learning_change")
+            if isinstance(change, dict) and isinstance(change.get("at"), str) and isinstance(change.get("sources"), list):
+                self.learning_change = change
             self.records = merge_records([], saved.get("records", []))
             self.observations.extend(saved.get("observations", [])[-20000:])
             self.events.extend(saved.get("events", [])[-500:])
@@ -152,6 +177,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             "events": list(self.events),
             "overrides": self.overrides,
             "model_days": self.model_days,
+            "learning_change": self.learning_change,
             "manual_holds": self.manual_holds,
             "source_quality": self.quality.tracks,
             "active_episodes": self.episodes.active,
@@ -510,9 +536,10 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             override = self.overrides.get(z["id"])
             window = self.boolean(z.get("window", ""))
             psych = psychrometrics(temperature, humidity)
-            previous = [o for o in self.observations if o.get("zone") == z["id"] and o.get("learning_context") == self.learning_context][
-                -3000:
+            context_observations = [
+                o for o in self.observations if o.get("zone") == z["id"] and o.get("learning_context") == self.learning_context
             ]
+            previous = context_observations[-3000:]
             gradient = None
             if previous and humidity is not None and previous[-1].get("humidity") is not None:
                 elapsed = (now.timestamp() - previous[-1]["at"]) / 60
@@ -623,13 +650,25 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                 prediction = drying_model["forecast"]
             policy_decision = policy_decision or copy.deepcopy(decision)
             st = self.hass.states.get(z.get("actuator", ""))
-            heating = st.attributes.get("hvac_action") == "heating" if st else None
+            hvac_action = st.attributes.get("hvac_action") if st and st.state not in ("unknown", "unavailable") else None
+            heating = hvac_action == "heating" if hvac_action else None
             if paused:
                 decision["blocked"] = "manual_override"
             if hold:
                 decision.update(desired=hold["value"], reason="manual_control", blocked="manual_control")
             if owners["blocked"] and z.get("actuator"):
                 decision["blocked"] = decision.get("blocked") or "competing_controller"
+            decision["blocked"] = decision.get("blocked") or (
+                None
+                if self.gate.armed and self.mode == "automatic"
+                else "approval_required"
+                if self.gate.armed and self.mode == "advice"
+                else "not_armed"
+                if self.mode in ("automatic", "advice")
+                else self.mode
+            )
+            if not z.get("control_enabled", True):
+                decision["blocked"] = "analysis_only"
             self.observations.append(
                 {
                     "at": now.timestamp(),
@@ -658,19 +697,9 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     "water_flow": water_flow,
                     "shower_status": shower_status,
                     "reason": decision["reason"],
+                    "blocked": decision["blocked"],
                 }
             )
-            decision["blocked"] = decision.get("blocked") or (
-                None
-                if self.gate.armed and self.mode == "automatic"
-                else "approval_required"
-                if self.gate.armed and self.mode == "advice"
-                else "not_armed"
-                if self.mode in ("automatic", "advice")
-                else self.mode
-            )
-            if not z.get("control_enabled", True):
-                decision["blocked"] = "analysis_only"
             metric = "temperature" if DOMAIN == "thermis" else "humidity"
             validation = evaluate(self.forecast_records, self.observations, z["id"], metric, now.timestamp())
             capture(self.forecast_records, prediction, z["id"], metric, now.timestamp())
@@ -688,6 +717,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     "planning": planning,
                     "drying_model": drying_model if DOMAIN == "aeris" else None,
                     "environment_model": environment if DOMAIN == "thermis" else None,
+                    "learning_start": self.learning_start(z["id"], context_observations),
                     "forecast_validation": validation,
                     "calendar_status": {"available": calendar["available"], "active": calendar["active"], "policy": calendar["policy"]},
                     "humidity_gradient": gradient,
@@ -916,6 +946,17 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         # Panel updates do not grant physical authority. Runtime mode is still explicit.
         context = self.context_key(settings)
         if context != self.learning_context:
+            old_zones = {zone["id"]: zone for zone in self.settings["zones"]}
+            self.learning_change = {
+                "at": dt_util.utcnow().isoformat(),
+                "context": context,
+                "sources": [
+                    zone["id"]
+                    for zone in settings["zones"]
+                    if zone["id"] in old_zones
+                    and self.learning_sources(self.settings, old_zones[zone["id"]]) != self.learning_sources(settings, zone)
+                ],
+            }
             self.forecast_records.clear()
             self.previous_meter = None
             for episode in self.episodes.active.values():

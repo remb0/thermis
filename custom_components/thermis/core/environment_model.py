@@ -46,15 +46,19 @@ def fit_environment(rows, minimum=60):
                 "hours": hours,
             }
         )
-    empty = {"ready": False, "samples": len(samples), "reason": "insufficient_response_samples", "features": []}
-    if (
-        len(samples) < minimum
-        or sum(r["hours"] for r in samples) < 3
-        or sum(r["heating"] for r in samples) < 10
-        or sum(not r["heating"] for r in samples) < 10
-    ):
+    heating_count = sum(r["heating"] > 0 for r in samples)
+    differences = [r["delta"] for r in samples]
+    progress = {
+        "intervals": {"observed": len(samples), "required": minimum},
+        "heating": {"observed": heating_count, "required": 10},
+        "idle": {"observed": len(samples) - heating_count, "required": 10},
+        "hours": {"observed": sum(r["hours"] for r in samples), "required": 3},
+        "temperature_range": {"observed": max(differences) - min(differences) if differences else 0, "required": 2},
+    }
+    empty = {"ready": False, "samples": len(samples), "reason": "insufficient_response_samples", "features": [], "progress": progress}
+    if any(v["observed"] < v["required"] for key, v in progress.items() if key != "temperature_range"):
         return empty
-    if max(r["delta"] for r in samples) - min(r["delta"] for r in samples) < 2:
+    if progress["temperature_range"]["observed"] < progress["temperature_range"]["required"]:
         return {**empty, "reason": "insufficient_temperature_spread"}
     base = ["heating", "loss"]
     optional = []
@@ -100,6 +104,7 @@ def fit_environment(rows, minimum=60):
         "samples": len(samples),
         "reason": "ready",
         "features": features,
+        "progress": progress,
         "coefficients": dict(zip(features, coefficients)),
         "sigma": max(0.1, sigma),
         "solar_method": "cloud_cover_proxy" if "cloud_solar_proxy" in features else "not_fitted",

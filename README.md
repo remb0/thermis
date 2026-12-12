@@ -8,6 +8,12 @@ An independent Home Assistant custom integration inspired by [ZEPHYR](https://gi
 
 Provides a five-tab panel, observations, source checks, validated settings, proposal history, CSV export and anonymous diagnostics. Prediction curves appear only when prerequisites are met; missing measurements remain unknown. The repository contains no household-specific configuration.
 
+## Learning status and timeline
+
+**Plan → Learning status** shows the usable measurements for each room, the home model requirements and how many forecasts were compared with later observations. **Outstanding items** links to settings when a source needs attention and explains when more observations are needed. A source change can start a new learning period. Previous observations remain visible in history.
+
+The timeline shows measured room temperature, the observed thermostat setting, when heating was active and what Thermis advised. Move over the chart to see the recorded reason and any blocker at that time.
+
 ## Decision log
 
 **Calculated advice** comes from the rules. **Proposed target** is the outcome after applying active constraints. **Observed state** is what the device reported. When advice and target match, they appear on one line. Any blocker appears next to the decision. **Simulation (Shadow)** only computes a target.

@@ -1,2 +1,2 @@
 DOMAIN = "thermis"
-VERSION = "0.6.0-beta.7"
+VERSION = "0.6.0-beta.8"

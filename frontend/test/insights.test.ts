@@ -31,3 +31,36 @@ describe('new insight and setup flows',()=>{
   expect(root.querySelectorAll('.measured').length).toBeGreaterThan(0);expect(root.querySelectorAll('.target')).toHaveLength(0);
  });
 });
+
+it('shows actionable source problems and learning evidence in Plan',()=>{
+ const panel=new Panel();
+ panel.hass={language:'nl',user:{is_admin:true},states:{},callWS:async<T>()=>({} as T)};
+ const decision={desired:20,actual:19,reason:'comfort'};
+ panel.data={version:'test',mode:'shadow',armed:false,tariffs:[],issues:[],events:[],history:[],zones:[
+  {id:'living',name:'Woonkamer',forecast:[],forecast_status:'temperature_missing',decision,
+   environment_model:{ready:false,progress:{intervals:{observed:12,required:60}}},
+   learning_start:{at:'2026-12-12T06:00:00Z',reason:'sources_changed'}},
+  {id:'office',name:'Kantoor',excluded:true,forecast:[],decision},
+ ]} as unknown as Snapshot;
+ const root=document.createElement('div');render(panel.render(),root);
+ const card=root.querySelector('.learning-card')!;
+ expect(card.textContent).toContain('12 bruikbare intervallen · minimaal 60');
+ expect(card.textContent).toContain('wijziging in de meetbronnen');
+ expect(card.textContent).not.toContain('Kantoor');
+ card.querySelector('button')!.click();
+ expect(panel.view).toBe('settings');
+ expect(panel.settingsSection).toBe('zones');
+});
+
+it('plots the actual thermostat setting, advice and heating separately',()=>{
+ const chart=new Timeline();
+ chart.zone='room'; chart.now=600; chart.metric='temperature'; chart.locale='nl';
+ chart.history=[0,60].map(at=>({at,zone:'room',temperature:19,humidity:60,actual:20,desired:21,
+  shower:null,presence:true,heating:at===0,reason:'comfort',blocked:'shadow'}));
+ const root=document.createElement('div');render(chart.render(),root);
+ expect(root.querySelectorAll('polyline.setpoint')).toHaveLength(1);
+ expect(root.querySelectorAll('polyline.target')).toHaveLength(1);
+ expect(root.querySelectorAll('rect.heating')).toHaveLength(1);
+ expect(root.textContent).toContain('Ingestelde thermostaattemperatuur');
+ expect(root.textContent).toContain('Thermis-advies');
+});

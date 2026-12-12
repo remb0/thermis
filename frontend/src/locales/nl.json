@@ -1,6 +1,51 @@
 {
   "decision_modes": {"cool": "Koelen", "dry": "Ontvochtigen", "off": "Uit", "unknown": "Onbekend", "unavailable": "Onbereikbaar"},
   "no_visible_rooms": "Geen ruimtes zichtbaar. Controleer het verdiepingsfilter of de uitsluitingen in Instellingen.",
+  "learning": {
+    "title": "Leerstatus",
+    "sources": "Kamerbronnen",
+    "model": "Woningmodel",
+    "forecast": "Voorspelling",
+    "validation": "Getoetst aan metingen",
+    "ready": "Model beschikbaar",
+    "collecting": "Leert nog",
+    "available": "Beschikbaar",
+    "waiting": "Wacht",
+    "intervals": "{count} bruikbare intervallen · minimaal {minimum}",
+    "validation_count": "{count} vergelijkingen · minimaal {minimum} voor voldoende dekking",
+    "validation_error": "gemiddeld {error} afwijking",
+    "validation_empty": "Nog geen vergelijking met een latere meting",
+    "next": "Openstaande punten",
+    "room_source_missing": "Een kamermeting ontbreekt of is verouderd.",
+    "weather_missing": "Een actuele uurverwachting ontbreekt.",
+    "open_room_sources": "Open kamerbronnen",
+    "open_weather": "Open weerbron",
+    "wait_for_model": "Thermis leert verder uit de normale regeling. Je hoeft nu niets aan te passen.",
+    "wait_for_forecast": "Thermis wacht tot het een voorspelling kan berekenen.",
+    "wait_for_validation": "Thermis wacht op latere metingen om de voorspelling te toetsen.",
+    "details": "Welke metingen gebruikt het model?",
+    "criteria": {
+      "intervals": "Bruikbare meetintervallen",
+      "heating": "Intervallen waarin de cv verwarmde",
+      "idle": "Intervallen zonder verwarming",
+      "hours": "Bruikbare meeturen",
+      "temperature_range": "Variatie in verschil binnen en buiten (°C)"
+    },
+    "forecast_reasons": {
+      "temperature_missing": "Geldige kamertemperatuur ontbreekt",
+      "weather_missing": "Uurverwachting ontbreekt",
+      "insufficient_response_samples": "Meer bruikbare meetintervallen nodig",
+      "insufficient_temperature_spread": "Meer variatie in temperatuurverschil nodig",
+      "response_coefficients_unphysical": "De gemeten woningrespons is nog onvoldoende betrouwbaar",
+      "model_not_identifiable": "Effect van verwarming en weer nog onvoldoende te onderscheiden",
+      "ready": "Wacht op bruikbare voorspelgegevens"
+    },
+    "started": {
+      "sources_changed": "Nieuwe leerperiode sinds {date} door een wijziging in de meetbronnen. Eerdere metingen blijven zichtbaar in de historie.",
+      "settings_changed": "Nieuwe leerperiode sinds {date} door gewijzigde instellingen.",
+      "first_observation": "Eerste meting met de huidige instellingen op {date}. Eerdere metingen blijven zichtbaar in de historie."
+    }
+  },
   "hour_range": "Tijdsbereik",
   "notification_example": "Voorbeeldmelding",
   "notification_send_test": "Verstuur testmelding",

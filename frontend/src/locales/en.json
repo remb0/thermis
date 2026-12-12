@@ -1,6 +1,51 @@
 {
   "decision_modes": {"cool": "Cooling", "dry": "Drying", "off": "Off", "unknown": "Unknown", "unavailable": "Unavailable"},
   "no_visible_rooms": "No rooms are visible. Check the floor filter or exclusions in Settings.",
+  "learning": {
+    "title": "Learning status",
+    "sources": "Room sources",
+    "model": "Home model",
+    "forecast": "Forecast",
+    "validation": "Compared with observations",
+    "ready": "Model available",
+    "collecting": "Still learning",
+    "available": "Available",
+    "waiting": "Waiting",
+    "intervals": "{count} usable intervals · at least {minimum} required",
+    "validation_count": "{count} comparisons · at least {minimum} for sufficient coverage",
+    "validation_error": "mean error {error}",
+    "validation_empty": "No comparison with a later observation yet",
+    "next": "Outstanding items",
+    "room_source_missing": "A room measurement is missing or stale.",
+    "weather_missing": "An up-to-date hourly forecast is missing.",
+    "open_room_sources": "Open room sources",
+    "open_weather": "Open weather source",
+    "wait_for_model": "Thermis keeps learning from normal operation. No action needed now.",
+    "wait_for_forecast": "Thermis is waiting for enough data to calculate a forecast.",
+    "wait_for_validation": "Thermis is waiting for later observations to check the forecast.",
+    "details": "Which measurements does the model use?",
+    "criteria": {
+      "intervals": "Usable measurement intervals",
+      "heating": "Intervals with heating active",
+      "idle": "Intervals without heating",
+      "hours": "Usable observation hours",
+      "temperature_range": "Range of indoor–outdoor difference (°C)"
+    },
+    "forecast_reasons": {
+      "temperature_missing": "Valid room temperature missing",
+      "weather_missing": "Hourly forecast missing",
+      "insufficient_response_samples": "More usable intervals needed",
+      "insufficient_temperature_spread": "A wider range of temperature differences is needed",
+      "response_coefficients_unphysical": "The observed response is not yet reliable",
+      "model_not_identifiable": "Heating and weather effects are not yet distinguishable",
+      "ready": "Waiting for usable forecast data"
+    },
+    "started": {
+      "sources_changed": "A source change started a new learning period on {date}. Earlier observations remain in history.",
+      "settings_changed": "Changed settings started a new learning period on {date}.",
+      "first_observation": "First observation with the current settings on {date}. Earlier observations remain in history."
+    }
+  },
   "hour_range": "Time range",
   "notification_example": "Example notification",
   "notification_send_test": "Send test notification",

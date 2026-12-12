@@ -134,7 +134,11 @@ def test_environment_model_learns_physical_coefficients_not_future_values():
     assert model["coefficients"]["heating"] == pytest.approx(3, rel=1e-5)
     assert model["coefficients"]["wind_loss"] == pytest.approx(0.005, rel=1e-5)
     assert model["solar_method"] == "cloud_cover_proxy"
-    assert not fit_environment(response_rows()[:8])["ready"]
+    learning = fit_environment(response_rows()[:8])
+    assert not learning["ready"]
+    assert learning["progress"]["intervals"] == {"observed": 7, "required": 60}
+    assert learning["progress"]["heating"]["observed"] + learning["progress"]["idle"]["observed"] == 7
+    assert learning["progress"]["hours"]["observed"] == pytest.approx(7 / 12)
 
 
 def test_environment_falls_back_when_optional_weather_effect_is_implausible():

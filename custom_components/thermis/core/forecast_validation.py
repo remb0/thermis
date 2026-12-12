@@ -30,11 +30,13 @@ def evaluate(predictions, observations, zone, metric, now):
                 "covered": prediction["low"] <= actual <= prediction["high"],
             }
         )
+    minimum = 30
     return {
         "samples": len(scores),
+        "minimum": minimum,
         "mae": mean(abs(r["error"]) for r in scores) if scores else None,
         "band_coverage": mean(r["covered"] for r in scores) if scores else None,
-        "ready": len(scores) >= 30,
+        "ready": len(scores) >= minimum,
         "method": "issued_before_observation",
         "unit": "°C" if metric == "temperature" else "%",
     }

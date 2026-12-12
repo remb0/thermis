@@ -77,6 +77,7 @@ async def read(hass, connection, msg):
                 "decision",
                 "forecast_status",
                 "environment_model",
+                "learning_start",
                 "forecast_validation",
                 "owners",
             )

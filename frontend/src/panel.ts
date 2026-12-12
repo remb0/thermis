@@ -31,6 +31,12 @@ export class Panel extends LitElement{
  static styles=[theme,css`
  :host{display:block;background:var(--z-bg);color:var(--z-text);font-family:var(--z-font);min-height:100vh;--accent:#bd5620;--tint:#fff2e9}*{box-sizing:border-box}main{max-width:1440px;margin:auto;padding:28px 32px 64px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}h1,h2,h3{font-family:var(--z-font-head);margin:0 0 12px}h1{font-size:30px;letter-spacing:-1px}h2{font-size:20px}h3{font-size:16px}p{line-height:1.55}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent);font-weight:700;margin-bottom:7px}.badge{display:inline-flex;align-items:center;gap:8px;background:var(--z-card);border:1px solid var(--z-border);border-radius:24px;padding:8px 13px;font-size:12px}.badge::before{content:'';width:7px;height:7px;background:var(--accent);border-radius:50%}nav{display:flex;gap:4px;padding:6px;border:1px solid var(--z-border);border-radius:14px;background:var(--z-card);margin-bottom:26px;overflow:auto}button{font:inherit;cursor:pointer;border:1px solid var(--z-border);border-radius:9px;background:var(--z-card);color:var(--z-text);padding:10px 15px;min-height:42px}button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{opacity:.5;cursor:wait}nav button{flex:1;border:0;white-space:nowrap}nav button.active,.primary{background:var(--accent);color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.card{background:var(--z-card);border:1px solid var(--z-border);border-radius:16px;padding:22px;margin-bottom:18px;min-width:0}.metric .value{font-family:var(--z-font-head);font-size:30px;letter-spacing:-1px;margin:12px 0}.muted{color:var(--z-muted);font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.actions{display:flex;flex-wrap:wrap;gap:8px}.pill{border-radius:8px;padding:5px 9px;background:var(--z-info-bg);font-size:12px}.legend{display:flex;gap:18px;font-size:12px;color:var(--z-muted);flex-wrap:wrap}.line{display:inline-block;width:25px;border-top:3px solid var(--accent);margin-right:6px}.dash{border-top-style:dashed}.banner{border-left:3px solid var(--accent);background:var(--z-card);padding:12px 16px;border-radius:8px;margin-bottom:18px}.error{color:var(--z-bad-text);background:var(--z-bad-bg);padding:14px;border-radius:10px;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--z-border)}th{color:var(--z-muted);font-weight:500}.table-scroll{overflow:auto}input,select{font:inherit;background:var(--z-bg);color:var(--z-text);border:1px solid var(--z-border);border-radius:8px;padding:10px;min-height:42px;max-width:100%;width:100%}input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--accent)}label{display:block;font-size:13px;line-height:1.5}.field{display:grid;grid-template-columns:minmax(180px,1fr) minmax(160px,1fr) 32px;gap:16px;align-items:start;padding:15px 0;border-bottom:1px solid var(--z-border)}details{position:relative}summary{cursor:pointer;list-style:none;border:1px solid var(--z-border);border-radius:50%;width:25px;height:25px;text-align:center;line-height:23px;font-weight:bold}details p{background:var(--z-info-bg);padding:14px;border-radius:10px;font-size:13px}details[open]{grid-column:1/-1}details[open] p{width:100%}.zone-editor{border:1px solid var(--z-border);border-radius:12px;padding:16px;margin:16px 0}.zone-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.search{max-width:460px;margin:16px 0}.empty{padding:40px 20px;text-align:center;color:var(--z-muted)}footer{color:var(--z-muted);font-size:11px;margin-top:24px}.good{color:var(--z-good-text)}.source-ok{color:var(--z-good-text);font-weight:600}.source-attention{color:var(--z-bad-text);font-weight:600}.reset-field{min-height:28px;padding:2px 6px;font-size:12px;border:0;text-decoration:underline}.owner-details>summary{width:auto;height:auto;border-radius:8px;padding:8px;text-align:left}.automatic-advice{border-left:3px solid var(--z-border);padding-left:12px;margin:18px 0}.control-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.control-row label{min-width:120px}.stat{display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-bottom:1px solid var(--z-border)}.preview{color:var(--accent)}a{color:var(--accent)}.source-summary summary{width:auto;height:auto;border-radius:8px;text-align:left;padding:8px;line-height:1.5}.zone-fields small{display:block}select[multiple]{min-height:110px}.field>*{min-width:0;overflow-wrap:anywhere}.advanced-zone{margin-top:16px}.advanced-zone>summary{width:auto;height:auto;border-radius:8px;padding:8px;text-align:left}.schedule-row{border:1px solid var(--z-border);border-radius:8px;padding:12px;margin:12px 0}.schedule-row .actions label{display:flex;align-items:center;gap:6px}
  @media(max-width:700px){main{padding:18px 14px 40px}header{align-items:flex-start;flex-direction:column}h1{font-size:26px}.card{padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric .value{font-size:24px}nav button{padding:10px}.field{grid-template-columns:1fr 32px}.field>label{grid-column:1}.field>input,.field>select,.field>div,.field>ha-selector{grid-column:1}.field>details{grid-column:2;grid-row:auto}.badge{font-size:11px}.row{align-items:flex-start}}
+ .learning-room{min-width:0;padding:16px;border:1px solid var(--z-border);border-radius:12px}
+ .learning-room dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px 14px;font-size:14px}
+ .learning-room dt{color:var(--z-muted)}.learning-room dd{margin:0;overflow-wrap:anywhere}
+ .learning-room details{margin-top:12px}.learning-room li{margin:6px 0}
+ .learning-actions{border-top:1px solid var(--z-border);padding-top:12px}.learning-actions p{margin:8px 0}
+ .learning-actions button{margin:4px 0 0 6px}
  @media(max-width:360px){.grid{grid-template-columns:1fr}}
  `,shellStyle];
  render(){const d=this.data;return html`<header class="app-header"><div class="brand">${brandMark(thermis)}<h1>${thermis.toUpperCase()}</h1></div><nav class="app-tabs" aria-label="Navigation">${['plan','control','airco','savings','decision_history','settings','diagnostics'].filter(v=>v!=='airco'||d?.airco?.enabled).map(v=>html`<button class=${this.view===v?'active':''} aria-current=${this.view===v?'page':nothing} @click=${()=>this.view=v}>${v==='control'?(thermis==='thermis'?(this.lang==='nl'?'Thermostaat':'Thermostat'):(this.lang==='nl'?'Ventilatie':'Ventilation')):this.tr(v)}</button>`)}</nav><div class="header-tools"><span class="header-status" title=${d?.armed?this.reason(d.mode):this.tr('shadow')}>${this.headerStatus(d)}</span><button class="header-refresh" aria-label=${this.tr('refresh')} @click=${()=>this.load()}>↻</button><details class="version-details"><summary aria-label=${this.lang==='nl'?'Versie en updates':'Version and updates'}>v${d?.version??'—'}</summary><div class="version-popover"><strong>${thermis.toUpperCase()}</strong><p>${this.tr('beta')}</p>${this.versionCheck()}</div></details></div></header><main>
@@ -72,18 +78,61 @@ export class Panel extends LitElement{
     ${z.planning?.advice_estimate?html`<p>${details('Opwarmadvies (schatting)','Warm-up advice (estimate)')} · ${this.num(z.planning.advice_estimate.warming_minutes,'min')} · ${this.num(z.planning.advice_estimate.gas_m3,'m³')} · ${this.num(z.planning.advice_estimate.cost_eur,'€')}</p>`:nothing}
    </details>`;
  }
- private forecastNotice(z:Snapshot['zones'][number]){
-  if(z.forecast.length)return nothing;
-  const nl=this.lang==='nl';
-  const lines:Record<string,[string,string]>={
-   temperature_missing:['Wacht op een geldige kamertemperatuur.','Waiting for a valid room temperature.'],
-   weather_missing:['Wacht op een actuele uurverwachting.','Waiting for an up-to-date hourly weather forecast.'],
-   insufficient_response_samples:['Het model heeft meer metingen tijdens opwarmen én afkoelen nodig.','The model needs more measurements during both heating and cooling.'],
-   insufficient_temperature_spread:['Het model heeft meer variatie in buitentemperatuur nodig.','The model needs a wider range of outdoor temperatures.'],
-   response_coefficients_unphysical:['De gemeten woningrespons is nog onvoldoende betrouwbaar.','The measured room response is not yet reliable.'],
-   model_not_identifiable:['Het model kan de effecten van verwarmen en weer nog onvoldoende onderscheiden.','The model cannot yet distinguish the effects of heat and weather.'],
-  };
-  return html`<p class="muted"><strong>${nl?'Voorspelling ontbreekt':'Forecast unavailable'}.</strong> ${lines[z.forecast_status??'']?.[nl?0:1]??this.tr('forecast_missing')}</p>`;
+ private openLearningSettings(section: 'zones' | 'sources') {
+  this.settingsSection = section;
+  this.query = '';
+  this.wizardStep = -1;
+  this.view = 'settings';
+ }
+ private learningCard(zones: Snapshot['zones']) {
+  if (!zones.length) return nothing;
+  return html`<section class="card learning-card">
+   <h2>${this.tr('learning.title')}</h2>
+   <div class="grid">${zones.map(zone => {
+    const model = zone.environment_model;
+    const scores = zone.forecast_validation;
+    const progress = model?.progress;
+    const status = zone.forecast_status;
+    const temp = zone.samples?.temperature;
+    const humidity = zone.samples?.humidity;
+    const missingRoomSource = temp?.value == null || Boolean(humidity?.sources.length && humidity.value == null);
+    const missingWeather = status === 'weather_missing';
+    const forecast = zone.forecast.length > 0;
+    const waitsForEvidence = !model?.ready || !forecast || !scores?.ready;
+    const forecastReason = status ? this.tr('learning.forecast_reasons.' + status) : '';
+    const canConfigure = this.hass?.user?.is_admin;
+    return html`<article class="learning-room">
+     <h3>${zone.name || zone.id}</h3>
+     <dl>
+      <dt>${this.tr('learning.sources')}</dt>
+      <dd>${this.num(temp?.value ?? zone.temperature, '°C')}${humidity?.sources.length ? html` · ${this.num(humidity.value, '%')}` : nothing}</dd>
+      <dt>${this.tr('learning.model')}</dt>
+      <dd>${this.tr(model?.ready ? 'learning.ready' : 'learning.collecting')}${progress ? html` · ${t(this.lang, 'learning.intervals', {count: progress.intervals.observed, minimum: progress.intervals.required})}` : nothing}</dd>
+      <dt>${this.tr('learning.forecast')}</dt>
+      <dd>${this.tr(forecast ? 'learning.available' : 'learning.waiting')}${!forecast && forecastReason && forecastReason !== 'learning.forecast_reasons.' + status ? html` · ${forecastReason}` : nothing}</dd>
+      <dt>${this.tr('learning.validation')}</dt>
+      <dd>${scores?.samples ? t(this.lang, 'learning.validation_count', {count: scores.samples, minimum: scores.minimum ?? 30}) : this.tr('learning.validation_empty')}
+       ${scores?.samples ? html` · ${t(this.lang, 'learning.validation_error', {error: this.num(scores.mae, scores.unit)})}` : nothing}</dd>
+     </dl>
+     ${zone.learning_start ? html`<p class="muted">${t(this.lang, 'learning.started.' + zone.learning_start.reason, {date: this.clock(zone.learning_start.at)})}</p>` : nothing}
+     ${(missingRoomSource || missingWeather || waitsForEvidence) ? html`
+      <div class="learning-actions"><strong>${this.tr('learning.next')}</strong>
+       ${missingRoomSource ? html`<p>${this.tr('learning.room_source_missing')}
+        ${canConfigure ? html`<button @click=${() => this.openLearningSettings('zones')}>${this.tr('learning.open_room_sources')}</button>` : nothing}</p>` : nothing}
+       ${missingWeather ? html`<p>${this.tr('learning.weather_missing')}
+        ${canConfigure ? html`<button @click=${() => this.openLearningSettings('sources')}>${this.tr('learning.open_weather')}</button>` : nothing}</p>` : nothing}
+       ${!missingRoomSource && !missingWeather && waitsForEvidence ? html`<p>${this.tr(!model?.ready ? 'learning.wait_for_model' : !forecast ? 'learning.wait_for_forecast' : 'learning.wait_for_validation')}</p>` : nothing}
+      </div>` : nothing}
+     ${progress ? html`<details class="source-summary">
+      <summary>${this.tr('learning.details')}</summary>
+      <ul>${Object.entries(progress).map(([key, evidence]) => html`<li>
+       ${this.tr('learning.criteria.' + key)} · ${this.num(evidence.observed)} / ${this.num(evidence.required)}
+       ${evidence.observed >= evidence.required ? ' ✓' : ''}
+      </li>`)} </ul>
+     </details>` : nothing}
+    </article>`;
+   })}</div>
+  </section>`;
  }
  private notificationStatus(d:Snapshot){
   const n=d.heating_notifications,nl=this.lang==='nl';
@@ -142,11 +191,11 @@ export class Panel extends LitElement{
 
  private visibleZones(d:Snapshot){return d.zones.filter(z=>!z.excluded&&(!this.floorFilter||z.floor===this.floorFilter));}
  private floorChoice(){return html`<label class="search">${this.tr('display_floor')}<select .value=${this.floorFilter} @change=${(e:Event)=>this.floorFilter=(e.target as HTMLSelectElement).value}>${['','begane_grond','eerste_verdieping','zolder'].filter(f=>!f||this.data?.zones.some(z=>!z.excluded&&z.floor===f)).map(f=>html`<option value=${f} .selected=${this.floorFilter===f}>${this.tr(f||'all_floors')}</option>`)}</select></label>`;}
- private plan(d:Snapshot){return html`${this.notificationStatus(d)}${this.floorChoice()}<div class="grid">${this.metric(this.tr('outside'),d.outside,'°C')}${this.priceCard(d)}${this.metric(this.tr('presence'),d.presence)}${this.metric(this.tr('shower'),d.shower)}${thermis==='thermis'&&d.electricity_source==='zephyr'?this.metric(this.tr('electricity_zephyr'),d.electricity_price,'€/kWh'):nothing}</div>
+ private plan(d:Snapshot){const zones=this.visibleZones(d);return html`${this.notificationStatus(d)}${this.floorChoice()}${this.learningCard(zones)}<div class="grid">${this.metric(this.tr('outside'),d.outside,'°C')}${this.priceCard(d)}${this.metric(this.tr('presence'),d.presence)}${this.metric(this.tr('shower'),d.shower)}${thermis==='thermis'&&d.electricity_source==='zephyr'?this.metric(this.tr('electricity_zephyr'),d.electricity_price,'€/kWh'):nothing}</div>
   <div class="row"><h2>${this.tr('table')}</h2>${this.hourRange()}</div>
-  ${!this.visibleZones(d).length?html`<p class="card empty">${this.tr('no_visible_rooms')}</p>`:this.visibleZones(d).map(z=>html`<article class="card plan-zone" data-state=${z.control_enabled===false?'ignored':z.decision.desired!==null&&z.decision.actual!==null&&z.decision.desired>z.decision.actual?'active':'hold'}><div class="row"><div><h2>${z.name||z.id}</h2>${z.floor?html`<span class="muted">${this.tr(z.floor)}</span>`:nothing}<div class="muted">${this.num(z.temperature,'°C')} · ${this.num(z.humidity,'%')} · ${this.num(z.co2,'ppm')}</div></div><span class="pill">${this.reason(z.decision.reason)}</span></div>
+  ${!zones.length?html`<p class="card empty">${this.tr('no_visible_rooms')}</p>`:zones.map(z=>html`<article class="card plan-zone" data-state=${z.control_enabled===false?'ignored':z.decision.desired!==null&&z.decision.actual!==null&&z.decision.desired>z.decision.actual?'active':'hold'}><div class="row"><div><h2>${z.name||z.id}</h2>${z.floor?html`<span class="muted">${this.tr(z.floor)}</span>`:nothing}<div class="muted">${this.num(z.temperature,'°C')} · ${this.num(z.humidity,'%')} · ${this.num(z.co2,'ppm')}</div></div><span class="pill">${this.reason(z.decision.reason)}</span></div>
    <thermis-timeline .timezone=${d.timezone??'UTC'} .history=${d.history} .forecast=${z.forecast} .zone=${z.id} .hours=${this.hours} .now=${Date.parse(d.at)/1000} .metric=${thermis==='thermis'?'temperature':'humidity'} .locale=${this.lang}></thermis-timeline>
-   ${this.forecastNotice(z)}${this.zoneInsights(z)}</article>`)}
+   ${this.zoneInsights(z)}</article>`)}
    ${(thermis==='thermis'?d.tariffs:d.tariffs.filter(r=>Date.parse(r.start)<=Date.parse(d.at)&&Date.parse(r.end)>Date.parse(d.at))).map(r=>html`<p class="muted">${this.tr('tariff_period')}: ${new Date(r.start).toLocaleString(this.lang)} → ${new Date(r.end).toLocaleString(this.lang)}</p>`)}`;}
  private control(d:Snapshot){return html`${this.authority(d)}${this.floorChoice()}<p class="banner">${d.armed?this.tr('active_control_notice'):this.lang==='nl'?'Thermis simuleert. De thermostaat volgt je huidige regeling.':'Thermis is simulating. Your current controller remains in charge.'}</p>${this.visibleZones(d).map(z=>html`<section class="card"><div class="row"><h2>${z.name||z.id}</h2>${z.floor?html`<span class="muted">${this.tr(z.floor)}</span>`:nothing}<span class="pill">${this.reason(z.decision.blocked)}</span></div><div class="grid">${this.metric(this.tr('actual'),z.decision.actual,thermis==='thermis'?'°C':'%')}${this.metric(this.tr('desired'),z.decision.desired,thermis==='thermis'?'°C':'%')}</div>${z.control_enabled!==false&&z.actuator?.startsWith('climate.')?html`<thermis-manual-thermostat .hass=${this.hass} .entity=${z.actuator}></thermis-manual-thermostat>`:nothing}<div class="automatic-advice"><h3>${this.lang==='nl'?'Automatisch advies':'Automatic advice'}</h3><p>${this.reason(z.decision.reason)}</p></div>${this.sourceSummary(z)}${this.zoneInsights(z)}${this.hass?.user?.is_admin?html`<button ?disabled=${this.busy} @click=${()=>this.mutate('test_proposal',{zone:z.id})}>${this.tr('test_notification')}</button>`:nothing}
   <div class="stat"><span>${this.tr('humidity')}</span><span>${this.num(z.humidity,'%')} · ${this.num(z.absolute_humidity,'g/m³')}</span></div><div class="stat"><span>${this.tr('co2')} / ${this.tr('voc')}</span><span>${this.num(z.co2,'ppm')} / ${this.num(z.voc,'µg/m³')}</span></div>
