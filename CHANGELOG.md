@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add Ignore / Apply to real simulation advice. Apply executes a single fresh, validated proposal without arming automatic control; explicit practice tests remain non-physical.
+- Explain measured temperature, current and proposed settings, reason, heating mode and expiry in phone advice, and report dispatch or blocking after applying.
+
 ## v0.6.0-beta.8 — 2026-12-12
 
 - Add a room-by-room learning status to Plan with evidence for heating, non-heating intervals, usable hours, temperature variation and forecast validation.
