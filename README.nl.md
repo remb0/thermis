@@ -29,3 +29,7 @@ Op de tijdlijn zie je de gemeten kamertemperatuur, de ingestelde thermostaattemp
 Gebruik **Instellingen → Uitsluitingen** voor ongebruikte ruimtes of hele verdiepingen. Een uitsluiting verbergt de ruimte bij Plan, Thermostaat en in het besluitlogboek en onderdrukt nieuwe voorstellen en meldingen. Metingen staan bij Diagnose. De ruimte komt terug zodra je de toepasselijke uitsluitingen opheft. Voor alleen de woonkamer kies je **Simulatie (Shadow)**, sluit je de overige ruimtes of verdiepingen uit en zet je **Aircoregeling berekenen** uit.
 
 Bij **Diagnose** en **Thermostaat** zie je hoeveel bronnen bruikbaar zijn en hoeveel Thermis minimaal nodig heeft. Meerdere metingen van hetzelfde apparaat tellen samen als één bron. Thermis toont spreiding zodra er minstens twee bruikbare, onafhankelijke bronnen zijn.
+
+### Simulatiemeldingen met een keuze
+
+Een echt simulatieadvies toont de gemeten temperatuur, huidige thermostaatinstelling, voorgestelde instelling, reden en vervaltijd. **Negeren** handelt alleen dit advies af. **Toepassen** voert dit advies één keer uit na een nieuwe controle van de actuele situatie. Thermis blijft in simulatie. Uitsluitingen, handmatige bediening, verouderde metingen, apparaatgrenzen en conflicterende regelingen blijven blokkeren. Na Toepassen meldt de telefoon of de opdracht is verstuurd of geblokkeerd. Een verstuurde opdracht is nog geen bevestiging van het apparaat. Expliciete oefentests blijven zonder apparaatbediening.
