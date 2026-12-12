@@ -16,6 +16,8 @@ Provides a five-tab panel, observations, source checks, validated settings, prop
 
 Use **Settings → Exclusions** to exclude unused rooms or entire floors. An exclusion hides the room from Plan, Thermostat and the decision log and suppresses new proposals and notifications. Measurements are available in Diagnostics. The room returns after you clear the applicable exclusions. For a living-room-only setup, select **Simulation (Shadow)**, exclude the other rooms or floors and turn off **Calculate AC plan**.
 
+**Diagnostics** and **Thermostat** show how many sources are usable and the minimum Thermis needs. Multiple readings from the same device count as one source. Thermis shows spread when at least two usable, independent sources are available.
+
 ## HACS installation
 
 1. In HACS/Marketplace, add `https://github.com/remb0/thermis` as a custom **integration** repository.

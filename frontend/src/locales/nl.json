@@ -282,6 +282,8 @@
   "not_reviewed": "Nog niet gecontroleerd",
   "uncertain_targets": "Mogelijke sturing",
   "resume_program": "Handpauze opheffen",
+  "sources_ready": "{valid} geldig · minimaal {required} nodig",
+  "sources_insufficient": "Aandacht nodig · {valid} geldig · minimaal {required} nodig",
   "source_overview": "Bronnen per ruimte en verdieping",
   "spread": "spreiding",
   "practice": "Praktijktest meldingen",

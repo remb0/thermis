@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0-beta.7 — 2026-12-12
+
+- Show the number of usable sources against the required minimum in Diagnostics and Thermostat. Readings from the same device count once. Show spread only when comparing two or more usable sources.
+
 ## v0.6.0-beta.6 — 2026-12-11
 
 - Explain calculated advice, proposed target, observed state and blockers in the decision log. Combine matching advice and targets and label missing targets explicitly.

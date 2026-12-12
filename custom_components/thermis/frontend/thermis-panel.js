@@ -1231,6 +1231,8 @@ var we = o`
 		not_reviewed: "Nog niet gecontroleerd",
 		uncertain_targets: "Mogelijke sturing",
 		resume_program: "Handpauze opheffen",
+		sources_ready: "{valid} geldig · minimaal {required} nodig",
+		sources_insufficient: "Aandacht nodig · {valid} geldig · minimaal {required} nodig",
 		source_overview: "Bronnen per ruimte en verdieping",
 		spread: "spreiding",
 		practice: "Praktijktest meldingen",
@@ -1626,6 +1628,8 @@ var we = o`
 		not_reviewed: "Not reviewed",
 		uncertain_targets: "Possible controllers",
 		resume_program: "Resume program",
+		sources_ready: "{valid} valid · at least {required} required",
+		sources_insufficient: "Attention needed · {valid} valid · at least {required} required",
 		source_overview: "Sources by room and floor",
 		spread: "spread",
 		practice: "Notification practice test",
@@ -2266,8 +2270,30 @@ var Ae = class extends q {
 	clock(e) {
 		return new Date(e).toLocaleString(this.lang, { timeZone: this.data?.timezone ?? this.settingsView?.timezone ?? "UTC" });
 	}
+	sourceHealth(e) {
+		let t = e.valid_sources >= e.required_sources;
+		return L`<span class=${t ? "source-ok" : "source-attention"}>${t ? "✓" : "⚠"} ${Y(this.lang, t ? "sources_ready" : "sources_insufficient", {
+			valid: e.valid_sources,
+			required: e.required_sources
+		})}</span>`;
+	}
+	sourceSpread(e, t) {
+		if (t.valid_sources < 2 || t.spread == null) return B;
+		let n = {
+			temperature: "°C",
+			humidity: "%",
+			co2: "ppm",
+			voc: "µg/m³"
+		}[e] ?? "";
+		return L` · ${this.num(t.spread, n)} ${this.tr("spread")}`;
+	}
 	overview(e) {
-		return L`<section class="card"><h2>${this.tr("source_overview")}</h2><div class="zone-fields">${e.zones.map((e) => L`<div><h3>${e.name || e.id}</h3><span>${e.floor ? this.tr(e.floor) : this.tr("unassigned")}${e.excluded ? " · " + this.tr("excluded") : ""}</span>${Object.entries(e.samples ?? {}).filter(([, e]) => e.sources.length).map(([e, t]) => L`<p class="muted">${this.tr(e)}: <span class=${t.valid_sources === t.sources.length ? "source-ok" : "source-attention"}>${t.valid_sources === t.sources.length ? "✓" : "⚠"} ${t.valid_sources}/${t.sources.length}${t.valid_sources === t.sources.length ? "" : this.lang === "nl" ? " · aandacht nodig" : " · attention needed"}</span> · ${this.num(t.spread, e === "temperature" ? "°C" : e === "co2" ? "ppm" : e === "voc" ? "µg/m³" : "%")} ${this.tr("spread")}</p>`)}</div>`)}</div></section>`;
+		return L`<section class="card"><h2>${this.tr("source_overview")}</h2><div class="zone-fields">${e.zones.map((e) => L`
+   <div><h3>${e.name || e.id}</h3>
+    <span>${e.floor ? this.tr(e.floor) : this.tr("unassigned")}${e.excluded ? " · " + this.tr("excluded") : ""}</span>
+    ${Object.entries(e.samples ?? {}).filter(([, e]) => e.sources.length).map(([e, t]) => L`
+     <p class="muted">${this.tr(e)} · ${this.sourceHealth(t)}${this.sourceSpread(e, t)}</p>`)}
+   </div>`)}</div></section>`;
 	}
 	practiceView(e) {
 		return L`<section class="card"><h2>${this.tr("practice")}</h2><p>${this.tr("practice_help")}</p><div class="zone-fields">${[
@@ -2608,7 +2634,15 @@ var Ae = class extends q {
 		})}>${this.tr("skip")}</button></div>` : B}</section>`)}`;
 	}
 	sourceSummary(e) {
-		return L`${Object.entries(e.samples ?? {}).filter(([, e]) => e.sources.length).map(([e, t]) => L`<details class="source-summary"><summary>${this.tr(e)} · <span class=${t.valid_sources === t.sources.length ? "source-ok" : "source-attention"}>${t.valid_sources === t.sources.length ? "✓" : "⚠"} ${t.valid_sources}/${t.sources.length}${t.valid_sources === t.sources.length ? "" : this.lang === "nl" ? " · aandacht nodig" : " · attention needed"}</span> · ${this.tr("minimum_sources")}: ${t.required_sources} · ${this.tr("source_confidence")}: ${this.num((t.confidence ?? 0) * 100, "%")} · ${this.tr("spread")}: ${this.num(t.spread)}</summary>${t.sources.map((e) => L`<p>${e.name}: ${this.num(e.value)} · ${this.tr(e.included ? "included" : "excluded")} · ${this.tr("sample_age")}: ${this.num(e.age_seconds === null ? null : e.age_seconds / 60, "min")} / ${this.num(e.maximum_age_seconds / 60, "min")} · ${e.flags?.map((e) => this.reason(e)).join(", ") ?? ""}</p>`)}</details>`)}`;
+		return L`${Object.entries(e.samples ?? {}).filter(([, e]) => e.sources.length).map(([e, t]) => L`
+   <details class="source-summary">
+    <summary>${this.tr(e)} · ${this.sourceHealth(t)}${this.sourceSpread(e, t)}</summary>
+    <p>${this.tr("source_confidence")}: ${this.num((t.confidence ?? 0) * 100, "%")}</p>
+    ${t.sources.map((e) => L`<p>${e.name}: ${this.num(e.value)} ·
+     ${this.tr(e.included ? "included" : "excluded")} ·
+     ${this.tr("sample_age")}: ${this.num(e.age_seconds === null ? null : e.age_seconds / 60, "min")} / ${this.num(e.maximum_age_seconds / 60, "min")}
+     ${e.flags?.length ? L` · ${e.flags.map((e) => this.reason(e)).join(", ")}` : B}</p>`)}
+   </details>`)}`;
 	}
 	settingGroup(e) {
 		return e.key.startsWith("vacation") || e.key === "home_zone" ? "vacation" : e.group;

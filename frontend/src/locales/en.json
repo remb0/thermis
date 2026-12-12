@@ -282,6 +282,8 @@
   "not_reviewed": "Not reviewed",
   "uncertain_targets": "Possible controllers",
   "resume_program": "Resume program",
+  "sources_ready": "{valid} valid · at least {required} required",
+  "sources_insufficient": "Attention needed · {valid} valid · at least {required} required",
   "source_overview": "Sources by room and floor",
   "spread": "spread",
   "practice": "Notification practice test",

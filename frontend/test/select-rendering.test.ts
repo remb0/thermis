@@ -80,3 +80,21 @@ it('hides excluded rooms from Plan and the decision log',()=>{
  expect(root.querySelector('.decision-entry')?.textContent).toContain('Advies en voorgesteld doel');
  expect(root.textContent).not.toContain('Kantoor');
 });
+
+it('uses the required minimum for source warnings and hides spread for a single source',()=>{
+ const panel=fixture();
+ panel.view='diagnostics';
+ const source={entity:'sensor.nest',name:'Nest',value:20,included:true,age_seconds:10,maximum_age_seconds:1800};
+ const backup={...source,entity:'sensor.backplate',included:false,flags:['shared_physical_source']};
+ panel.data={...panel.data,zones:[{id:'living',name:'Woonkamer',samples:{
+  temperature:{value:20,valid_sources:1,required_sources:1,sources:[source,backup],spread:0},
+  humidity:{value:null,valid_sources:0,required_sources:1,sources:[{...source,included:false}],spread:0},
+  co2:{value:500,valid_sources:2,required_sources:2,sources:[source,{...source,entity:'sensor.second'}],spread:40},
+ }}]} as unknown as Snapshot;
+ const root=document.createElement('div');
+ render(panel.render(),root);
+ expect(Array.from(root.querySelectorAll('.source-ok'),el=>el.textContent?.trim())).toContain('✓ 1 geldig · minimaal 1 nodig');
+ expect(root.querySelector('.source-attention')?.textContent).toContain('0 geldig · minimaal 1 nodig');
+ expect(root.textContent).not.toContain('0 °C spreiding');
+ expect(root.textContent).toContain('40 ppm spreiding');
+});
