@@ -21,6 +21,8 @@ class Control:
     async_request_refresh: Any
     async_update_listeners: Any
     request: Any
+    dispatch_lock: Any
+    _request_locked: Any
     practice: Any
 
     def init_control(self):
