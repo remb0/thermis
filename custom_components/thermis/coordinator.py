@@ -980,7 +980,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         async with self.dispatch_lock:
             return await self._request_locked(zone_id, value, approved=approved, snapshot=snapshot)
 
-    async def _request_locked(self, zone_id, value, *, approved=False, snapshot=None, dry_run=False):
+    async def _request_locked(self, zone_id, value, *, approved=False, snapshot=None, dry_run=False, manual_shadow=False):
         """The only physical path; no service names accepted from the caller."""
         zone = next((z for z in self.settings["zones"] if z["id"] == zone_id), None)
         if zone is None:
@@ -1040,7 +1040,11 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         conflicts = await conflicting_controllers(self.hass, actuator, zone)
 
         async def send(target_entity, desired):
-            if epoch != self.control_epoch or not self.gate.armed or self.hold_for(zone_id, dt_util.utcnow()):
+            if (
+                epoch != self.control_epoch
+                or not (self.gate.armed or manual_shadow and self.control == "shadow")
+                or self.hold_for(zone_id, dt_util.utcnow())
+            ):
                 raise HomeAssistantError("authority_changed")
             domain = target_entity.split(".")[0]
             if DOMAIN == "thermis" and domain == "climate":
@@ -1115,8 +1119,11 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                 send=no_device_command,
             )
             return {"sent": False, "would_send": reason is None, "blocked": reason}
-        reason = await self.gate.dispatch(
-            mode=self.mode,
+        from .core.safety import Gate
+
+        dispatch_gate = Gate(armed=True) if manual_shadow and self.control == "shadow" else self.gate
+        reason = await dispatch_gate.dispatch(
+            mode="advice" if manual_shadow else self.mode,
             approved=approved,
             target=actuator,
             value=value,

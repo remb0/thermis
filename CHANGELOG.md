@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Show measured temperature, current thermostat target, recommended target, reason and validity in heating advice notifications.
+- Offer Negeren and Advies volgen; accepting a live simulation advice grants single-use authority without enabling automatic control. Keep the dedicated Shadow-test non-physical.
+- Recheck the proposal and retain all source, window, manual hold, competing-controller, device-limit and switching-interval checks.
+
 ## v0.6.0-beta.8 — 2026-12-12
 
 - Add a room-by-room learning status to Plan with evidence for heating, non-heating intervals, usable hours, temperature variation and forecast validation.

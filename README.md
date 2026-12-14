@@ -16,7 +16,7 @@ The timeline shows measured room temperature, the observed thermostat setting, w
 
 ## Decision log
 
-**Calculated advice** comes from the rules. **Proposed target** is the outcome after applying active constraints. **Observed state** is what the device reported. When advice and target match, they appear on one line. Any blocker appears next to the decision. **Simulation (Shadow)** only computes a target.
+**Calculated advice** comes from the rules. **Proposed target** is the outcome after applying active constraints. **Observed state** is what the device reported. When advice and target match, they appear on one line. Any blocker appears next to the decision. **Simulation (Shadow)** does not control automatically. Live heating notifications show measured temperature, the current thermostat target, the recommended target and the reason. **Negeren** dismisses the proposal; **Advies volgen** executes that valid proposal once after rechecking safety conditions, while keeping Shadow mode enabled. Dedicated Shadow tests remain non-physical. Select **automatic control without notifications** explicitly when ready for autonomous control; session authority must be re-enabled after a restart.
 
 ## Show only the rooms in use
 

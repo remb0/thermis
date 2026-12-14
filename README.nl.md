@@ -22,7 +22,9 @@ Op de tijdlijn zie je de gemeten kamertemperatuur, de ingestelde thermostaattemp
 
 ## Besluitlogboek
 
-**Berekend advies** volgt uit de regels. **Voorgesteld doel** is de uitkomst na de actieve voorwaarden. **Gemeten toestand** is wat het apparaat rapporteerde. Bij gelijke waarden zie je één regel **Advies en voorgesteld doel**. Een eventuele blokkade staat bij het besluit. In **Simulatie (Shadow)** blijft het bij een berekening.
+**Berekend advies** volgt uit de regels. **Voorgesteld doel** is de uitkomst na de actieve voorwaarden. **Gemeten toestand** is wat het apparaat rapporteerde. Bij gelijke waarden zie je één regel **Advies en voorgesteld doel**. Een eventuele blokkade staat bij het besluit. In **Simulatie (Shadow)** stuurt Thermis niet automatisch. Een adviesmelding toont de gemeten temperatuur, huidige thermostaatinstelling, geadviseerde temperatuur en reden. **Negeren** verandert niets; **Advies volgen** voert dat nog geldige advies één keer daadwerkelijk uit, na hercontrole van sensoren en beveiligingen. Simulatiemodus blijft aan. Verlopen, gewijzigde of al gebruikte adviezen kunnen niet worden uitgevoerd. De aparte Shadow-test blijft een test zonder apparaatbediening.
+
+Wil je Thermis later zelfstandig laten sturen, kies dan expliciet **Automatisch zonder meldingen**. Alleen meldingen uitschakelen verleent geen aanstuurbevoegdheid. Na een herstart moet die bevoegdheid opnieuw worden ingeschakeld.
 
 ## Alleen gebruikte ruimtes tonen
 
