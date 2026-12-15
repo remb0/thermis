@@ -1,5 +1,9 @@
 # Changelog
 
+## Notification clarity
+
+- Show measured room temperature, thermostat target, proposed target and decision reason in automatic shadow advice and test proposals. Explain simulation and execution blocks.
+
 ## v0.6.0-beta.8 — 2026-12-12
 
 - Add a room-by-room learning status to Plan with evidence for heating, non-heating intervals, usable hours, temperature variation and forecast validation.

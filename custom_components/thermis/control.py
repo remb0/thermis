@@ -7,6 +7,8 @@ from typing import Any
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
+from .core.notifications import proposal_message
+
 
 class Control:
     # Host attributes provided by Coordinator (runtime mixin contract).
@@ -110,7 +112,7 @@ class Control:
                         {
                             "title": DOMAIN.upper()
                             + (" · Simulatieadvies" if automatic_preview else " · Shadow-test" if simulation else " · Voorstel"),
-                            "message": f"{proposal['name']}: {proposal['value']} " + ("°C" if DOMAIN == "thermis" else "%"),
+                            "message": proposal_message(zone, proposal) if DOMAIN == "thermis" else f"{proposal['name']}: {proposal['value']} %",
                             "data": {
                                 "tag": DOMAIN + "_" + zone_id,
                                 "actions": [
