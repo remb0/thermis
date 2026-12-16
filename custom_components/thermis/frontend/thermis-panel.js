@@ -2486,6 +2486,55 @@ var Ae = class extends q {
 	info(e) {
 		return R`<details class="explain"><summary aria-label=${this.tr("help")}>i</summary><p>${e}</p></details>`;
 	}
+	externalControl(e, t) {
+		let n = this.lang === "nl", r = t.external_check, i = r?.nest, a = t.external_note, o = n ? {
+			learning_mode: "Automatisch leren",
+			auto_away_enable: "Automatisch afwezig",
+			preconditioning_enabled: "Voorverwarmen",
+			heat_control: "Warmtevraag via Home Assistant",
+			act_as_thermostat: "Thermostaatfunctie",
+			away_temperature_low_enabled: "Afwezigheidsgrens",
+			on: "Aan",
+			off: "Uit",
+			none: "Geen",
+			empty: "Leeg op alle zeven dagen",
+			active: "Tijdstippen aanwezig",
+			unknown: "Onbekend"
+		} : {
+			learning_mode: "Learning",
+			auto_away_enable: "Auto away",
+			preconditioning_enabled: "Preheat",
+			heat_control: "HA heating control",
+			act_as_thermostat: "Thermostat function",
+			away_temperature_low_enabled: "Away threshold",
+			empty: "Empty on all seven days",
+			active: "Time slots present"
+		}, s = (e.events ?? []).filter((n) => n.zone === t.id && n.code === "manual_control_detected" && (!n.actuator || n.actuator === t.actuator) && Date.parse(n.at) >= Date.parse(e.at) - 6048e5).reverse(), c = s.filter((e) => e.source === "manual_user").length;
+		return R`<div class="external-check">
+   <h3>${n ? "Externe regeling" : "External control"} · ${t.name}</h3>
+   ${i ? R`<div class="stat"><strong>Nest · ${n ? "Weekprogramma" : "Schedule"}</strong><span>${i.online ? o[i.schedule] ?? i.schedule : n ? "Niet bereikbaar" : "Offline"}</span></div>
+    <details class="owner-details"><summary>${n ? "Instellingen op de Nest" : "Nest settings"}</summary>
+    ${Object.entries(i.flags).map(([e, t]) => R`<div class="stat"><span>${o[e] ?? e}</span><b>${o[t] ?? t}</b></div>`)}
+    <div class="stat"><span>Preset</span><b>${o[i.preset ?? "unknown"] ?? i.preset ?? "—"}</b></div></details>` : V}
+   ${r?.exposed.length ? R`<p>${n ? "Beschikbaar via" : "Exposed to"} ${r.exposed.map((e) => ({
+			"cloud.google_assistant": "Google Assistant",
+			conversation: "Home Assistant Assist"
+		})[e] ?? e).join(", ")}</p>` : V}
+   ${this.info(n ? "De Nest-instellingen zijn actuele metingen. Spraaktoegang bewijst geen aansturing. In het bewaarde logboek kunnen wijzigingen zonder gebruikerscontext ook van de thermostaat zelf komen. De controle wijzigt geen bevoegdheden." : "Voice access does not prove control. Changes without a user context may be local. No authority is granted here.")}
+   <details class="owner-details"><summary>${n ? "Logboek · afgelopen 7 dagen" : "Log · last 7 days"} · ${c} ${n ? "met gebruikerscontext" : "with user context"} · ${s.length - c} ${n ? "onbekend" : "unknown"}</summary>
+    ${s.map((e) => R`<div class="review"><b>${this.clock(e.at)} · ${this.num(e.value, "°C")}</b><small>${e.source === "manual_user" ? n ? "HA-gebruikerscontext" : "HA user context" : n ? "Apparaat of externe bron" : "Device or external source"} ${e.mode ? ` · ${e.previous_mode} → ${e.mode}` : ""}</small></div>`)}
+   </details>
+   ${a ? R`<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>${n ? "Controle" : "Review"} · ${this.clock(a.at)}</strong><br>${a.text}</p>` : V}
+   ${this.hass?.user?.is_admin && e.mode === "shadow" && !e.armed ? R`<details class="owner-details"><summary>${n ? "Controlenotitie bewerken" : "Edit review note"}</summary><form @submit=${(e) => {
+			e.preventDefault(), this.mutate("external_note", {
+				actuator: t.actuator,
+				note: new FormData(e.target).get("note")
+			});
+		}}>
+    <textarea style="width:100%" name="note" aria-label="Notitie" maxlength="1200" rows="5" .value=${a?.text ?? ""}></textarea>
+    <button ?disabled=${this.busy}>${n ? "Notitie opslaan" : "Save note"}</button></form></details>` : V}
+  </div>`;
+	}
 	ownershipDetails(e) {
 		let t = this.lang === "nl", n = t ? {
 			read: "Alleen uitlezen",
@@ -2502,7 +2551,7 @@ var Ae = class extends q {
    ${this.info(t ? "Controleer de acties en aangeroepen scripts. Beoordeel alleen onzekere verwijzingen in simulatiemodus. Bij gewijzigde configuratie vervalt de beoordeling. Directe sturing blijft blokkeren." : "Review actions and scripts in Shadow mode. Changes invalidate reviews. Direct control remains blocking.")}
    ${e.zones.filter((e) => e.actuator && e.owners).map((r) => {
 			let i = r.owners, a = i.assessed ?? {};
-			return R`<details class="owner-details"><summary>${r.name} · ${i.owners.length} ${"direct"} · ${i.uncertain.length} ${t ? "onzeker" : "uncertain"} · ${Object.keys(a).length} ${t ? "beoordeeld" : "reviewed"}</summary>
+			return R`${this.externalControl(e, r)}<details class="owner-details"><summary>${r.name} · ${i.owners.length} ${"direct"} · ${i.uncertain.length} ${t ? "onzeker" : "uncertain"} · ${Object.keys(a).length} ${t ? "beoordeeld" : "reviewed"}</summary>
      <p>${r.actuator} · ${this.reason(i.external)} · ${i.reviewed ? this.tr("reviewed") : this.tr("not_reviewed")}</p>
      ${i.owners.map((e) => R`<p class="error">${this.entityName(e)} · ${e}</p>`)}
      ${[...i.uncertain, ...Object.keys(a)].map((o) => {

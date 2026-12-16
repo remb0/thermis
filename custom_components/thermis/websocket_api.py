@@ -163,6 +163,7 @@ async def read(hass, connection, msg):
                 "airco_test",
                 "decision_delivery",
                 "simulate_advice",
+                "external_note",
                 "controller_review",
                 "settings",
                 "import",
@@ -274,6 +275,19 @@ async def mutate(hass, connection, msg):
                 raise HomeAssistantError("proposal_changed")
             c.note("proposal_simulated", zone=zone["id"], via="panel", simulation=True, value=data["value"])
             result = {"sent": False, "blocked": "simulation"}
+        elif action == "external_note":
+            entity = data.get("actuator")
+            note = data.get("note")
+            if c.mode != "shadow" or c.gate.armed or not entity or not any(z.get("actuator") == entity for z in c.settings["zones"]):
+                raise HomeAssistantError("shadow_required")
+            if not isinstance(note, str) or len(note) > 1200:
+                raise HomeAssistantError("invalid_note")
+            if note.strip():
+                c.external_notes[entity] = {"at": dt_util.utcnow().isoformat(), "text": note.strip()}
+            else:
+                c.external_notes.pop(entity, None)
+            await c.save()
+            await c.async_request_refresh()
         elif action == "controller_review":
             from .conflicts import ownership_report
 

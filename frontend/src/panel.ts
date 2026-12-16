@@ -173,6 +173,28 @@ export class Panel extends LitElement{
  private info(text:string){
   return html`<details class="explain"><summary aria-label=${this.tr('help')}>i</summary><p>${text}</p></details>`;
  }
+ private externalControl(d:Snapshot,z:Snapshot['zones'][number]){
+  const nl=this.lang==='nl',check=z.external_check,nest=check?.nest,note=z.external_note;
+  const labels:Record<string,string>=nl?{learning_mode:'Automatisch leren',auto_away_enable:'Automatisch afwezig',preconditioning_enabled:'Voorverwarmen',heat_control:'Warmtevraag via Home Assistant',act_as_thermostat:'Thermostaatfunctie',away_temperature_low_enabled:'Afwezigheidsgrens',on:'Aan',off:'Uit',none:'Geen',empty:'Leeg op alle zeven dagen',active:'Tijdstippen aanwezig',unknown:'Onbekend'}:{learning_mode:'Learning',auto_away_enable:'Auto away',preconditioning_enabled:'Preheat',heat_control:'HA heating control',act_as_thermostat:'Thermostat function',away_temperature_low_enabled:'Away threshold',empty:'Empty on all seven days',active:'Time slots present'};
+  const changes=(d.events??[]).filter(e=>e.zone===z.id&&e.code==='manual_control_detected'&&(!e.actuator||e.actuator===z.actuator)&&Date.parse(e.at)>=Date.parse(d.at)-7*86400000).reverse();
+  const users=changes.filter(e=>e.source==='manual_user').length;
+  return html`<div class="external-check">
+   <h3>${nl?'Externe regeling':'External control'} · ${z.name}</h3>
+   ${nest?html`<div class="stat"><strong>Nest · ${nl?'Weekprogramma':'Schedule'}</strong><span>${nest.online?labels[nest.schedule]??nest.schedule:nl?'Niet bereikbaar':'Offline'}</span></div>
+    <details class="owner-details"><summary>${nl?'Instellingen op de Nest':'Nest settings'}</summary>
+    ${Object.entries(nest.flags).map(([k,v])=>html`<div class="stat"><span>${labels[k]??k}</span><b>${labels[v]??v}</b></div>`)}
+    <div class="stat"><span>Preset</span><b>${labels[nest.preset??'unknown']??nest.preset??'—'}</b></div></details>`:nothing}
+   ${check?.exposed.length?html`<p>${nl?'Beschikbaar via':'Exposed to'} ${check.exposed.map(k=>({'cloud.google_assistant':'Google Assistant',conversation:'Home Assistant Assist'} as Record<string,string>)[k]??k).join(', ')}</p>`:nothing}
+   ${this.info(nl?'De Nest-instellingen zijn actuele metingen. Spraaktoegang bewijst geen aansturing. In het bewaarde logboek kunnen wijzigingen zonder gebruikerscontext ook van de thermostaat zelf komen. De controle wijzigt geen bevoegdheden.':'Voice access does not prove control. Changes without a user context may be local. No authority is granted here.')}
+   <details class="owner-details"><summary>${nl?'Logboek · afgelopen 7 dagen':'Log · last 7 days'} · ${users} ${nl?'met gebruikerscontext':'with user context'} · ${changes.length-users} ${nl?'onbekend':'unknown'}</summary>
+    ${changes.map(e=>html`<div class="review"><b>${this.clock(e.at)} · ${this.num(e.value,'°C')}</b><small>${e.source==='manual_user'?(nl?'HA-gebruikerscontext':'HA user context'):(nl?'Apparaat of externe bron':'Device or external source')} ${e.mode?` · ${e.previous_mode} → ${e.mode}`:''}</small></div>`)}
+   </details>
+   ${note?html`<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>${nl?'Controle':'Review'} · ${this.clock(note.at)}</strong><br>${note.text}</p>`:nothing}
+   ${this.hass?.user?.is_admin&&d.mode==='shadow'&&!d.armed?html`<details class="owner-details"><summary>${nl?'Controlenotitie bewerken':'Edit review note'}</summary><form @submit=${(e:SubmitEvent)=>{e.preventDefault();void this.mutate('external_note',{actuator:z.actuator,note:new FormData(e.target as HTMLFormElement).get('note')});}}>
+    <textarea style="width:100%" name="note" aria-label="Notitie" maxlength="1200" rows="5" .value=${note?.text??''}></textarea>
+    <button ?disabled=${this.busy}>${nl?'Notitie opslaan':'Save note'}</button></form></details>`:nothing}
+  </div>`;
+ }
  private ownershipDetails(d:Snapshot){
   const nl=this.lang==='nl';
   const labels:Record<string,string>=nl?{read:'Alleen uitlezen',display:'Alleen weergave',unrelated:'Geen invloed',reset:'Opnieuw beoordelen'}:{read:'Read only',display:'Display only',unrelated:'No impact',reset:'Reset review'};
@@ -180,7 +202,7 @@ export class Panel extends LitElement{
    ${this.info(nl?'Controleer de acties en aangeroepen scripts. Beoordeel alleen onzekere verwijzingen in simulatiemodus. Bij gewijzigde configuratie vervalt de beoordeling. Directe sturing blijft blokkeren.':'Review actions and scripts in Shadow mode. Changes invalidate reviews. Direct control remains blocking.')}
    ${d.zones.filter(z=>z.actuator&&z.owners).map(z=>{
     const report=z.owners!, assessed=report.assessed??{};
-    return html`<details class="owner-details"><summary>${z.name} · ${report.owners.length} ${nl?'direct':'direct'} · ${report.uncertain.length} ${nl?'onzeker':'uncertain'} · ${Object.keys(assessed).length} ${nl?'beoordeeld':'reviewed'}</summary>
+    return html`${this.externalControl(d,z)}<details class="owner-details"><summary>${z.name} · ${report.owners.length} ${nl?'direct':'direct'} · ${report.uncertain.length} ${nl?'onzeker':'uncertain'} · ${Object.keys(assessed).length} ${nl?'beoordeeld':'reviewed'}</summary>
      <p>${z.actuator} · ${this.reason(report.external)} · ${report.reviewed?this.tr('reviewed'):this.tr('not_reviewed')}</p>
      ${report.owners.map(id=>html`<p class="error">${this.entityName(id)} · ${id}</p>`)}
      ${[...report.uncertain,...Object.keys(assessed)].map(id=>{

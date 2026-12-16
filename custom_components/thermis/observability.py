@@ -84,6 +84,10 @@ class Observability:
                     self.proposals = {k: p for k, p in self.proposals.items() if p["zone"] != zone["id"]}
                     self.note(
                         "manual_control_detected",
+                        actuator=zone.get("actuator"),
+                        before=before,
+                        previous_mode=old.state,
+                        mode=new.state,
                         zone=zone["id"],
                         value=after,
                         raised=after > before or old.state == "off" and new.state == "heat",

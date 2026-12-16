@@ -44,6 +44,7 @@ from .core.zephyr_prices import from_plan
 from .core.zonneplan import GAS, POWER, slots
 from .dates import normalize_dates
 from .decision_services import DecisionServices
+from .external_control import device_report
 from .journaling import Journaling
 from .observability import Observability, actual_value
 from .sources import Sources
@@ -59,6 +60,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         self.learning_context = self.context_key(self.settings)
         self.learning_change = {}
         self.reviews = {}
+        self.external_notes = {}
         self.gate = Gate()
         self.init_control()
         self.init_airco()
@@ -141,6 +143,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                 if isinstance(v, dict) and finite(v.get("until")) is not None and v["until"] > dt_util.utcnow().timestamp()
             }
             self.reviews = saved.get("reviews", {})
+            self.external_notes = saved.get("external_notes", {})
             self.quality.tracks = saved.get("source_quality", {})
             self.episodes.active = saved.get("active_episodes", {})
             self.episodes.completed = saved.get("completed_episodes", [])[-100:]
@@ -184,6 +187,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             "manual_holds": self.manual_holds,
             "source_quality": self.quality.tracks,
             "reviews": self.reviews,
+            "external_notes": self.external_notes,
             "active_episodes": self.episodes.active,
             "completed_episodes": self.episodes.completed,
             "forecast_records": self.forecast_records,
@@ -728,6 +732,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     "samples": samples,
                     "manual_hold": hold,
                     "owners": owners,
+                    "external_check": device_report(self.hass, z.get("actuator") or ""),
+                    "external_note": self.external_notes.get(z.get("actuator")),
                     "planning": planning,
                     "drying_model": drying_model if DOMAIN == "aeris" else None,
                     "environment_model": environment if DOMAIN == "thermis" else None,
