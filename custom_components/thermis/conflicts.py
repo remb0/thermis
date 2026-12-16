@@ -1,5 +1,7 @@
 """Read-only ownership analysis of action targets, scripts, groups and declared external controllers."""
 
+import hashlib
+import json
 import re
 
 from homeassistant.helpers import area_registry as ar
@@ -15,7 +17,7 @@ def _dynamic(value):
     return isinstance(value, str) and any(mark in value for mark in ("{{", "{%"))
 
 
-async def ownership_report(hass, entity_id, zone=None):
+async def ownership_report(hass, entity_id, zone=None, reviews=None):
     if not entity_id:
         return {"owners": [], "uncertain": [], "external": "observation_only", "reviewed": True, "blocked": False}
     entry = er.async_get(hass).async_get(entity_id)
@@ -116,10 +118,25 @@ async def ownership_report(hass, entity_id, zone=None):
         elif maybe:
             uncertain.append(controller)
     zone = zone or {}
+    # Include referenced scripts/scenes and target metadata. Missing raw configs cannot be approved.
+    signatures = {}
+    if uncertain:
+        dependencies = {k: v for k, v in configs.items() if k.startswith("script.")}
+        dependencies.update({s.entity_id: dict(s.attributes) for s in hass.states.async_all("scene")})
+        scope = [entity_id, getattr(entry, "device_id", None), area_id, sorted(labels), dependencies]
+        for controller in uncertain:
+            if configs.get(controller):
+                signatures[controller] = hashlib.sha256(
+                    json.dumps([scope, controller, configs[controller]], sort_keys=True, default=str).encode()
+                ).hexdigest()
+    accepted = {k: v for k, v in (reviews or {}).items() if k in signatures and signatures[k] == v.get("signature")}
+    uncertain = [k for k in uncertain if k not in accepted]
     external, reviewed = zone.get("external_controller", "unknown"), zone.get("ownership_reviewed", False)
     return {
         "owners": sorted(set(owners)),
         "uncertain": sorted(set(uncertain)),
+        "signatures": signatures,
+        "assessed": {k: v["choice"] for k, v in accepted.items()},
         "external": external,
         "external_source": "user_declaration",
         "reviewed": reviewed,
@@ -127,8 +144,8 @@ async def ownership_report(hass, entity_id, zone=None):
     }
 
 
-async def conflicting_controllers(hass, entity_id, zone=None):
-    report = await ownership_report(hass, entity_id, zone)
+async def conflicting_controllers(hass, entity_id, zone=None, reviews=None):
+    report = await ownership_report(hass, entity_id, zone, reviews)
     return (
         report["owners"]
         + report["uncertain"]

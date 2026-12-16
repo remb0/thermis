@@ -201,6 +201,8 @@ async def test_notification_preview_and_delivery(hass, hass_ws_client, hass_acce
     await admin.send_json(send)
     assert (await admin.receive_json())["success"]
     assert calls == [settings["notification_example"]]
+    for line in ("Gemeten temperatuur", "Thermostaat ingesteld", "Advies Thermis", "Reden", "Simulatie"):
+        assert line in calls[0]["message"]
 
     await admin.send_json({**send, "id": 3, "data": {"service": "notify.mobile_app_missing"}})
     assert not (await admin.receive_json())["success"]
@@ -250,3 +252,42 @@ async def test_learning_period_survives_reload_after_source_change(hass):
     assert await hass.config_entries.async_setup(entry.entry_id)
     assert entry.runtime_data.data["zones"][0]["learning_start"] == start
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_accept_in_shadow_cannot_change_thermostat(hass, hass_ws_client, hass_access_token):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    before = hass.states.get("climate.example")
+    client = await hass_ws_client(hass, hass_access_token)
+    action = {
+        "id": 1,
+        "type": DOMAIN + "/mutate",
+        "entry_id": entry.entry_id,
+        "action": "simulate_advice",
+        "data": {"zone": "living", "value": c.data["zones"][0]["decision"]["desired"]},
+    }
+    await client.send_json(action)
+    result = await client.receive_json()
+    assert result["result"] == {"sent": False, "blocked": "simulation"}
+    assert hass.states.get("climate.example") == before and not c.overrides and not c.gate.armed
+    await client.send_json({**action, "id": 2, "data": {"zone": "living", "value": 99}})
+    assert not (await client.receive_json())["success"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_maintenance_tracks_only_configured_sources_and_recovery(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    now = dt_util.utcnow()
+    entity = "sensor.example_temperature"
+    then = now.timestamp() - 86400
+    c.quality.observe(entity, "temperature", None, then, then)
+    c.quality.tracks[entity]["missing_since"] = then
+    c.quality.tracks["sensor.retired"] = {"missing_since": then}
+    alerts = c.maintenance_report(c.data["zones"], now, {})
+    assert [a["entity"] for a in alerts if a["code"] == "sustained_source_outage"] == [entity]
+    c.quality.observe(entity, "temperature", 19, now.timestamp(), now.timestamp())
+    assert any(a.get("recovered") == now.timestamp() for a in c.maintenance_report(c.data["zones"], now, {}))
+    await hass.config_entries.async_unload(entry.entry_id)

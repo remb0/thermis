@@ -178,6 +178,7 @@
     "sensor_unavailable_or_stale": "Missing or stale measurement",
     "competing_controller": "Another controller owns this actuator",
     "entity": "Sensor or manual price",
+    "zonneplan": "Zonneplan · gas and electricity",
     "zephyr": "ZEPHYR · all-in quarter prices",
     "source_missing": "Source does not exist",
     "source_unavailable": "Source unknown or unavailable",

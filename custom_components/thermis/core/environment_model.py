@@ -3,7 +3,7 @@
 import math
 from datetime import datetime
 
-from .heating import target
+from .heating import target, thermal_windows
 
 
 def solve(matrix, vector):
@@ -25,7 +25,7 @@ def solve(matrix, vector):
 
 def fit_environment(rows, minimum=60):
     samples = []
-    for a, b in zip(rows, rows[1:]):
+    for a, b in thermal_windows(rows):
         hours = (b["at"] - a["at"]) / 3600
         if (
             not 1 / 120 <= hours <= 0.25
@@ -90,7 +90,11 @@ def fit_environment(rows, minimum=60):
         if coefficients is None:
             continue
         identifiable = True
-        if any(not math.isfinite(c) or not 0 <= c <= limits[f] for f, c in zip(features, coefficients)) or coefficients[0] <= 0:
+        if (
+            any(not math.isfinite(c) or not 0 <= c <= limits[f] for f, c in zip(features, coefficients))
+            or coefficients[0] <= 0
+            or coefficients[1] <= 0
+        ):
             continue
         residuals = [r["rate"] - sum(c * value for c, value in zip(coefficients, row)) for r, row in zip(samples, x)]
         sigma = (sum(r * r for r in residuals) / max(1, len(samples) - n)) ** 0.5

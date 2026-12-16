@@ -112,7 +112,9 @@ class Control:
                         {
                             "title": DOMAIN.upper()
                             + (" · Simulatieadvies" if automatic_preview else " · Shadow-test" if simulation else " · Voorstel"),
-                            "message": proposal_message(zone, proposal) if DOMAIN == "thermis" else f"{proposal['name']}: {proposal['value']} %",
+                            "message": proposal_message(zone, proposal)
+                            if DOMAIN == "thermis"
+                            else f"{proposal['name']}: {proposal['value']} %",
                             "data": {
                                 "tag": DOMAIN + "_" + zone_id,
                                 "actions": [

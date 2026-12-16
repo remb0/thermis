@@ -178,6 +178,7 @@
     "sensor_unavailable_or_stale": "Ontbrekende of oude meting",
     "competing_controller": "Andere regeling bezit dit apparaat",
     "entity": "Sensor of handmatige prijs",
+    "zonneplan": "Zonneplan · gas en stroom",
     "zephyr": "ZEPHYR · all-in kwartierprijzen",
     "source_missing": "Bron bestaat niet",
     "source_unavailable": "Bron is onbekend of niet beschikbaar",

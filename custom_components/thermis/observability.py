@@ -160,10 +160,29 @@ class Observability:
 
     def maintenance_report(self, zones, now, stages):
         issues = []
+        active_sources = {s["entity"] for zone in zones for sample in zone.get("samples", {}).values() for s in sample["sources"]}
         for entity, state in self.quality.tracks.items():
+            if entity not in active_sources:
+                continue
             since = state.get("missing_since")
             if since is not None and now.timestamp() - since >= self.settings["maintenance_delay_minutes"] * 60:
-                issues.append({"code": "sustained_source_outage", "entity": entity, "minutes": round((now.timestamp() - since) / 60)})
+                issues.append(
+                    {
+                        "code": "sustained_source_outage",
+                        "entity": entity,
+                        "since": since,
+                        "last_valid": state.get("reported") if state.get("value") is not None else None,
+                        "minutes": round((now.timestamp() - since) / 60),
+                    }
+                )
+            elif (
+                since is None
+                and state.get("recovered")
+                and state["recovered"] - state["outage_start"] >= self.settings["maintenance_delay_minutes"] * 60
+            ):
+                issues.append(
+                    {"code": "source_recovered", "entity": entity, "since": state["outage_start"], "recovered": state["recovered"]}
+                )
         for zone in zones:
             dry = zone.get("drying_model") or {}
             active = dry.get("active")

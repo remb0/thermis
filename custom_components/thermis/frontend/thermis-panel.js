@@ -588,13 +588,13 @@ var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:bor
 			3,
 			4
 		]).map((e) => z`<text class="axis" x=${e * i / 4} y="215" text-anchor=${e === 0 ? "start" : e === 4 ? "end" : "middle"}>${this.clock(n + (t - n) * e / 4)}</text>`)}
- </svg><p class="muted">${this.tr("Blauw: temperatuur · groen: luchtvochtigheid · zachte vlakken: werkelijke koel-/ontvochtigingsmodus · stippellijn: voorwaardelijke voorspelling. Meetgaten blijven open.", "Blue: temperature · green: humidity · soft bands: observed cooling/drying mode · dashed: conditional forecast. Gaps remain visible.")}</p>`;
+ </svg><details><summary style="cursor:pointer" aria-label="Info">ⓘ</summary><p class="muted">${this.tr("Blauw: temperatuur · groen: luchtvochtigheid · zachte vlakken: werkelijke koel-/ontvochtigingsmodus · stippellijn: voorwaardelijke voorspelling. Meetgaten blijven open.", "Blue: temperature · green: humidity · soft bands: observed cooling/drying mode · dashed: conditional forecast. Gaps remain visible.")}</p></details>`;
 	}
 	render() {
 		let e = this.data;
 		if (!e) return R`<p>Airco…</p>`;
 		let t = e.units.filter((e) => e.decision.blocked !== "airco_excluded");
-		return R`<section class="card"><h2>${this.tr("Airco · plan en bediening", "AC · plan and controls")}</h2><p class="muted">${this.tr("Eigen regeling voor koelen en ontvochtigen, los van de thermostaat. Een tijdelijk plan geeft geen fysieke bevoegdheid.", "Independent cooling and drying. A temporary plan does not grant physical authority.")}</p><p><strong>${this.tr("Actieve aircobevoegdheid", "Active AC authority")}: ${e.control === "shadow" ? "Shadow" : e.control === "with_notifications" ? this.tr("Toestemming per voorstel", "Approval per proposal") : this.tr("Automatisch", "Automatic")}</strong></p>${this.hass?.user?.is_admin ? R`<div class="row"><label>${this.tr("Airco bevoegdheid", "AC authority")}<select aria-label="Airco bevoegdheid" .value=${this.authority} @change=${(e) => this.authority = e.target.value}><option value="shadow">Shadow</option><option value="with_notifications">${this.tr("Fysiek met toestemming per melding", "Physical with approval per notification")}</option><option value="without_notifications">${this.tr("Fysiek automatisch", "Physical automatic")}</option></select></label><button @click=${() => this.send("airco_control", { control: this.authority })}>${this.tr("Bevoegdheid toepassen", "Apply authority")}</button></div>` : V}</section>
+		return R`<section class="card"><h2>${this.tr("Airco · plan en bediening", "AC · plan and controls")}</h2><details><summary style="cursor:pointer" aria-label="Info">ⓘ</summary><p class="muted">${this.tr("Eigen regeling voor koelen en ontvochtigen, los van de thermostaat. Een tijdelijk plan geeft geen fysieke bevoegdheid.", "Independent cooling and drying. A temporary plan does not grant physical authority.")}</p></details><p><strong>${this.tr("Actieve aircobevoegdheid", "Active AC authority")}: ${e.control === "shadow" ? "Shadow" : e.control === "with_notifications" ? this.tr("Toestemming per voorstel", "Approval per proposal") : this.tr("Automatisch", "Automatic")}</strong></p>${this.hass?.user?.is_admin ? R`<div class="row"><label>${this.tr("Airco bevoegdheid", "AC authority")}<select aria-label="Airco bevoegdheid" .value=${this.authority} @change=${(e) => this.authority = e.target.value}><option value="shadow">Shadow</option><option value="with_notifications">${this.tr("Fysiek met toestemming per melding", "Physical with approval per notification")}</option><option value="without_notifications">${this.tr("Fysiek automatisch", "Physical automatic")}</option></select></label><button @click=${() => this.send("airco_control", { control: this.authority })}>${this.tr("Bevoegdheid toepassen", "Apply authority")}</button></div>` : V}</section>
  ${t.length ? t.map((e) => {
 			let t = this.controls[e.id] ?? {
 				mode: e.override?.mode ?? "auto",
@@ -1127,6 +1127,7 @@ var we = o`
 			sensor_unavailable_or_stale: "Ontbrekende of oude meting",
 			competing_controller: "Andere regeling bezit dit apparaat",
 			entity: "Sensor of handmatige prijs",
+			zonneplan: "Zonneplan · gas en stroom",
 			zephyr: "ZEPHYR · all-in kwartierprijzen",
 			source_missing: "Bron bestaat niet",
 			source_unavailable: "Bron is onbekend of niet beschikbaar",
@@ -1569,6 +1570,7 @@ var we = o`
 			sensor_unavailable_or_stale: "Missing or stale measurement",
 			competing_controller: "Another controller owns this actuator",
 			entity: "Sensor or manual price",
+			zonneplan: "Zonneplan · gas and electricity",
 			zephyr: "ZEPHYR · all-in quarter prices",
 			source_missing: "Source does not exist",
 			source_unavailable: "Source unknown or unavailable",
@@ -2089,7 +2091,7 @@ var ke = class extends q {
 	}
 	render() {
 		let e = J(this.hass?.language), t = (t) => Y(e, t), n = this.hass?.states[this.entity], r = !n || ["unknown", "unavailable"].includes(n.state), i = this.value ?? Number(n?.attributes.temperature ?? 20);
-		return R`<section><h3>${t("direct_thermostat")}</h3><p class="muted">${t("direct_thermostat_help")}</p>${this.native ? this.native : R`<p>${String(n?.attributes.friendly_name ?? this.entity)}</p><div class="temperature">${Number.isFinite(i) ? i.toLocaleString(e) : "—"} °C</div><p>${t("actual")}: ${String(n?.attributes.current_temperature ?? "—")} °C</p><form @submit=${(e) => {
+		return R`<section><h3>${t("direct_thermostat")}</h3><details><summary style="cursor:pointer" aria-label="Info">ⓘ</summary><p class="muted">${t("direct_thermostat_help")}</p></details>${this.native ? this.native : R`<p>${String(n?.attributes.friendly_name ?? this.entity)}</p><div class="temperature">${Number.isFinite(i) ? i.toLocaleString(e) : "—"} °C</div><p>${t("actual")}: ${String(n?.attributes.current_temperature ?? "—")} °C</p><form @submit=${(e) => {
 			e.preventDefault(), this.apply();
 		}}><label>${t("manual_temperature")}<input type="number" step=${Number(n?.attributes.target_temp_step ?? .5)} min=${Number(n?.attributes.min_temp ?? 5)} max=${Number(n?.attributes.max_temp ?? 35)} .value=${String(i)} ?disabled=${r || this.busy} @input=${(e) => this.value = Number(e.target.value)}></label><button ?disabled=${r || this.busy}>${t("set_existing_thermostat")}</button></form>`}${this.error ? R`<p class="error" role="alert">${this.error}</p>` : V}</section>`;
 	}
@@ -2230,6 +2232,10 @@ var Ae = class extends q {
  .learning-room details{margin-top:12px}.learning-room li{margin:6px 0}
  .learning-actions{border-top:1px solid var(--z-border);padding-top:12px}.learning-actions p{margin:8px 0}
  .learning-actions button{margin:4px 0 0 6px}
+ .explain{margin:8px 0;color:var(--z-muted)}.explain summary{list-style:none;display:grid;place-items:center;cursor:pointer;width:26px;height:26px;border:1px solid currentColor;border-radius:50%;font-weight:700}
+ .explain p{max-width:70ch;line-height:1.55}.review,.day{border-top:1px solid var(--z-border);padding:14px 0;overflow-wrap:anywhere}.review{display:grid;gap:6px;justify-items:start}.review small,.day small{color:var(--z-muted)}
+ details>summary:not([aria-label]){width:auto;height:auto;line-height:1.5;border:0;border-radius:0;text-align:left}
+ .day summary,.measure{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}.day summary span:before{content:'▸  '}.day[open] summary span:before{content:'▾  '}.measure{margin-top:12px;cursor:auto}.measure meter{min-width:30px;flex:1;max-width:280px}.accept{margin-top:12px;white-space:normal}
  @media(max-width:360px){.grid{grid-template-columns:1fr}}
  `,
 			Se
@@ -2245,7 +2251,9 @@ var Ae = class extends q {
 			"decision_history",
 			"settings",
 			"diagnostics"
-		].filter((t) => t !== "airco" || e?.airco?.enabled).map((e) => R`<button class=${this.view === e ? "active" : ""} aria-current=${this.view === e ? "page" : V} @click=${() => this.view = e}>${e === "control" ? this.lang === "nl" ? "Thermostaat" : "Thermostat" : this.tr(e)}</button>`)}</nav><div class="header-tools"><span class="header-status" title=${e?.armed ? this.reason(e.mode) : this.tr("shadow")}>${this.headerStatus(e)}</span><button class="header-refresh" aria-label=${this.tr("refresh")} @click=${() => this.load()}>↻</button><details class="version-details"><summary aria-label=${this.lang === "nl" ? "Versie en updates" : "Version and updates"}>v${e?.version ?? "—"}</summary><div class="version-popover"><strong>${Z.toUpperCase()}</strong><p>${this.tr("beta")}</p>${this.versionCheck()}</div></details></div></header><main>
+		].filter((t) => t !== "airco" || e?.airco?.enabled).map((e) => R`<button class=${this.view === e ? "active" : ""} aria-current=${this.view === e ? "page" : V} @click=${() => {
+			this.notice = "", this.view = e;
+		}}>${e === "control" ? this.lang === "nl" ? "Thermostaat" : "Thermostat" : this.tr(e)}</button>`)}</nav><div class="header-tools"><span class="header-status" title=${e?.armed ? this.reason(e.mode) : this.tr("shadow")}>${this.headerStatus(e)}</span><button class="header-refresh" aria-label=${this.tr("refresh")} @click=${() => this.load()}>↻</button><details class="version-details"><summary aria-label=${this.lang === "nl" ? "Versie en updates" : "Version and updates"}>v${e?.version ?? "—"}</summary><div class="version-popover"><strong>${Z.toUpperCase()}</strong><p>${this.tr("beta")}</p>${this.versionCheck()}</div></details></div></header><main>
   ${this.error ? R`<p class="error" role="alert">${this.tr("failed")}: ${this.error}</p>` : V}${this.notice ? R`<p class="banner" role="status">${this.notice}</p>` : V}
   ${e ? this.view === "plan" ? this.plan(e) : this.view === "control" ? this.control(e) : this.view === "airco" ? R`<thermis-airco-page .hass=${this.hass} .data=${e.airco} .locale=${this.lang} .timezone=${e.timezone ?? "Europe/Amsterdam"} @airco-action=${(e) => this.mutate(e.detail.action, e.detail.data)}></thermis-airco-page>` : this.view === "savings" ? this.savings(e) : this.view === "decision_history" ? this.decisionLogView(e) : this.view === "settings" ? this.settings() : this.diagnostics(e) : R`<p class="empty">${this.tr("loading")}</p>`}
   <footer>${Z.toUpperCase()} · ${this.headerStatus(e)} · ${e?.at ? new Date(e.at).toLocaleString(this.lang) : ""}</footer></main>`;
@@ -2265,7 +2273,7 @@ var Ae = class extends q {
 		let t = e.journal;
 		if (!t) return V;
 		let n = t.today, r = (e, t) => this.lang === "nl" ? e : t;
-		return R`<section class="card"><h2>${r("Gasdagboek en overdracht", "Gas journal and migration")}</h2><p class="muted">${r("Gemeten verbruik, conservatieve classificatie en comfort. Vaste referentie- en woningmodellen blijven voorlopig; verschillen zijn geen bewezen besparing. Definitieve historische records blijven ongewijzigd.", "Measured consumption, conservative classification and comfort. Fixed reference and dwelling models remain provisional; differences are not proven savings. Final historical records remain unchanged.")}</p><p>${r("Eigen dagboek", "Owned journal")}: ${this.bool(t.enabled)} · ${r("Export", "Export")}: ${this.bool(t.export_enabled)}${t.external_writers.length ? R` · ${r("Wacht op andere schrijvers", "Waiting for other writers")}: ${t.external_writers.map((e) => this.entityName(e)).join(", ")}` : V}</p>
+		return R`<section class="card"><h2>${r("Gasdagboek en overdracht", "Gas journal and migration")}</h2>${this.info(r("Gemeten verbruik, conservatieve classificatie en comfort. Vaste referentie- en woningmodellen blijven voorlopig; verschillen zijn geen bewezen besparing. Definitieve historische records blijven ongewijzigd.", "Measured consumption, conservative classification and comfort. Fixed reference and dwelling models remain provisional; differences are not proven savings. Final historical records remain unchanged."))}<p>${r("Eigen dagboek", "Owned journal")}: ${this.bool(t.enabled)} · ${r("Export", "Export")}: ${this.bool(t.export_enabled)}${t.external_writers.length ? R` · ${r("Wacht op andere schrijvers", "Waiting for other writers")}: ${t.external_writers.map((e) => this.entityName(e)).join(", ")}` : V}</p>
  ${n ? R`<div class="grid">${this.metric(r("Gas vandaag", "Gas today"), n.verbruik_m3, "m³")}${this.metric(r("Variabele kosten", "Variable cost"), n.kosten_variabel_eur, "€")}${this.metric(r("Verwarming", "Heating"), n.verwarming_m3, "m³")}${this.metric(r("Douche", "Shower"), n.douche_m3, "m³")}${this.metric(r("Overig tapwater", "Other hot water"), n.tapwater_overig_m3, "m³")}${this.metric(r("Onbekend", "Unknown"), n.onbekend_m3, "m³")}</div><div class="zone-fields">${[
 			[
 				"comfort_graaduren",
@@ -2349,11 +2357,11 @@ var Ae = class extends q {
 				this.error = String(e);
 			}
 		}}>CSV</button></div>
- ${this.hass?.user?.is_admin ? R`<h3>${r("Ontbrekende dag reconstrueren", "Reconstruct a missing day")}</h3><p class="muted">${r("Een reconstructie uit Recorder blijft voorlopig. Definitieve records worden nooit overschreven; ontbrekende dekking of tarieven worden niet ingevuld.", "A reconstruction from Recorder remains provisional. Final records are never overwritten; missing coverage or prices are not invented.")}</p><form class="control-row" @submit=${(e) => {
+ ${this.hass?.user?.is_admin ? R`<h3>${r("Ontbrekende dag reconstrueren", "Reconstruct a missing day")}</h3>${this.info(r("Een reconstructie uit Recorder blijft voorlopig. Definitieve records worden nooit overschreven; ontbrekende dekking of tarieven worden niet ingevuld.", "A reconstruction from Recorder remains provisional. Final records are never overwritten; missing coverage or prices are not invented."))}<form class="control-row" @submit=${(e) => {
 			e.preventDefault();
 			let t = new FormData(e.target);
 			this.mutate("journal_repair", { day: String(t.get("day")) });
-		}}><label>${r("Datum", "Date")}<input type="date" name="day" required></label><button ?disabled=${this.busy}>${r("Dag reconstrueren", "Reconstruct day")}</button></form><h3>${r("Ontbrekende graaddagen aanvullen", "Fill missing degree days")}</h3><p class="muted">${r("Bestaande externe statistiek-ID’s blijven behouden. Alleen ontbrekende dagen toevoegen; geen bestaande statistieken overschrijven.", "Existing external statistic IDs are retained. Add missing days only; never overwrite existing statistics.")}</p><form class="control-row" @submit=${(e) => {
+		}}><label>${r("Datum", "Date")}<input type="date" name="day" required></label><button ?disabled=${this.busy}>${r("Dag reconstrueren", "Reconstruct day")}</button></form><h3>${r("Ontbrekende graaddagen aanvullen", "Fill missing degree days")}</h3>${this.info(r("Bestaande externe statistiek-ID’s blijven behouden. Alleen ontbrekende dagen toevoegen; geen bestaande statistieken overschrijven.", "Existing external statistic IDs are retained. Add missing days only; never overwrite existing statistics."))}<form class="control-row" @submit=${(e) => {
 			e.preventDefault();
 			let t = new FormData(e.target);
 			this.mutate("journal_degree_days", { from_day: String(t.get("day")) });
@@ -2366,9 +2374,9 @@ var Ae = class extends q {
    ${e.manual_hold ? R`<p>${this.tr("manual_until")} ${this.clock(e.manual_hold.until * 1e3)}
     ${this.hass?.user?.is_admin ? R`<button ?disabled=${this.busy} @click=${() => this.mutate("resume_zone", { zone: e.id })}>${this.tr("resume_program")}</button>` : V}</p>` : V}
    <details class="source-summary"><summary>${n("Model en regeling", "Model and control")}</summary>
-    ${i ? R`<p><b>${this.tr("response_model")}</b> · ${this.reason(i.reason)} · ${i.samples ?? 0} ${this.tr("samples")}
+    ${i ? R`<p><b>${this.tr("response_model")}</b> · ${this.reason(i.reason)} · ${i.samples ?? 0} ${this.lang === "nl" ? "metingen" : this.tr("samples")}
      ${i.features?.length ? " · " + i.features.map((e) => this.reason(e)).join(", ") : ""}</p>` : V}
-    ${a ? R`<p>${a.samples ? R`${this.tr("forecast_validation")} · ${a.samples} ${this.tr("samples")} · ${n("Gemiddelde afwijking", "Mean absolute error")} ${this.num(a.mae, a.unit)} · ${this.tr("band_coverage")} ${this.num(a.band_coverage === null ? null : a.band_coverage * 100, "%")}` : n("Nog geen voorspelling met een latere meting kunnen vergelijken.", "No issued forecast has been matched with a later measurement yet.")}</p>` : V}
+    ${a ? R`<p>${a.samples ? R`${this.tr("forecast_validation")} · ${a.samples} ${this.lang === "nl" ? "metingen" : this.tr("samples")} · ${n("Gemiddelde afwijking", "Mean absolute error")} ${this.num(a.mae, a.unit)} · ${this.tr("band_coverage")} ${this.num(a.band_coverage === null ? null : a.band_coverage * 100, "%")}` : n("Nog geen voorspelling met een latere meting kunnen vergelijken.", "No issued forecast has been matched with a later measurement yet.")}</p>` : V}
     ${s ? R`<p><b>${l}</b>${c.length ? " · " + c.join(", ") : ""}
      ${s.blocked && e.actuator ? R`<button @click=${() => this.view = "diagnostics"}>${this.tr("diagnostics")}</button>` : V}</p>` : V}
     ${e.planning?.next ? R`<p>${this.tr("next_target")} · ${this.clock(e.planning.next.at)} · ${this.num(e.planning.next.target, "°C")}
@@ -2394,6 +2402,7 @@ var Ae = class extends q {
 				count: r.intervals.observed,
 				minimum: r.intervals.required
 			})}` : V}</dd>
+      ${t?.reason && !t.ready ? R`<dt>${this.tr("reason")}</dt><dd>${this.reason(t.reason)}</dd>` : V}
       <dt>${this.tr("learning.forecast")}</dt>
       <dd>${this.tr(l ? "learning.available" : "learning.waiting")}${!l && d && d !== "learning.forecast_reasons." + i ? R` · ${d}` : V}</dd>
       <dt>${this.tr("learning.validation")}</dt>
@@ -2461,7 +2470,7 @@ var Ae = class extends q {
    </div>`)}</div></section>`;
 	}
 	practiceView(e) {
-		return R`<section class="card"><h2>${this.tr("practice")}</h2><p>${this.tr("practice_help")}</p><div class="zone-fields">${[
+		return R`<section class="card"><h2>${this.tr("practice")}</h2>${this.info(this.tr("practice_help"))}<div class="zone-fields">${[
 			"sent",
 			"accepted",
 			"skipped",
@@ -2469,21 +2478,118 @@ var Ae = class extends q {
 		].map((t) => {
 			let n = e.practice?.[t];
 			return R`<div class="stat"><span>${this.tr("practice_" + t)}</span><strong>${n?.verified ? this.clock(n.at) + (n.via ? " · " + this.reason(n.via) : "") : this.tr("not_tested")}</strong></div>`;
-		})}</div><p class="muted">${this.tr("phone_delivery_meaning")}</p></section>`;
+		})}</div>${this.info(this.tr("phone_delivery_meaning"))}</section>`;
 	}
 	auditView(e) {
 		return R`${this.practiceView(e)}<section class="card"><h2>${this.tr("action_verification")}</h2>${e.action_audit?.length ? R`<div class="table-scroll"><table><thead><tr><th>${this.tr("now")}</th><th>${this.tr("zone")}</th><th>${this.tr("desired")}</th><th>${this.tr("actual")}</th><th>${this.tr("status")}</th></tr></thead><tbody>${[...e.action_audit].reverse().map((t) => R`<tr><td>${this.clock(t.sent_at * 1e3)}</td><td>${e.zones.find((e) => e.id === t.zone)?.name ?? t.zone}</td><td>${this.num(t.requested)}</td><td>${this.num(t.actual)}</td><td>${this.reason(t.status)}</td></tr>`)}</tbody></table></div>` : R`<p>${this.tr("no_physical_actions")}</p>`}</section>${e.shower_history?.length ? R`<section class="card"><h2>${this.tr("shower_history")}</h2>${[...e.shower_history].reverse().slice(0, 10).map((t) => R`<p>${e.zones.find((e) => e.id === t.zone)?.name ?? t.zone} · ${this.clock(t.started * 1e3)} · ${this.tr("peak")}: ${this.num(t.peak, "%")} · ${this.tr("drying_time")}: ${this.num(t.dry_minutes, "min")} · ${this.reason(t.origin)} · ${this.reason(t.reason ?? "learning")}</p>`)}</section>` : V}`;
 	}
+	info(e) {
+		return R`<details class="explain"><summary aria-label=${this.tr("help")}>i</summary><p>${e}</p></details>`;
+	}
 	ownershipDetails(e) {
-		return R`<section class="card"><h2>${this.lang === "nl" ? "Regelverantwoordelijkheid · details" : "Controller ownership · details"}</h2><p class="muted">${this.lang === "nl" ? "Onzekere verwijzingen zijn geen bewijs dat een automatisering dit apparaat bedient. Ze blijven wel blokkeren totdat sturing expliciet is beoordeeld." : "Uncertain references are not proof that an automation controls this device. They remain blocking until ownership is explicitly reviewed."}</p>${e.zones.filter((e) => e.actuator && e.owners).map((e) => R`<details class="owner-details"><summary>${e.name} · ${e.owners?.owners.length ?? 0} ${this.lang === "nl" ? "gevonden" : "found"} · ${e.owners?.uncertain.length ?? 0} ${this.lang === "nl" ? "onzeker" : "uncertain"}</summary><p>${e.owners?.owners.map((e) => this.entityName(e)).join(", ") || "—"}</p><p>${e.owners?.uncertain.map((e) => this.entityName(e)).join(", ") || "—"}</p></details>`)}</section>`;
+		let t = this.lang === "nl", n = t ? {
+			read: "Alleen uitlezen",
+			display: "Alleen weergave",
+			unrelated: "Geen invloed",
+			reset: "Opnieuw beoordelen"
+		} : {
+			read: "Read only",
+			display: "Display only",
+			unrelated: "No impact",
+			reset: "Reset review"
+		};
+		return R`<section class="card"><h2>${t ? "Regelverantwoordelijkheid" : "Controller ownership"}</h2>
+   ${this.info(t ? "Controleer de acties en aangeroepen scripts. Beoordeel alleen onzekere verwijzingen in simulatiemodus. Bij gewijzigde configuratie vervalt de beoordeling. Directe sturing blijft blokkeren." : "Review actions and scripts in Shadow mode. Changes invalidate reviews. Direct control remains blocking.")}
+   ${e.zones.filter((e) => e.actuator && e.owners).map((r) => {
+			let i = r.owners, a = i.assessed ?? {};
+			return R`<details class="owner-details"><summary>${r.name} · ${i.owners.length} ${"direct"} · ${i.uncertain.length} ${t ? "onzeker" : "uncertain"} · ${Object.keys(a).length} ${t ? "beoordeeld" : "reviewed"}</summary>
+     <p>${r.actuator} · ${this.reason(i.external)} · ${i.reviewed ? this.tr("reviewed") : this.tr("not_reviewed")}</p>
+     ${i.owners.map((e) => R`<p class="error">${this.entityName(e)} · ${e}</p>`)}
+     ${[...i.uncertain, ...Object.keys(a)].map((o) => {
+				let s = i.signatures?.[o];
+				return R`<div class="review"><strong>${this.entityName(o)}</strong><small>${o}</small>
+       ${a[o] ? R`<span>${n[a[o]]}</span>` : V}
+       ${s ? this.hass?.user?.is_admin && e.mode === "shadow" && !e.armed ? R`<div class="actions">${(a[o] ? ["reset"] : [
+					"read",
+					"display",
+					"unrelated"
+				]).map((e) => R`<button ?disabled=${this.busy} @click=${() => {
+					window.confirm(this.entityName(o) + " · " + n[e] + "?") && this.mutate("controller_review", {
+						zone: r.id,
+						controller: o,
+						choice: e,
+						signature: s
+					});
+				}}>${n[e]}</button>`)}</div>` : V : R`<small>${t ? "Configuratie ontbreekt. Controleer de integratie." : "Configuration unavailable. Check integration."}</small>`}</div>`;
+			})}</details>`;
+		})}</section>`;
 	}
 	maintenanceView(e) {
-		return R`<section class="card"><h2>${this.tr("maintenance")}</h2>${e.maintenance?.length ? e.maintenance.map((t) => R`<p class="banner">${this.reason(t.code)} · ${t.entity ? this.entityName(t.entity) : e.zones.find((e) => e.id === t.zone)?.name ?? ""}${t.minutes === void 0 ? V : R` · ${this.num(t.minutes, "min")}`}</p>`) : R`<p class="good">${this.tr("no_maintenance")}</p>`}</section>`;
+		let t = this.lang === "nl";
+		return R`<section class="card"><h2>${this.tr("maintenance")}</h2>
+   ${e.maintenance?.length ? e.maintenance.map((n) => {
+			let r = n.code === "shared_physical_source";
+			return R`<div class="review"><strong>${n.recovered ? t ? "Hersteld" : "Recovered" : r ? t ? "Informatie" : "Information" : t ? "Actief" : "Active"} · ${n.entity ? this.entityName(n.entity) : e.zones.find((e) => e.id === n.zone)?.name}</strong>
+    <small>${n.entity}</small>
+    ${n.recovered ? V : this.reason(n.code)}
+    ${n.since ? R`<span>${t ? "Sinds" : "Since"} ${this.clock(n.since * 1e3)} · ${n.recovered ? this.clock(n.recovered * 1e3) : this.num(n.minutes, "min")}</span>` : V}
+    ${n.last_valid ? R`<small>${t ? "Laatste geldige meting" : "Last valid reading"} ${this.clock(n.last_valid * 1e3)}</small>` : V}
+    ${n.code === "sustained_source_outage" ? R`<span>${t ? "Controleer apparaat en laatste meting. Kies bij vervanging de actuele sensor." : "Check device and last reading. Select the current sensor after replacement."}</span>${this.hass?.user?.is_admin ? R`<button @click=${() => this.openLearningSettings("zones")}>${this.tr("learning.open_room_sources")}</button>` : V}` : V}</div>`;
+		}) : R`<p class="good">${this.tr("no_maintenance")}</p>`}</section>`;
+	}
+	coverage(e) {
+		let t = this.lang === "nl", n = [...e.daily_coverage ?? []].reverse();
+		return n.length ? R`<h3>${this.tr("data_coverage")}</h3>
+   ${this.info(t ? "Een afgesloten dag vereist 95% meterdata, 90% weer, aanwezigheid en comfort, en één leerconfiguratie. Onderbrekingen boven vijf minuten tellen voor de omgevingsmetingen niet mee." : "Closed days require 95% meter, 90% weather, presence and comfort coverage, and a consistent model context.")}
+   ${n.slice(0, 7).map((e) => {
+			let n = [
+				[
+					this.tr("meter_coverage"),
+					e.meter_coverage,
+					.95,
+					t ? "Controleer de gasmeter en rapportagefrequentie." : "Check gas meter reports."
+				],
+				[
+					this.tr("weather_coverage"),
+					e.weather_coverage,
+					.9,
+					t ? "Controleer de buitentemperatuur." : "Check outdoor temperature."
+				],
+				[
+					t ? "Aanwezigheid" : "Presence",
+					e.context_coverage,
+					.9,
+					t ? "Controleer de aanwezigheidsbron." : "Check presence."
+				],
+				[
+					"Comfort",
+					e.comfort_coverage,
+					.9,
+					t ? "Controleer het temperatuurdoel per zone." : "Check room targets."
+				]
+			];
+			return R`<details class="day"><summary><span>${e.day}</span><small>${e.gas == null ? "" : this.num(e.gas, "m³")}</small><b class=${e.complete ? "good" : ""}>${e.closed === !1 ? t ? "Lopend" : "In progress" : this.tr(e.complete ? "complete" : "partial")}</b></summary>
+     ${n.map(([t, n, r, i]) => R`<div class="measure"><span>${t}</span><meter min="0" max="1" low=${r} optimum="1" value=${n ?? 0}></meter><b>${n == null ? "—" : this.num(n * 100, "%")}</b></div>
+     ${e.closed && n != null && n < r ? R`<small>${i} · min. ${r * 100}%</small>` : V}`)}
+     ${e.gaps?.map((e) => R`<p>${n[e.index][0]} · ${this.clock(e.start * 1e3)} – ${this.clock(e.end * 1e3)}</p>`)}
+     ${e.context_stable === !1 ? R`<p>${t ? "Leerconfiguratie gewijzigd of onbekend. Laat de instellingen een volledige dag gelijk." : "Changed or missing model context. Keep settings stable for a day."}</p>` : V}</details>`;
+		})}` : V;
+	}
+	acceptAdvice(e, t) {
+		if (!this.hass?.user?.is_admin || !t.actuator || t.control_enabled === !1 || t.decision.desired == null) return V;
+		let n = e.mode === "shadow" && !e.armed, r = e.proposals?.find((e) => e.zone === t.id && e.simulation === n && e.value === t.decision.desired && e.expires > Date.now() / 1e3);
+		return R`<button class="accept" ?disabled=${this.busy || !n && (!r || !e.armed)} @click=${() => r ? this.mutate("respond", {
+			id: r.id,
+			choice: "accept"
+		}) : n ? this.mutate("simulate_advice", {
+			zone: t.id,
+			value: t.decision.desired
+		}) : void 0}>${this.lang === "nl" ? "Overnemen" : "Accept"}${n ? this.lang === "nl" ? " · simulatie" : " · simulation" : ""}</button>`;
 	}
 	referenceView(e) {
 		let t = e.reference;
-		return R`<section class="card"><h2>${this.tr("reference_comparison")}</h2><p>${this.tr("reference_help")}</p><p>${this.reason(t?.reason ?? "learning")} · ${t?.qualified_days ?? 0}/${t?.required_days ?? 15} ${this.tr("qualified_days")}</p>${t?.comparison ? R`<div class="grid">${this.metric(this.tr("observed"), t.comparison.observed, t.comparison.unit ?? "m³")}${this.metric(this.tr("reference"), t.comparison.reference, t.comparison.unit ?? "m³")}${this.metric(this.tr("reference_difference"), t.comparison.difference, t.comparison.unit ?? "m³")}</div><p class="muted">${t.comparison.day} · ${this.tr("reference_before")}: ${t.comparison.reference_before} · ${this.tr("reference_band")}: ${this.num(t.comparison.low)}–${this.num(t.comparison.high, t.comparison.unit ?? "m³")}</p>` : V}${t?.backtest ? R`<p class="muted">${this.tr("walk_forward")}: ${t.backtest.days} ${this.tr("days")} · MAE ${this.num(t.backtest.mae, "m³")}</p>` : V}
- ${e.daily_coverage?.length ? R`<h3>${this.tr("data_coverage")}</h3><div class="table-scroll"><table><thead><tr><th>${this.tr("day")}</th><th>${this.tr("meter_coverage")}</th><th>${this.tr("weather_coverage")}</th><th>${this.tr("context_coverage")}</th><th>${this.tr("status")}</th></tr></thead><tbody>${e.daily_coverage.map((e) => R`<tr><td>${e.day}</td><td>${this.num(e.meter_coverage * 100, "%")}</td><td>${this.num(e.weather_coverage * 100, "%")}</td><td>${this.num(e.context_coverage * 100, "%")}</td><td>${this.tr(e.complete ? "complete" : "partial")}</td></tr>`)}</tbody></table></div>` : V}
+		return R`<section class="card"><h2>${this.tr("reference_comparison")}</h2>${this.info(this.tr("reference_help"))}<p>${this.reason(t?.reason ?? "learning")} · ${t?.qualified_days ?? 0}/${t?.required_days ?? 15} ${this.tr("qualified_days")}</p>${t?.comparison ? R`<div class="grid">${this.metric(this.tr("observed"), t.comparison.observed, t.comparison.unit ?? "m³")}${this.metric(this.tr("reference"), t.comparison.reference, t.comparison.unit ?? "m³")}${this.metric(this.tr("reference_difference"), t.comparison.difference, t.comparison.unit ?? "m³")}</div><p class="muted">${t.comparison.day} · ${this.tr("reference_before")}: ${t.comparison.reference_before} · ${this.tr("reference_band")}: ${this.num(t.comparison.low)}–${this.num(t.comparison.high, t.comparison.unit ?? "m³")}</p>` : V}${t?.backtest ? R`<p class="muted">${this.tr("walk_forward")}: ${t.backtest.days} ${this.tr("days")} · MAE ${this.num(t.backtest.mae, "m³")}</p>` : V}
+ ${this.coverage(e)}
  ${e.stage_models && Object.keys(e.stage_models).length ? R`<h3>${this.tr("stage_power")}</h3>${Object.entries(e.stage_models).map(([e, t]) => R`<p>${e}% · ${this.num(t.watts, "W")} · ${this.num(t.covered_minutes, "min")} · ${this.tr(t.ready ? "ready" : "not_ready")}</p>`)}` : V}</section>`;
 	}
 	advancedZone(e, t) {
@@ -2503,7 +2609,7 @@ var Ae = class extends q {
 			"node_red",
 			"other"
 		].map((t) => R`<option value=${t} .selected=${(e.external_controller ?? "unknown") === t}>${this.reason(t)}</option>`)}</select></label><label><input type="checkbox" .checked=${e.ownership_reviewed === !0} @change=${(e) => this.updateZone(t, "ownership_reviewed", e.target.checked)}> ${this.tr("ownership_reviewed")}</label>` : V}
- </div><p class="muted">${this.tr("calendar_help")} ${this.tr("ownership_help")}</p><h3>${this.tr("weekly_schedule")}</h3>
+ </div>${this.info(this.tr("calendar_help") + " " + this.tr("ownership_help"))}<h3>${this.tr("weekly_schedule")}</h3>
  ${n.map((e, r) => R`<div class="schedule-row"><div class="actions">${[
 			"mon",
 			"tue",
@@ -2602,27 +2708,30 @@ var Ae = class extends q {
 	}
 	plan(e) {
 		let t = this.visibleZones(e);
-		return R`${this.notificationStatus(e)}${this.floorChoice()}${this.learningCard(t)}<div class="grid">${this.metric(this.tr("outside"), e.outside, "°C")}${this.priceCard(e)}${this.metric(this.tr("presence"), e.presence)}${this.metric(this.tr("shower"), e.shower)}${e.electricity_source === "zephyr" ? this.metric(this.tr("electricity_zephyr"), e.electricity_price, "€/kWh") : V}</div>
+		return R`${this.notificationStatus(e)}${this.floorChoice()}${this.learningCard(t)}<div class="grid">${this.metric(this.tr("outside"), e.outside, "°C")}${this.priceCard(e)}${this.metric(this.tr("presence"), e.presence)}${this.metric(this.tr("shower"), e.shower)}${["zephyr", "zonneplan"].includes(e.electricity_source ?? "") ? this.metric(e.electricity_source === "zonneplan" ? "Zonneplan · kWh" : this.tr("electricity_zephyr"), e.electricity_price, "€/kWh") : V}</div>
   <div class="row"><h2>${this.tr("table")}</h2>${this.hourRange()}</div>
   ${t.length ? t.map((t) => R`<article class="card plan-zone" data-state=${t.control_enabled === !1 ? "ignored" : t.decision.desired !== null && t.decision.actual !== null && t.decision.desired > t.decision.actual ? "active" : "hold"}><div class="row"><div><h2>${t.name || t.id}</h2>${t.floor ? R`<span class="muted">${this.tr(t.floor)}</span>` : V}<div class="muted">${this.num(t.temperature, "°C")} · ${this.num(t.humidity, "%")} · ${this.num(t.co2, "ppm")}</div></div><span class="pill">${this.reason(t.decision.reason)}</span></div>
    <thermis-timeline .timezone=${e.timezone ?? "UTC"} .history=${e.history} .forecast=${t.forecast} .zone=${t.id} .hours=${this.hours} .now=${Date.parse(e.at) / 1e3} .metric=${"temperature"} .locale=${this.lang}></thermis-timeline>
    ${this.zoneInsights(t)}</article>`) : R`<p class="card empty">${this.tr("no_visible_rooms")}</p>`}
-   ${e.tariffs.map((e) => R`<p class="muted">${this.tr("tariff_period")}: ${new Date(e.start).toLocaleString(this.lang)} → ${new Date(e.end).toLocaleString(this.lang)}</p>`)}`;
+   ${e.tariffs.filter((t) => Date.parse(t.start) <= Date.parse(e.at) && Date.parse(t.end) > Date.parse(e.at)).map((e) => R`<p class="muted">${this.tr("tariff_period")}: ${new Date(e.start).toLocaleString(this.lang)} → ${new Date(e.end).toLocaleString(this.lang)}</p>`)}`;
 	}
 	control(e) {
-		return R`${this.authority(e)}${this.floorChoice()}<p class="banner">${e.armed ? this.tr("active_control_notice") : this.lang === "nl" ? "Thermis simuleert. De thermostaat volgt je huidige regeling." : "Thermis is simulating. Your current controller remains in charge."}</p>${this.visibleZones(e).map((e) => R`<section class="card"><div class="row"><h2>${e.name || e.id}</h2>${e.floor ? R`<span class="muted">${this.tr(e.floor)}</span>` : V}<span class="pill">${this.reason(e.decision.blocked)}</span></div><div class="grid">${this.metric(this.tr("actual"), e.decision.actual, "°C")}${this.metric(this.tr("desired"), e.decision.desired, "°C")}</div>${e.control_enabled !== !1 && e.actuator?.startsWith("climate.") ? R`<thermis-manual-thermostat .hass=${this.hass} .entity=${e.actuator}></thermis-manual-thermostat>` : V}<div class="automatic-advice"><h3>${this.lang === "nl" ? "Automatisch advies" : "Automatic advice"}</h3><p>${this.reason(e.decision.reason)}</p></div>${this.sourceSummary(e)}${this.zoneInsights(e)}${this.hass?.user?.is_admin ? R`<button ?disabled=${this.busy} @click=${() => this.mutate("test_proposal", { zone: e.id })}>${this.tr("test_notification")}</button>` : V}
-  <div class="stat"><span>${this.tr("humidity")}</span><span>${this.num(e.humidity, "%")} · ${this.num(e.absolute_humidity, "g/m³")}</span></div><div class="stat"><span>${this.tr("co2")} / ${this.tr("voc")}</span><span>${this.num(e.co2, "ppm")} / ${this.num(e.voc, "µg/m³")}</span></div>
-  ${e.heat_loss_w_estimated !== null && e.heat_loss_w_estimated !== void 0 ? R`<div class="stat"><span>${this.tr("heat_loss")}</span><span>${this.num(e.heat_loss_w_estimated, "W")}</span></div>` : V}
-  ${e.rates ? Object.entries(e.rates).map(([e, t]) => R`<p class="muted">${this.tr("model")} · ${e}: ${this.num(t.value, "°C/h")} · ${t.samples} ${this.tr("samples")} · ${this.tr(t.ready ? "ready" : "not_ready")}</p>`) : V}
-  ${this.hass?.user?.is_admin ? R`<form class="control-row" @submit=${(t) => {
-			t.preventDefault();
-			let n = new FormData(t.target);
+		return R`${this.authority(e)}${this.floorChoice()}<p class="banner">${e.armed ? this.tr("active_control_notice") : this.lang === "nl" ? "Thermis simuleert. De thermostaat volgt je huidige regeling." : "Thermis is simulating. Your current controller remains in charge."}</p>${this.visibleZones(e).map((t) => R`<section class="card"><div class="row"><h2>${t.name || t.id}</h2>${t.floor ? R`<span class="muted">${this.tr(t.floor)}</span>` : V}<span class="pill">${this.reason(t.decision.blocked)}</span></div><div class="grid">${this.metric(this.tr("actual"), t.decision.actual, "°C")}<div class="card metric"><span>${this.tr("desired")}</span><div class="value">${this.num(t.decision.desired, "°C")}</div>${this.acceptAdvice(e, t)}</div></div>${t.control_enabled !== !1 && t.actuator?.startsWith("climate.") ? R`<thermis-manual-thermostat .hass=${this.hass} .entity=${t.actuator}></thermis-manual-thermostat>` : V}<div class="automatic-advice"><h3>${this.lang === "nl" ? "Automatisch advies" : "Automatic advice"}</h3><p>${this.reason(t.decision.reason)}</p></div>${this.sourceSummary(t)}${this.zoneInsights(t)}${this.hass?.user?.is_admin ? R`<button ?disabled=${this.busy} @click=${() => this.mutate("test_proposal", { zone: t.id })}>${this.tr("test_notification")}</button>` : V}
+  <details class="source-summary"><summary>${this.lang === "nl" ? "Binnenklimaat en warmteverlies" : "Indoor conditions and heat loss"}</summary><div class="stat"><span>${this.tr("humidity")}</span><span>${this.num(t.humidity, "%")} · ${this.num(t.absolute_humidity, "g/m³")}</span></div><div class="stat"><span>${this.tr("co2")} / ${this.tr("voc")}</span><span>${this.num(t.co2, "ppm")} / ${this.num(t.voc, "µg/m³")}</span></div>
+  ${t.heat_loss_w_estimated !== null && t.heat_loss_w_estimated !== void 0 ? R`<div class="stat"><span>${this.tr("heat_loss")}</span><span>${this.num(t.heat_loss_w_estimated, "W")}</span></div>` : V}
+  </details>${t.rates ? R`<h3>${this.tr("model")}</h3>
+  ${this.info(this.lang === "nl" ? "Opwarmen meet temperatuurstijging tijdens verwarmen. Afkoelen meet natuurlijk warmteverlies met de verwarming uit. Stabiele temperaturen tellen niet mee. Bij nul metingen controleer je de thermostaat en de verwarmingsstatus." : "Heating measures warming with heat on. Cooling measures natural loss with heat off. Check the thermostat and heating state if no samples qualify.")}
+  <small>${t.actuator} · ${t.hvac_action ?? this.tr("unknown")}</small>
+  ${Object.entries(t.rates).map(([e, t]) => R`<div class="stat"><strong>${this.lang === "nl" ? e === "heating" ? "Opwarmen" : "Afkoelen" : e}</strong><span>${t.ready ? this.num(t.value, "°C/h") : this.tr("not_ready")} · ${t.samples}/${t.minimum ?? "—"} ${this.lang === "nl" ? "metingen" : this.tr("samples")}</span></div>`)}` : V}
+  ${this.hass?.user?.is_admin ? R`<form class="control-row" @submit=${(e) => {
+			e.preventDefault();
+			let n = new FormData(e.target);
 			this.mutate("override", {
-				zone: e.id,
+				zone: t.id,
 				value: Number(n.get("value")),
 				minutes: Number(n.get("minutes"))
 			});
-		}}><label>${this.tr("override")}<input name="value" type="number" step="0.5" min=${5} max=${32} .value=${String(e.decision.desired ?? 20)} required></label><label>${this.tr("minutes")}<input name="minutes" type="number" min="1" max="1440" value="60" required></label><button ?disabled=${this.busy}>${this.tr("apply")}</button><button type="button" @click=${() => this.mutate("clear_override", { zone: e.id })}>${this.tr("clear")}</button></form>` : V}</section>`)}${this.auditView(e)}`;
+		}}><label>${this.tr("override")}<input name="value" type="number" step="0.5" min=${5} max=${32} .value=${String(t.decision.desired ?? 20)} required></label><label>${this.tr("minutes")}<input name="minutes" type="number" min="1" max="1440" value="60" required></label><button ?disabled=${this.busy}>${this.tr("apply")}</button><button type="button" @click=${() => this.mutate("clear_override", { zone: t.id })}>${this.tr("clear")}</button></form>` : V}</section>`)}${this.auditView(e)}`;
 	}
 	presenceInfo(e) {
 		let t = e.presence_status;
@@ -2655,7 +2764,7 @@ var Ae = class extends q {
 		let t = this.settingsView?.notification_example, n = String(this.draft[e] ?? ""), r = this.settingsView?.notification_services?.includes(n);
 		return R`<div class="card">
    <h3>${this.tr("notification_example")}</h3>
-   ${t ? R`<p><strong>${t.title}</strong><br>${t.message}</p>` : V}
+   ${t ? R`<p style="white-space:pre-line"><strong>${t.title}</strong><br>${t.message}</p>` : V}
    <button ?disabled=${this.busy || !r} @click=${() => this.sendTestNotification(n)}>
     ${this.tr("notification_send_test")}
    </button>
@@ -2715,7 +2824,7 @@ var Ae = class extends q {
 		}}>${n ? "Loggegevens downloaden" : "Download evidence"}</button>` : V}</div></section>`;
 	}
 	savings(e) {
-		return R`${this.journalView(e)}<div class="grid">${this.metric(this.tr("consumption"), e.totals.amount_observed_today, "m³")}${this.metric(this.tr("cost"), e.totals.cost_observed_today, "€")}</div>${this.referenceView(e)}<section class="card"><p>${this.tr("coverage")}</p><button @click=${async () => {
+		return R`<div class="grid">${this.metric(this.tr("consumption"), e.totals.amount_observed_today, "m³")}${this.metric(this.tr("cost"), e.totals.cost_observed_today, "€")}</div>${this.referenceView(e)}<details class="card"><summary>${this.lang === "nl" ? "Gasdagboek en overdracht" : "Gas journal and migration"}</summary>${this.journalView(e)}</details><section class="card">${this.info(this.tr("coverage"))}<button @click=${async () => {
 			try {
 				Q("thermis-intervals.csv", (await this.ws("read", { view: "csv" })).csv, "text/csv");
 			} catch (e) {
@@ -2784,7 +2893,7 @@ var Ae = class extends q {
 		return R`<p class="muted">${this.tr("installed")}: ${this.data?.version ?? "—"} · ${t ? R`${this.tr("latest")}: ${String(t.latest_version ?? "—")} · ${this.tr(e?.state === "on" ? "update_available" : "up_to_date")}` : this.tr("version_unavailable")} <a href="/config/marketplace">Marketplace</a>${typeof t?.release_url == "string" && t.release_url.startsWith("https://github.com/remb0/") ? R` · <a href=${t.release_url} target="_blank" rel="noopener">${this.tr("release_notes")}</a>` : V}</p>`;
 	}
 	authority(e) {
-		return R`<section class="card"><h2>${this.tr("armed")}</h2><p class="muted">${this.tr("authority_help")}</p>${this.hass?.user?.is_admin ? R`<div class="control-row"><label>${this.tr("armed")}<select .value=${this.selectedControl} @change=${(e) => {
+		return R`<section class="card"><h2>${this.tr("armed")}</h2>${this.info(this.tr("authority_help"))}${this.hass?.user?.is_admin ? R`<div class="control-row"><label>${this.tr("armed")}<select .value=${this.selectedControl} @change=${(e) => {
 			this.selectedControl = e.target.value, this.controlEdited = !0;
 		}}>${[
 			"shadow",

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from statistics import median, pstdev
+from statistics import pstdev
 
 from .models import Decision
 
@@ -61,30 +61,62 @@ def target(
     return Decision(zone["id"], round(value, 2), actual, reason)
 
 
+def thermal_windows(rows):
+    """Retain native resolution except for quantised sensor readings."""
+    values = {r["temperature"] for r in rows if r.get("temperature") is not None}
+    quantised = bool(values) and all(abs(v * 10 - round(v * 10)) < 1e-6 for v in values)
+    if not quantised:
+        yield from zip(rows, rows[1:])
+        return
+    anchor = None
+    for previous, b in zip(rows, rows[1:]):
+        if (
+            previous.get("heating") is None
+            or previous.get("temperature") is None
+            or b.get("temperature") is None
+            or not 0 < b["at"] - previous["at"] <= 900
+        ):
+            anchor = None
+            continue
+        if anchor is None or anchor["heating"] != previous["heating"]:
+            anchor = previous
+        # A half degree in one minute looks like 30 °C/h. Collect a stable window.
+        if b["at"] - anchor["at"] >= 720:
+            yield anchor, b
+            anchor = None
+
+
 def learned_rates(rows: list[dict], min_samples: int) -> dict:
-    heating = []
-    cooling = []
-    for a, b in zip(rows, rows[1:]):
+    heating: list[tuple[float, float]] = []
+    cooling: list[tuple[float, float]] = []
+    for a, b in thermal_windows(rows):
         elapsed = (b["at"] - a["at"]) / 3600
         if not 1 / 60 <= elapsed <= 0.5 or a.get("temperature") is None or b.get("temperature") is None:
             continue
         rate = (b["temperature"] - a["temperature"]) / elapsed
-        if a.get("heating") and 0.02 <= rate <= 5:
-            heating.append(rate)
-        elif a.get("heating") is False and -3 <= rate <= -0.01:
-            cooling.append(-rate)
+        if not -3 <= rate <= 5:
+            continue
+        if a.get("heating"):
+            heating.append((rate, elapsed))
+        elif a.get("heating") is False:
+            cooling.append((-rate, elapsed))
 
-    def result(values):
-        ready = len(values) >= min_samples
+    def result(windows, threshold):
+        # Count independent changes, weight by all observed time including plateaus.
+        count = sum(rate >= threshold for rate, _ in windows)
+        hours = sum(duration for _, duration in windows)
+        value = sum(rate * duration for rate, duration in windows) / hours if hours else 0
+        ready = count >= min_samples and value >= threshold
         return {
-            "value": median(values) if ready else None,
-            "samples": len(values),
+            "value": value if ready else None,
+            "samples": count,
+            "minimum": min_samples,
             "ready": ready,
-            "spread": pstdev(values) if ready else None,
+            "spread": pstdev(rate for rate, _ in windows) if ready else None,
             "unit": "°C/h",
         }
 
-    return {"heating": result(heating), "cooling": result(cooling)}
+    return {"heating": result(heating, 0.02), "cooling": result(cooling, 0.01)}
 
 
 def forecast(

@@ -33,6 +33,18 @@ def daily_rows(records, observations, timezone, now, base=18):
         if any(a[1] > b[0] for a, b in zip(intervals, intervals[1:])):
             continue
         covered = sum((b - a).total_seconds() for a, b in intervals)
+        # Keep the longest actual gap per channel. Never count future hours as missing.
+        cursors = [start.timestamp()] * 4
+        gaps: dict[int, dict] = {}
+
+        def mark(index, lo, hi):
+            cursor = cursors[index]
+            if lo - cursor > gaps.get(index, {}).get("duration", 0):
+                gaps[index] = {"index": index, "start": cursor, "end": lo, "duration": lo - cursor}
+            cursors[index] = max(cursor, hi)
+
+        for left, right in intervals:
+            mark(0, left.timestamp(), right.timestamp())
         temperature_sum = temperature_seconds = context_seconds = occupied_seconds = comfort_sum = comfort_seconds = 0.0
         for a, b in zip(points, points[1:]):
             lo, hi = max(start.timestamp(), a["at"]), min(end.timestamp(), b["at"])
@@ -41,15 +53,21 @@ def daily_rows(records, observations, timezone, now, base=18):
                 continue
             if a.get("outside") is not None and b.get("outside") is not None:
                 temperature_sum += (a["outside"] + b["outside"]) / 2 * elapsed
+                mark(1, lo, hi)
                 temperature_seconds += elapsed
             if a.get("home_presence", a.get("presence")) is not None:
+                mark(2, lo, hi)
                 context_seconds += elapsed
                 occupied_seconds += elapsed if a.get("home_presence", a.get("presence")) else 0
             if targets.get(a["at"]):
                 comfort_sum += mean(targets[a["at"]]) * elapsed
+                mark(3, lo, hi)
                 comfort_seconds += elapsed
         temperature = temperature_sum / temperature_seconds if temperature_seconds else None
         closed = end <= now
+        until = min(end, now).timestamp()
+        for index in range(4):
+            mark(index, until, until)
         complete = (
             closed
             and covered / seconds >= 0.95
@@ -69,6 +87,10 @@ def daily_rows(records, observations, timezone, now, base=18):
                 "temperature": temperature,
                 "dd": dd,
                 "weighted_dd": weighted,
+                "closed": closed,
+                "gaps": [g for g in gaps.values() if g["duration"] >= 300],
+                "context_stable": len(contexts) == 1 and None not in contexts,
+                "comfort_coverage": min(1, comfort_seconds / seconds),
                 "complete": complete,
                 "quality": "observed_coverage_checked",
                 "meter_coverage": min(1, covered / seconds),
