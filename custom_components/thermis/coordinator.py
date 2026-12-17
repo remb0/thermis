@@ -606,7 +606,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     if temperature is not None
                     else []
                 )
-                prediction = qualified or prediction
+                simple = prediction
+                prediction = qualified or simple
             else:
                 dry = self.drying.setdefault(z["id"], Drying())
                 policy_decision = copy.deepcopy(dry).evaluate(
@@ -719,8 +720,16 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                 }
             )
             metric = "temperature" if DOMAIN == "thermis" else "humidity"
-            validation = evaluate(self.forecast_records, self.observations, z["id"], metric, now.timestamp())
-            capture(self.forecast_records, prediction, z["id"], metric, now.timestamp())
+            model_scores = {}
+            if DOMAIN == "thermis":
+                for method, points in (("simple", simple), ("environment", qualified)):
+                    records = [r for r in self.forecast_records if r.get("model") == method]
+                    model_scores[method] = evaluate(records, self.observations, z["id"], metric, now.timestamp())
+                    capture(self.forecast_records, points, z["id"], metric, now.timestamp(), method)
+                validation = model_scores["environment" if qualified else "simple"]
+            else:
+                validation = evaluate(self.forecast_records, self.observations, z["id"], metric, now.timestamp())
+                capture(self.forecast_records, prediction, z["id"], metric, now.timestamp())
             zones.append(
                 {
                     **z,
@@ -739,6 +748,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     "environment_model": environment if DOMAIN == "thermis" else None,
                     "learning_start": self.learning_start(z["id"], context_observations),
                     "forecast_validation": validation,
+                    "model_scores": model_scores,
+                    "forecast_model": ("environment" if qualified else "simple" if simple else None) if DOMAIN == "thermis" else None,
                     "calendar_status": {"available": calendar["available"], "active": calendar["active"], "policy": calendar["policy"]},
                     "humidity_gradient": gradient,
                     "decision": decision,
@@ -931,6 +942,15 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         data["airco"] = await self.airco_snapshot(data, now)
         await self.log_airco(data, now)
         await self.process_airco(data, now)
+        for room in zones:
+            if DOMAIN != "thermis" or room.get("excluded") or not room.get("actuator"):
+                continue
+            proposal = room["decision"].get("desired")
+            blocked = room["decision"].get("blocked")
+            if blocked not in (None, "shadow", "not_armed", "approval_required"):
+                room["control_check"] = {"would_send": False, "blocked": blocked}
+            elif proposal is not None:
+                room["control_check"] = await self._request_locked(room["id"], proposal, snapshot=data, dry_run=True)
         self.record_local_decisions(data, now)
         data["decision_history"] = list(reversed(self.decision_history))
         data["decision_log"] = await self.record_decisions(data, now)

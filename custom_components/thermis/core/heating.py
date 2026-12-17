@@ -61,28 +61,20 @@ def target(
     return Decision(zone["id"], round(value, 2), actual, reason)
 
 
-def thermal_windows(rows):
-    """Retain native resolution except for quantised sensor readings."""
-    values = {r["temperature"] for r in rows if r.get("temperature") is not None}
-    quantised = bool(values) and all(abs(v * 10 - round(v * 10)) < 1e-6 for v in values)
-    if not quantised:
-        yield from zip(rows, rows[1:])
-        return
+def thermal_windows(rows, *, mixed=False):
+    """Non-overlapping 10–15 minute windows, independent of sensor precision."""
     anchor = None
-    for previous, b in zip(rows, rows[1:]):
-        if (
-            previous.get("heating") is None
-            or previous.get("temperature") is None
-            or b.get("temperature") is None
-            or not 0 < b["at"] - previous["at"] <= 900
-        ):
+    for i, (previous, b) in enumerate(zip(rows, rows[1:])):
+        gap = b["at"] - previous["at"]
+        if previous.get("heating") is None or previous.get("temperature") is None or b.get("temperature") is None or not 0 < gap <= 900:
             anchor = None
             continue
-        if anchor is None or anchor["heating"] != previous["heating"]:
+        if anchor is None or (not mixed and anchor["heating"] != previous["heating"]) or b["at"] - anchor["at"] > 900:
             anchor = previous
-        # A half degree in one minute looks like 30 °C/h. Collect a stable window.
-        if b["at"] - anchor["at"] >= 720:
-            yield anchor, b
+            start = i
+        duration = b["at"] - anchor["at"]
+        if duration >= 720 or (duration >= 600 and (i + 2 == len(rows) or rows[i + 2]["at"] - anchor["at"] > 900)):
+            yield ({**anchor, "steps": rows[start : i + 2]} if mixed else anchor), b
             anchor = None
 
 

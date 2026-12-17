@@ -94,7 +94,14 @@ export class Panel extends LitElement{
    <h2>${this.tr('learning.title')}</h2>
    <div class="grid">${zones.map(zone => {
     const model = zone.environment_model;
-    const scores = zone.forecast_validation;
+    const nl=this.lang==='nl';
+    const names:Record<string,string>=nl?{heating:'Opwarming',loss:'Warmteverlies',wind_loss:'Windverlies',cloud_solar_proxy:'Zonnewinst',simple:'Eenvoudig model',environment:'Woningmodel'}:{heating:'Heating',loss:'Heat loss',wind_loss:'Wind loss',cloud_solar_proxy:'Solar gain',simple:'Simple model',environment:'Home model'};
+    const score=zone.model_scores?.environment;
+    const scores = zone.model_scores?.[zone.forecast_model ?? 'environment'] ?? zone.forecast_validation;
+    const block=zone.decision?.blocked;
+    const authority=!zone.actuator || zone.control_enabled===false ? (nl?'Alleen analyse':'Analysis only')
+     : !zone.owners || zone.owners.blocked || !zone.owners.reviewed || zone.owners.external!=='none' ? (nl?'Controleer eigenaar en andere regelaars':'Review ownership and other controllers')
+     : block ? this.reason(block) : this.data?.armed && this.data.control==='without_notifications' ? (nl?'Automatisch actief':'Automatic control active') : (nl?'Niet vrijgegeven':'Not armed');
     const progress = model?.progress;
     const status = zone.forecast_status;
     const temp = zone.samples?.temperature;
@@ -113,11 +120,28 @@ export class Panel extends LitElement{
       <dt>${this.tr('learning.model')}</dt>
       <dd>${this.tr(model?.ready ? 'learning.ready' : 'learning.collecting')}${progress ? html` · ${t(this.lang, 'learning.intervals', {count: progress.intervals.observed, minimum: progress.intervals.required})}` : nothing}</dd>
       ${model?.reason&&!model.ready?html`<dt>${this.tr('reason')}</dt><dd>${this.reason(model.reason)}</dd>`:nothing}
+      <dt>${nl?'Zelfstandig regelen':'Automatic control'}</dt>
+      <dd>${authority} · ${nl?'Na herstart opnieuw vrijgeven':'Re-arm after restart'}</dd>
+      <dt>${nl?'Controle huidig advies':'Current proposal check'}</dt>
+      <dd>${zone.control_check?.would_send ? (nl?'Uitvoerbaar bij vrijgave':'Eligible if armed') : zone.control_check?.blocked ? this.reason(zone.control_check.blocked) : (nl?'Geen toetsbaar advies':'No proposal to check')}</dd>
+      <dt>${nl?'Woningmodel getoetst':'Home model validation'}</dt>
+      <dd>${model?.ready && score?.ready && zone.forecast_model==='environment' ? (nl?'Voldoende vergelijkingen':'Sufficient comparisons') : (nl?'Nog onvoldoende bewijs':'Insufficient evidence')}</dd>
+      <dt>${nl?'Meetvenster':'Measurement window'}</dt>
+      <dd>10–15 min${model?.tau_seconds != null ? html` · ${nl?'Thermische tijdconstante':'Thermal time constant'} ${model.tau_seconds/60} min` : nothing}</dd>
+      ${model?.violations?.length?html`<dt>${nl?'Afgekeurde waarden':'Rejected values'}</dt><dd>
+       <details><summary>${names[model.violations[0].feature]} · ${nl?'bekijk grenzen':'show limits'}</summary>
+       ${model.violations.map(v=>html`<p>${v.features.map(k=>names[k]).join(' + ')} · τ ${v.tau_minutes} min<br>
+        ${names[v.feature]} = ${v.value?.toPrecision(4)??'—'} · 0 ${['loss','heating'].includes(v.feature)?'<':'≤'} x ≤ ${v.maximum}</p>`)}
+       </details></dd>`:nothing}
       <dt>${this.tr('learning.forecast')}</dt>
       <dd>${this.tr(forecast ? 'learning.available' : 'learning.waiting')}${!forecast && forecastReason && forecastReason !== 'learning.forecast_reasons.' + status ? html` · ${forecastReason}` : nothing}</dd>
+      ${zone.model_scores ? Object.entries(zone.model_scores).map(([key,v])=>html`
+       <dt>${names[key]}${zone.forecast_model===key?(nl?' · in gebruik':' · in use'):''}</dt>
+       <dd>${v.samples} / 30 · ${v.mae==null?this.tr('learning.validation_empty'):t(this.lang,'learning.validation_error',{error:this.num(v.mae,v.unit)})}</dd>`) : html`
       <dt>${this.tr('learning.validation')}</dt>
       <dd>${scores?.samples ? t(this.lang, 'learning.validation_count', {count: scores.samples, minimum: scores.minimum ?? 30}) : this.tr('learning.validation_empty')}
        ${scores?.samples ? html` · ${t(this.lang, 'learning.validation_error', {error: this.num(scores.mae, scores.unit)})}` : nothing}</dd>
+      `}
      </dl>
      ${zone.learning_start ? html`<p class="muted">${t(this.lang, 'learning.started.' + zone.learning_start.reason, {date: this.clock(zone.learning_start.at)})}</p>` : nothing}
      ${(missingRoomSource || missingWeather || waitsForEvidence) ? html`
@@ -126,7 +150,7 @@ export class Panel extends LitElement{
         ${canConfigure ? html`<button @click=${() => this.openLearningSettings('zones')}>${this.tr('learning.open_room_sources')}</button>` : nothing}</p>` : nothing}
        ${missingWeather ? html`<p>${this.tr('learning.weather_missing')}
         ${canConfigure ? html`<button @click=${() => this.openLearningSettings('sources')}>${this.tr('learning.open_weather')}</button>` : nothing}</p>` : nothing}
-       ${!missingRoomSource && !missingWeather && waitsForEvidence ? html`<p>${this.tr(!model?.ready ? 'learning.wait_for_model' : !forecast ? 'learning.wait_for_forecast' : 'learning.wait_for_validation')}</p>` : nothing}
+       ${!missingRoomSource && !missingWeather && model?.violations?.length ? html`<p>${nl?"Controleer of cv-activiteit en kamertemperatuur bij dezelfde ruimte horen. Bekijk de afgekeurde waarden hierboven.":"Check the room temperature and heating source against the rejected values above."}</p>` : !missingRoomSource && !missingWeather && waitsForEvidence ? html`<p>${this.tr(!model?.ready ? 'learning.wait_for_model' : !forecast ? 'learning.wait_for_forecast' : 'learning.wait_for_validation')}</p>` : nothing}
       </div>` : nothing}
      ${progress ? html`<details class="source-summary">
       <summary>${this.tr('learning.details')}</summary>

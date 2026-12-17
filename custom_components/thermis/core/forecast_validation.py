@@ -42,14 +42,25 @@ def evaluate(predictions, observations, zone, metric, now):
     }
 
 
-def capture(predictions, forecasts, zone, metric, now):
-    if any(p["zone"] == zone and p["metric"] == metric and now - p["issued"] < 3600 for p in predictions):
+def capture(predictions, forecasts, zone, metric, now, model="legacy"):
+    if any(
+        p.get("model", "legacy") == model and p["zone"] == zone and p["metric"] == metric and now - p["issued"] < 3600 for p in predictions
+    ):
         return
     for row in forecasts:
         at = datetime.fromisoformat(row["at"]).timestamp()
         # Bound retained horizons and avoid persisting a complete long-range forecast every minute.
         if row.get(metric) is not None and 0 < at - now <= 6 * 3600:
             predictions.append(
-                {"zone": zone, "metric": metric, "issued": now, "at": at, "value": row[metric], "low": row["low"], "high": row["high"]}
+                {
+                    "model": model,
+                    "zone": zone,
+                    "metric": metric,
+                    "issued": now,
+                    "at": at,
+                    "value": row[metric],
+                    "low": row["low"],
+                    "high": row["high"],
+                }
             )
     predictions[:] = [p for p in predictions if now - p["issued"] <= 72 * 3600][-4000:]

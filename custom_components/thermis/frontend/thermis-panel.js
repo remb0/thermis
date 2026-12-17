@@ -253,14 +253,14 @@ var C = class extends HTMLElement {
 };
 C.elementStyles = [], C.shadowRootOptions = { mode: "open" }, C[y("elementProperties")] = /* @__PURE__ */ new Map(), C[y("finalized")] = /* @__PURE__ */ new Map(), v?.({ ReactiveElement: C }), (h.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var w = globalThis, T = (e) => e, E = w.trustedTypes, D = E ? E.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, O = "$lit$", k = `lit$${Math.random().toFixed(9).slice(2)}$`, A = "?" + k, j = `<${A}>`, M = document, N = () => M.createComment(""), P = (e) => e === null || typeof e != "object" && typeof e != "function", ee = Array.isArray, te = (e) => ee(e) || typeof e?.[Symbol.iterator] == "function", F = "[ 	\n\f\r]", I = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ne = /-->/g, re = />/g, L = RegExp(`>|${F}(?:([^\\s"'>=/]+)(${F}*=${F}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), ie = /'/g, ae = /"/g, oe = /^(?:script|style|textarea|title)$/i, se = (e) => (t, ...n) => ({
+var w = globalThis, T = (e) => e, E = w.trustedTypes, ee = E ? E.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, D = "$lit$", O = `lit$${Math.random().toFixed(9).slice(2)}$`, k = "?" + O, A = `<${k}>`, j = document, M = () => j.createComment(""), N = (e) => e === null || typeof e != "object" && typeof e != "function", P = Array.isArray, te = (e) => P(e) || typeof e?.[Symbol.iterator] == "function", F = "[ 	\n\f\r]", I = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ne = /-->/g, re = />/g, L = RegExp(`>|${F}(?:([^\\s"'>=/]+)(${F}*=${F}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), ie = /'/g, ae = /"/g, oe = /^(?:script|style|textarea|title)$/i, se = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
-}), R = se(1), z = se(2), B = Symbol.for("lit-noChange"), V = Symbol.for("lit-nothing"), ce = /* @__PURE__ */ new WeakMap(), H = M.createTreeWalker(M, 129);
+}), R = se(1), z = se(2), B = Symbol.for("lit-noChange"), V = Symbol.for("lit-nothing"), ce = /* @__PURE__ */ new WeakMap(), H = j.createTreeWalker(j, 129);
 function le(e, t) {
-	if (!ee(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
-	return D === void 0 ? t : D.createHTML(t);
+	if (!P(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
+	return ee === void 0 ? t : ee.createHTML(t);
 }
 var ue = (e, t) => {
 	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = I;
@@ -268,10 +268,10 @@ var ue = (e, t) => {
 		let n = e[t], s, c, l = -1, u = 0;
 		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === I ? c[1] === "!--" ? o = ne : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = L) : (oe.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = L) : o = re : o === L ? c[0] === ">" ? (o = i ?? I, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? L : c[3] === "\"" ? ae : ie) : o === ae || o === ie ? o = L : o === ne || o === re ? o = I : (o = L, i = void 0);
 		let d = o === L && e[t + 1].startsWith("/>") ? " " : "";
-		a += o === I ? n + j : l >= 0 ? (r.push(s), n.slice(0, l) + O + n.slice(l) + k + d) : n + k + (l === -2 ? t : d);
+		a += o === I ? n + A : l >= 0 ? (r.push(s), n.slice(0, l) + D + n.slice(l) + O + d) : n + O + (l === -2 ? t : d);
 	}
 	return [le(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
-}, de = class e {
+}, U = class e {
 	constructor({ strings: t, _$litType$: n }, r) {
 		let i;
 		this.parts = [];
@@ -282,57 +282,57 @@ var ue = (e, t) => {
 		}
 		for (; (i = H.nextNode()) !== null && c.length < s;) {
 			if (i.nodeType === 1) {
-				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(O)) {
-					let t = u[o++], n = i.getAttribute(e).split(k), r = /([.?@])?(.*)/.exec(t);
+				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(D)) {
+					let t = u[o++], n = i.getAttribute(e).split(O), r = /([.?@])?(.*)/.exec(t);
 					c.push({
 						type: 1,
 						index: a,
 						name: r[2],
 						strings: n,
-						ctor: r[1] === "." ? pe : r[1] === "?" ? me : r[1] === "@" ? he : G
+						ctor: r[1] === "." ? fe : r[1] === "?" ? pe : r[1] === "@" ? me : K
 					}), i.removeAttribute(e);
-				} else e.startsWith(k) && (c.push({
+				} else e.startsWith(O) && (c.push({
 					type: 6,
 					index: a
 				}), i.removeAttribute(e));
 				if (oe.test(i.tagName)) {
-					let e = i.textContent.split(k), t = e.length - 1;
+					let e = i.textContent.split(O), t = e.length - 1;
 					if (t > 0) {
 						i.textContent = E ? E.emptyScript : "";
-						for (let n = 0; n < t; n++) i.append(e[n], N()), H.nextNode(), c.push({
+						for (let n = 0; n < t; n++) i.append(e[n], M()), H.nextNode(), c.push({
 							type: 2,
 							index: ++a
 						});
-						i.append(e[t], N());
+						i.append(e[t], M());
 					}
 				}
 			} else if (i.nodeType === 8) {
-				if (i.data === A) c.push({
+				if (i.data === k) c.push({
 					type: 2,
 					index: a
 				});
 				else {
 					let e = -1;
-					for (; (e = i.data.indexOf(k, e + 1)) !== -1;) c.push({
+					for (; (e = i.data.indexOf(O, e + 1)) !== -1;) c.push({
 						type: 7,
 						index: a
-					}), e += k.length - 1;
+					}), e += O.length - 1;
 				}
 			}
 			a++;
 		}
 	}
 	static createElement(e, t) {
-		let n = M.createElement("template");
+		let n = j.createElement("template");
 		return n.innerHTML = e, n;
 	}
 };
-function U(e, t, n = e, r) {
+function W(e, t, n = e, r) {
 	if (t === B) return t;
-	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = P(t) ? void 0 : t._$litDirective$;
-	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = U(e, i._$AS(e, t.values), i, r)), t;
+	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = N(t) ? void 0 : t._$litDirective$;
+	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = W(e, i._$AS(e, t.values), i, r)), t;
 }
-var fe = class {
+var de = class {
 	constructor(e, t) {
 		this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
 	}
@@ -343,23 +343,23 @@ var fe = class {
 		return this._$AM._$AU;
 	}
 	u(e) {
-		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? M).importNode(t, !0);
+		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? j).importNode(t, !0);
 		H.currentNode = r;
 		let i = H.nextNode(), a = 0, o = 0, s = n[0];
 		for (; s !== void 0;) {
 			if (a === s.index) {
 				let t;
-				s.type === 2 ? t = new W(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new ge(i, this, e)), this._$AV.push(t), s = n[++o];
+				s.type === 2 ? t = new G(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new he(i, this, e)), this._$AV.push(t), s = n[++o];
 			}
 			a !== s?.index && (i = H.nextNode(), a++);
 		}
-		return H.currentNode = M, r;
+		return H.currentNode = j, r;
 	}
 	p(e) {
 		let t = 0;
 		for (let n of this._$AV) n !== void 0 && (n.strings === void 0 ? n._$AI(e[t]) : (n._$AI(e, n, t), t += n.strings.length - 2)), t++;
 	}
-}, W = class e {
+}, G = class e {
 	get _$AU() {
 		return this._$AM?._$AU ?? this._$Cv;
 	}
@@ -377,7 +377,7 @@ var fe = class {
 		return this._$AB;
 	}
 	_$AI(e, t = this) {
-		e = U(this, e, t), P(e) ? e === V || e == null || e === "" ? (this._$AH !== V && this._$AR(), this._$AH = V) : e !== this._$AH && e !== B && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? te(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
+		e = W(this, e, t), N(e) ? e === V || e == null || e === "" ? (this._$AH !== V && this._$AR(), this._$AH = V) : e !== this._$AH && e !== B && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? te(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
 	}
 	O(e) {
 		return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -386,24 +386,24 @@ var fe = class {
 		this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
 	}
 	_(e) {
-		this._$AH !== V && P(this._$AH) ? this._$AA.nextSibling.data = e : this.T(M.createTextNode(e)), this._$AH = e;
+		this._$AH !== V && N(this._$AH) ? this._$AA.nextSibling.data = e : this.T(j.createTextNode(e)), this._$AH = e;
 	}
 	$(e) {
-		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = de.createElement(le(n.h, n.h[0]), this.options)), n);
+		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = U.createElement(le(n.h, n.h[0]), this.options)), n);
 		if (this._$AH?._$AD === r) this._$AH.p(t);
 		else {
-			let e = new fe(r, this), n = e.u(this.options);
+			let e = new de(r, this), n = e.u(this.options);
 			e.p(t), this.T(n), this._$AH = e;
 		}
 	}
 	_$AC(e) {
 		let t = ce.get(e.strings);
-		return t === void 0 && ce.set(e.strings, t = new de(e)), t;
+		return t === void 0 && ce.set(e.strings, t = new U(e)), t;
 	}
 	k(t) {
-		ee(this._$AH) || (this._$AH = [], this._$AR());
+		P(this._$AH) || (this._$AH = [], this._$AR());
 		let n = this._$AH, r, i = 0;
-		for (let a of t) i === n.length ? n.push(r = new e(this.O(N()), this.O(N()), this, this.options)) : r = n[i], r._$AI(a), i++;
+		for (let a of t) i === n.length ? n.push(r = new e(this.O(M()), this.O(M()), this, this.options)) : r = n[i], r._$AI(a), i++;
 		i < n.length && (this._$AR(r && r._$AB.nextSibling, i), n.length = i);
 	}
 	_$AR(e = this._$AA.nextSibling, t) {
@@ -415,7 +415,7 @@ var fe = class {
 	setConnected(e) {
 		this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
 	}
-}, G = class {
+}, K = class {
 	get tagName() {
 		return this.element.tagName;
 	}
@@ -427,43 +427,43 @@ var fe = class {
 	}
 	_$AI(e, t = this, n, r) {
 		let i = this.strings, a = !1;
-		if (i === void 0) e = U(this, e, t, 0), a = !P(e) || e !== this._$AH && e !== B, a && (this._$AH = e);
+		if (i === void 0) e = W(this, e, t, 0), a = !N(e) || e !== this._$AH && e !== B, a && (this._$AH = e);
 		else {
 			let r = e, o, s;
-			for (e = i[0], o = 0; o < i.length - 1; o++) s = U(this, r[n + o], t, o), s === B && (s = this._$AH[o]), a ||= !P(s) || s !== this._$AH[o], s === V ? e = V : e !== V && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
+			for (e = i[0], o = 0; o < i.length - 1; o++) s = W(this, r[n + o], t, o), s === B && (s = this._$AH[o]), a ||= !N(s) || s !== this._$AH[o], s === V ? e = V : e !== V && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
 		}
 		a && !r && this.j(e);
 	}
 	j(e) {
 		e === V ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 	}
-}, pe = class extends G {
+}, fe = class extends K {
 	constructor() {
 		super(...arguments), this.type = 3;
 	}
 	j(e) {
 		this.element[this.name] = e === V ? void 0 : e;
 	}
-}, me = class extends G {
+}, pe = class extends K {
 	constructor() {
 		super(...arguments), this.type = 4;
 	}
 	j(e) {
 		this.element.toggleAttribute(this.name, !!e && e !== V);
 	}
-}, he = class extends G {
+}, me = class extends K {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i), this.type = 5;
 	}
 	_$AI(e, t = this) {
-		if ((e = U(this, e, t, 0) ?? V) === B) return;
+		if ((e = W(this, e, t, 0) ?? V) === B) return;
 		let n = this._$AH, r = e === V && n !== V || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== V && (n === V || r);
 		r && this.element.removeEventListener(this.name, this, n), i && this.element.addEventListener(this.name, this, e), this._$AH = e;
 	}
 	handleEvent(e) {
 		typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 	}
-}, ge = class {
+}, he = class {
 	constructor(e, t, n) {
 		this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 	}
@@ -471,18 +471,18 @@ var fe = class {
 		return this._$AM._$AU;
 	}
 	_$AI(e) {
-		U(this, e);
+		W(this, e);
 	}
 };
-(0, w.litHtmlPolyfillSupport)?.(de, W), (w.litHtmlVersions ??= []).push("3.3.3");
-var _e = (e, t, n) => {
+(0, w.litHtmlPolyfillSupport)?.(U, G), (w.litHtmlVersions ??= []).push("3.3.3");
+var ge = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
 		let e = n?.renderBefore ?? null;
-		r._$litPart$ = i = new W(t.insertBefore(N(), e), e, void 0, n ?? {});
+		r._$litPart$ = i = new G(t.insertBefore(M(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, K = globalThis, q = class extends C {
+}, _e = globalThis, q = class extends C {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -492,7 +492,7 @@ var _e = (e, t, n) => {
 	}
 	update(e) {
 		let t = this.render();
-		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = _e(t, this.renderRoot, this.renderOptions);
+		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = ge(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -504,7 +504,7 @@ var _e = (e, t, n) => {
 		return B;
 	}
 };
-q._$litElement$ = !0, q.finalized = !0, K.litElementHydrateSupport?.({ LitElement: q }), (0, K.litElementPolyfillSupport)?.({ LitElement: q }), (K.litElementVersions ??= []).push("4.2.2");
+q._$litElement$ = !0, q.finalized = !0, _e.litElementHydrateSupport?.({ LitElement: q }), (0, _e.litElementPolyfillSupport)?.({ LitElement: q }), (_e.litElementVersions ??= []).push("4.2.2");
 // src/airco.ts
 var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:border-box}.card{border:1px solid var(--z-border);border-radius:20px;background:var(--z-card);padding:24px;margin:0 0 20px;min-width:0}h2{font-size:22px;margin:0 0 12px}h3{margin:0 0 12px}.muted,small{color:var(--z-muted);line-height:1.6}p{line-height:1.6}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}.metric{border:1px solid var(--z-border);border-radius:12px;padding:14px}.metric strong{display:block;font-size:25px;margin-top:8px}label{display:block;font-size:14px}input,select,button{font:inherit;color:var(--z-text);background:var(--z-bg);border:1px solid var(--z-border);border-radius:9px;padding:10px;min-height:44px;max-width:100%}button{cursor:pointer}button.primary{background:var(--z-text);color:var(--z-on-text)}input[type=checkbox]{min-height:18px;width:18px;accent-color:var(--z-charge)}button:hover{border-color:var(--z-charge)}.days{display:flex;gap:8px;flex-wrap:wrap}.days label{display:flex;gap:3px;align-items:center}.info{border-left:3px solid var(--z-charge);background:var(--z-info-bg);padding:12px 16px;border-radius:8px}.state{display:inline-block;padding:5px 10px;border-radius:8px;background:var(--z-info-bg)}.state.dry{background:var(--z-good-bg)}.state.off{background:var(--z-track)}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--z-border)}a{color:var(--z-charge)}svg{width:100%;height:auto}.axis{fill:var(--z-muted);font:12px Inter,system-ui}.cool{stroke:var(--z-charge,#1f5fc4)}.humid{stroke:var(--z-export,#16917a)}.line{fill:none;stroke-width:2}.forecast{stroke-dasharray:5 4}.editor{border-top:1px solid var(--z-border);padding-top:20px;margin-top:20px}ha-selector{display:block;min-width:190px}details>summary{cursor:pointer;color:var(--z-charge)}@media(max-width:600px){.card{padding:18px}.row>*{max-width:100%}.grid{grid-template-columns:1fr 1fr}.metric strong{font-size:21px}}`, ye = class extends q {
 	constructor(...e) {
@@ -1943,34 +1943,34 @@ var Oe = class extends q {
 		}) : [], T = p.filter((e) => e.at <= this.now && this.now - e.at <= 300).at(-1), E = X(T?.value != null && h.length ? [{
 			at: this.now,
 			value: T.value
-		}, ...h] : h, o, c, _, v, e), D = y.length > 1 || d.some((e) => e.at >= o && e.at <= this.now && e.value === null), O = s.filter((e) => Date.parse(e.at) / 1e3 >= o && Date.parse(e.at) / 1e3 <= c), k = O.map((e) => ({
+		}, ...h] : h, o, c, _, v, e), ee = y.length > 1 || d.some((e) => e.at >= o && e.at <= this.now && e.value === null), D = s.filter((e) => Date.parse(e.at) / 1e3 >= o && Date.parse(e.at) / 1e3 <= c), O = D.map((e) => ({
 			at: Date.parse(e.at) / 1e3,
 			value: e.high
-		})).concat([...O].reverse().map((e) => ({
+		})).concat([...D].reverse().map((e) => ({
 			at: Date.parse(e.at) / 1e3,
 			value: e.low
-		}))).map((t) => `${(t.at - o) / (c - o) * e},${180 - (t.value - _) / (v - _ || 1) * 160}`).join(" "), A = [];
+		}))).map((t) => `${(t.at - o) / (c - o) * e},${180 - (t.value - _) / (v - _ || 1) * 160}`).join(" "), k = [];
 		for (let e = 0; e < a.length; e++) {
 			let t = a[e], n = Math.min(c, t.at + 180, a[e + 1]?.at ?? this.now);
 			if (n <= o || t.at > c) continue;
-			let r = A.at(-1), i = t.shower_status ?? null;
-			r && r.shower === t.shower && r.status === i && t.at - r.end <= 300 ? r.end = n : A.push({
+			let r = k.at(-1), i = t.shower_status ?? null;
+			r && r.shower === t.shower && r.status === i && t.at - r.end <= 300 ? r.end = n : k.push({
 				at: Math.max(o, t.at),
 				end: n,
 				shower: t.shower,
 				status: i
 			});
 		}
-		let j = (e) => (/* @__PURE__ */ new Date(e * 1e3)).toLocaleString(this.locale, {
+		let A = (e) => (/* @__PURE__ */ new Date(e * 1e3)).toLocaleString(this.locale, {
 			timeZone: this.timezone,
 			weekday: "short",
 			hour: "2-digit",
 			minute: "2-digit"
-		}), M = u ? 285 : l ? 250 : 220, N = (e, t) => {
+		}), j = u ? 285 : l ? 250 : 220, M = (e, t) => {
 			let [n, r] = e.split(",");
 			return e.includes(" ") ? z`<polyline class=${t} points=${e}/>` : z`<circle class=${t} cx=${n} cy=${r} r="1.5"/>`;
 		};
-		return R`<svg viewBox=${`-42 0 ${e + 80} ${M}`} role="img" aria-label=${this.metric === "temperature" ? n("Temperatuurgrafiek", "Temperature chart") : this.metric === "water_flow" ? n("Waterdebiet", "Water flow") : n("Luchtvochtigheid", "Humidity")} @pointerleave=${() => {
+		return R`<svg viewBox=${`-42 0 ${e + 80} ${j}`} role="img" aria-label=${this.metric === "temperature" ? n("Temperatuurgrafiek", "Temperature chart") : this.metric === "water_flow" ? n("Waterdebiet", "Water flow") : n("Luchtvochtigheid", "Humidity")} @pointerleave=${() => {
 			this.hover = "";
 		}} @pointermove=${(t) => {
 			let s = t.currentTarget.getBoundingClientRect(), l = (t.clientX - s.left) / s.width * (e + 80) - 42, u = o + l / e * (c - o);
@@ -1982,7 +1982,7 @@ var Oe = class extends q {
 				}
 				let t = (e) => e == null ? "—" : new Intl.NumberFormat(this.locale, { maximumFractionDigits: 2 }).format(e) + " °C", r = e.reason ? Y(i, "reasons." + e.reason) : "", o = e.blocked && e.blocked !== e.reason && e.blocked !== "shadow" ? Y(i, "reasons." + e.blocked) : "";
 				this.hover = [
-					j(e.at),
+					A(e.at),
 					n("Gemeten", "Measured") + " " + t(e.temperature),
 					n("Thermostaat stond op", "Thermostat set to") + " " + t(e.actual),
 					n("Thermis adviseerde", "Thermis advised") + " " + t(e.desired),
@@ -1993,7 +1993,7 @@ var Oe = class extends q {
 				return;
 			}
 			let p = [...d, ...f].filter((e) => e.value !== null).sort((e, t) => Math.abs(e.at - u) - Math.abs(t.at - u))[0];
-			this.hover = p ? `${j(p.at)} · ${p.value?.toFixed(1)} ${r ? "°C" : this.metric === "water_flow" ? "L/min" : "%"}` : "";
+			this.hover = p ? `${A(p.at)} · ${p.value?.toFixed(1)} ${r ? "°C" : this.metric === "water_flow" ? "L/min" : "%"}` : "";
 		}}>
    ${[
 			0,
@@ -2002,10 +2002,10 @@ var Oe = class extends q {
 			3,
 			4
 		].map((t) => z`<line x1="0" x2=${e} y1=${20 + t * 40} y2=${20 + t * 40} stroke="currentColor" opacity=".07"/><text class="axis" x="-38" y=${24 + t * 40}>${(v - (v - _) * t / 4).toFixed(0)}</text>`)}
-   ${a.filter((e) => e.at >= o && e.at <= c && (e.shower || !r && e.heating || e.presence === !1)).map((t) => z`<rect class="event" x=${(t.at - o) / (c - o) * e} y="20" width=${Math.max(1, 60 / (c - o) * e)} height="160"><title>${t.shower ? n("Douche", "Shower") : !r && t.heating ? n("Verwarming", "Heating") : n("Afwezig", "Away")} · ${j(t.at)}</title></rect>`)}
-   ${w.map(({ from: t, to: r }) => z`<rect class="heating" x=${(t - o) / (c - o) * e} y="171" width=${(r - t) / (c - o) * e} height="9"><title>${n("Cv verwarmde", "Heating active")} · ${j(t)}–${j(r)}</title></rect>`)}
-   ${k ? z`<polygon class="band" points=${k}/>` : ""}
-   ${C.map((e) => N(e, "setpoint"))}${[...S, ...E].map((e) => N(e, "target"))}${y.map((e) => N(e, "measured"))}${x.map((e) => N(e, "predicted"))}
+   ${a.filter((e) => e.at >= o && e.at <= c && (e.shower || !r && e.heating || e.presence === !1)).map((t) => z`<rect class="event" x=${(t.at - o) / (c - o) * e} y="20" width=${Math.max(1, 60 / (c - o) * e)} height="160"><title>${t.shower ? n("Douche", "Shower") : !r && t.heating ? n("Verwarming", "Heating") : n("Afwezig", "Away")} · ${A(t.at)}</title></rect>`)}
+   ${w.map(({ from: t, to: r }) => z`<rect class="heating" x=${(t - o) / (c - o) * e} y="171" width=${(r - t) / (c - o) * e} height="9"><title>${n("Cv verwarmde", "Heating active")} · ${A(t)}–${A(r)}</title></rect>`)}
+   ${O ? z`<polygon class="band" points=${O}/>` : ""}
+   ${C.map((e) => M(e, "setpoint"))}${[...S, ...E].map((e) => M(e, "target"))}${y.map((e) => M(e, "measured"))}${x.map((e) => M(e, "predicted"))}
    <line class="now" x1=${(this.now - o) / (c - o) * e} x2=${(this.now - o) / (c - o) * e} y1="16" y2="185"/>
    ${(e < 500 ? [
 			0,
@@ -2017,11 +2017,11 @@ var Oe = class extends q {
 			2,
 			3,
 			4
-		]).map((t) => z`<text class="axis" x=${t * e / 4} y="207" text-anchor=${t === 0 ? "start" : t === 4 ? "end" : "middle"}>${j(o + (c - o) * t / 4)}</text>`)}
+		]).map((t) => z`<text class="axis" x=${t * e / 4} y="207" text-anchor=${t === 0 ? "start" : t === 4 ? "end" : "middle"}>${A(o + (c - o) * t / 4)}</text>`)}
    ${l ? z`<text class="axis" x="-38" y="239">${n("Douche", "Shower")}</text>
-   ${A.map((t) => z`<rect x=${(t.at - o) / (c - o) * e} y="226" width=${Math.max(1, (t.end - t.at) / (c - o) * e)} height="16" fill=${t.shower === !0 ? "#2082ad" : t.shower === !1 ? "#88918d" : "#ce9e30"} opacity=".55"><title>${t.shower === null ? n("Geen douchemeting", "Shower data missing") : t.shower ? n("Douche actief", "Shower active") : n("Douche uit", "Shower off")} · ${j(t.at)}</title></rect>`)}` : V}
+   ${k.map((t) => z`<rect x=${(t.at - o) / (c - o) * e} y="226" width=${Math.max(1, (t.end - t.at) / (c - o) * e)} height="16" fill=${t.shower === !0 ? "#2082ad" : t.shower === !1 ? "#88918d" : "#ce9e30"} opacity=".55"><title>${t.shower === null ? n("Geen douchemeting", "Shower data missing") : t.shower ? n("Douche actief", "Shower active") : n("Douche uit", "Shower off")} · ${A(t.at)}</title></rect>`)}` : V}
    ${u ? z`<text class="axis" x="-38" y="263">Status</text>
-   ${A.filter((e) => e.status).map((t) => z`<rect x=${(t.at - o) / (c - o) * e} y="250" width=${Math.max(1, (t.end - t.at) / (c - o) * e)} height="16" fill="#2082ad" opacity=".15"><title>${t.status} · ${j(t.at)}</title></rect>`)}` : V}
+   ${k.filter((e) => e.status).map((t) => z`<rect x=${(t.at - o) / (c - o) * e} y="250" width=${Math.max(1, (t.end - t.at) / (c - o) * e)} height="16" fill="#2082ad" opacity=".15"><title>${t.status} · ${A(t.at)}</title></rect>`)}` : V}
   </svg>
   <div class="legend">
    ${y.length ? R`<span><i></i>${n("Gemeten", "Measured")}</span>` : R`<span>${n("Geen metingen in deze periode", "No measurements in this period")}</span>`}
@@ -2029,7 +2029,7 @@ var Oe = class extends q {
    ${S.length || E.length ? R`<span><i class="goal"></i>${n("Thermis-advies", "Thermis advice")}</span>` : V}
    ${w.length ? R`<span><i class="heating-key"></i>${n("Cv verwarmde", "Heating active")}</span>` : V}
    ${x.length ? R`<span><i class="dash"></i>${n("Voorspelling met onzekerheidsmarge", "Forecast with uncertainty band")}</span>` : V}
-   ${D ? R`<span>${n("Onderbreking: geldige metingen ontbreken", "Gap: valid measurements missing")}</span>` : V}
+   ${ee ? R`<span>${n("Onderbreking: geldige metingen ontbreken", "Gap: valid measurements missing")}</span>` : V}
   </div>
   <div class="footer">${this.hover}</div>`;
 	}
@@ -2391,39 +2391,70 @@ var Ae = class extends q {
 		return e.length ? R`<section class="card learning-card">
    <h2>${this.tr("learning.title")}</h2>
    <div class="grid">${e.map((e) => {
-			let t = e.environment_model, n = e.forecast_validation, r = t?.progress, i = e.forecast_status, a = e.samples?.temperature, o = e.samples?.humidity, s = a?.value == null || !!(o?.sources.length && o.value == null), c = i === "weather_missing", l = e.forecast.length > 0, u = !t?.ready || !l || !n?.ready, d = i ? this.tr("learning.forecast_reasons." + i) : "", f = this.hass?.user?.is_admin;
+			let t = e.environment_model, n = this.lang === "nl", r = n ? {
+				heating: "Opwarming",
+				loss: "Warmteverlies",
+				wind_loss: "Windverlies",
+				cloud_solar_proxy: "Zonnewinst",
+				simple: "Eenvoudig model",
+				environment: "Woningmodel"
+			} : {
+				heating: "Heating",
+				loss: "Heat loss",
+				wind_loss: "Wind loss",
+				cloud_solar_proxy: "Solar gain",
+				simple: "Simple model",
+				environment: "Home model"
+			}, i = e.model_scores?.environment, a = e.model_scores?.[e.forecast_model ?? "environment"] ?? e.forecast_validation, o = e.decision?.blocked, s = !e.actuator || e.control_enabled === !1 ? n ? "Alleen analyse" : "Analysis only" : !e.owners || e.owners.blocked || !e.owners.reviewed || e.owners.external !== "none" ? n ? "Controleer eigenaar en andere regelaars" : "Review ownership and other controllers" : o ? this.reason(o) : this.data?.armed && this.data.control === "without_notifications" ? n ? "Automatisch actief" : "Automatic control active" : n ? "Niet vrijgegeven" : "Not armed", c = t?.progress, l = e.forecast_status, u = e.samples?.temperature, d = e.samples?.humidity, f = u?.value == null || !!(d?.sources.length && d.value == null), p = l === "weather_missing", m = e.forecast.length > 0, h = !t?.ready || !m || !a?.ready, g = l ? this.tr("learning.forecast_reasons." + l) : "", _ = this.hass?.user?.is_admin;
 			return R`<article class="learning-room">
      <h3>${e.name || e.id}</h3>
      <dl>
       <dt>${this.tr("learning.sources")}</dt>
-      <dd>${this.num(a?.value ?? e.temperature, "°C")}${o?.sources.length ? R` · ${this.num(o.value, "%")}` : V}</dd>
+      <dd>${this.num(u?.value ?? e.temperature, "°C")}${d?.sources.length ? R` · ${this.num(d.value, "%")}` : V}</dd>
       <dt>${this.tr("learning.model")}</dt>
-      <dd>${this.tr(t?.ready ? "learning.ready" : "learning.collecting")}${r ? R` · ${Y(this.lang, "learning.intervals", {
-				count: r.intervals.observed,
-				minimum: r.intervals.required
+      <dd>${this.tr(t?.ready ? "learning.ready" : "learning.collecting")}${c ? R` · ${Y(this.lang, "learning.intervals", {
+				count: c.intervals.observed,
+				minimum: c.intervals.required
 			})}` : V}</dd>
       ${t?.reason && !t.ready ? R`<dt>${this.tr("reason")}</dt><dd>${this.reason(t.reason)}</dd>` : V}
+      <dt>${n ? "Zelfstandig regelen" : "Automatic control"}</dt>
+      <dd>${s} · ${n ? "Na herstart opnieuw vrijgeven" : "Re-arm after restart"}</dd>
+      <dt>${n ? "Controle huidig advies" : "Current proposal check"}</dt>
+      <dd>${e.control_check?.would_send ? n ? "Uitvoerbaar bij vrijgave" : "Eligible if armed" : e.control_check?.blocked ? this.reason(e.control_check.blocked) : n ? "Geen toetsbaar advies" : "No proposal to check"}</dd>
+      <dt>${n ? "Woningmodel getoetst" : "Home model validation"}</dt>
+      <dd>${t?.ready && i?.ready && e.forecast_model === "environment" ? n ? "Voldoende vergelijkingen" : "Sufficient comparisons" : n ? "Nog onvoldoende bewijs" : "Insufficient evidence"}</dd>
+      <dt>${n ? "Meetvenster" : "Measurement window"}</dt>
+      <dd>10–15 min${t?.tau_seconds == null ? V : R` · ${n ? "Thermische tijdconstante" : "Thermal time constant"} ${t.tau_seconds / 60} min`}</dd>
+      ${t?.violations?.length ? R`<dt>${n ? "Afgekeurde waarden" : "Rejected values"}</dt><dd>
+       <details><summary>${r[t.violations[0].feature]} · ${n ? "bekijk grenzen" : "show limits"}</summary>
+       ${t.violations.map((e) => R`<p>${e.features.map((e) => r[e]).join(" + ")} · τ ${e.tau_minutes} min<br>
+        ${r[e.feature]} = ${e.value?.toPrecision(4) ?? "—"} · 0 ${["loss", "heating"].includes(e.feature) ? "<" : "≤"} x ≤ ${e.maximum}</p>`)}
+       </details></dd>` : V}
       <dt>${this.tr("learning.forecast")}</dt>
-      <dd>${this.tr(l ? "learning.available" : "learning.waiting")}${!l && d && d !== "learning.forecast_reasons." + i ? R` · ${d}` : V}</dd>
+      <dd>${this.tr(m ? "learning.available" : "learning.waiting")}${!m && g && g !== "learning.forecast_reasons." + l ? R` · ${g}` : V}</dd>
+      ${e.model_scores ? Object.entries(e.model_scores).map(([t, i]) => R`
+       <dt>${r[t]}${e.forecast_model === t ? n ? " · in gebruik" : " · in use" : ""}</dt>
+       <dd>${i.samples} / 30 · ${i.mae == null ? this.tr("learning.validation_empty") : Y(this.lang, "learning.validation_error", { error: this.num(i.mae, i.unit) })}</dd>`) : R`
       <dt>${this.tr("learning.validation")}</dt>
-      <dd>${n?.samples ? Y(this.lang, "learning.validation_count", {
-				count: n.samples,
-				minimum: n.minimum ?? 30
+      <dd>${a?.samples ? Y(this.lang, "learning.validation_count", {
+				count: a.samples,
+				minimum: a.minimum ?? 30
 			}) : this.tr("learning.validation_empty")}
-       ${n?.samples ? R` · ${Y(this.lang, "learning.validation_error", { error: this.num(n.mae, n.unit) })}` : V}</dd>
+       ${a?.samples ? R` · ${Y(this.lang, "learning.validation_error", { error: this.num(a.mae, a.unit) })}` : V}</dd>
+      `}
      </dl>
      ${e.learning_start ? R`<p class="muted">${Y(this.lang, "learning.started." + e.learning_start.reason, { date: this.clock(e.learning_start.at) })}</p>` : V}
-     ${s || c || u ? R`
+     ${f || p || h ? R`
       <div class="learning-actions"><strong>${this.tr("learning.next")}</strong>
-       ${s ? R`<p>${this.tr("learning.room_source_missing")}
-        ${f ? R`<button @click=${() => this.openLearningSettings("zones")}>${this.tr("learning.open_room_sources")}</button>` : V}</p>` : V}
-       ${c ? R`<p>${this.tr("learning.weather_missing")}
-        ${f ? R`<button @click=${() => this.openLearningSettings("sources")}>${this.tr("learning.open_weather")}</button>` : V}</p>` : V}
-       ${!s && !c && u ? R`<p>${this.tr(t?.ready ? l ? "learning.wait_for_validation" : "learning.wait_for_forecast" : "learning.wait_for_model")}</p>` : V}
+       ${f ? R`<p>${this.tr("learning.room_source_missing")}
+        ${_ ? R`<button @click=${() => this.openLearningSettings("zones")}>${this.tr("learning.open_room_sources")}</button>` : V}</p>` : V}
+       ${p ? R`<p>${this.tr("learning.weather_missing")}
+        ${_ ? R`<button @click=${() => this.openLearningSettings("sources")}>${this.tr("learning.open_weather")}</button>` : V}</p>` : V}
+       ${!f && !p && t?.violations?.length ? R`<p>${n ? "Controleer of cv-activiteit en kamertemperatuur bij dezelfde ruimte horen. Bekijk de afgekeurde waarden hierboven." : "Check the room temperature and heating source against the rejected values above."}</p>` : !f && !p && h ? R`<p>${this.tr(t?.ready ? m ? "learning.wait_for_validation" : "learning.wait_for_forecast" : "learning.wait_for_model")}</p>` : V}
       </div>` : V}
-     ${r ? R`<details class="source-summary">
+     ${c ? R`<details class="source-summary">
       <summary>${this.tr("learning.details")}</summary>
-      <ul>${Object.entries(r).map(([e, t]) => R`<li>
+      <ul>${Object.entries(c).map(([e, t]) => R`<li>
        ${this.tr("learning.criteria." + e)} · ${this.num(t.observed)} / ${this.num(t.required)}
        ${t.observed >= t.required ? " ✓" : ""}
       </li>`)} </ul>

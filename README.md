@@ -76,3 +76,10 @@ Actual panel bundle rendered with fictitious test observations, not the live hou
 ![Local panel preview](docs/screenshots/desktop-light.png)
 
 [Validation evidence](docs/VALIDATION.md)
+
+
+## Interpreting learning and control
+
+Plan shows a dry run of the current proposal separately from control authority and forecast quality. The integration checks actual commands again. Re-arm after restarting Home Assistant.
+
+The response model integrates heating time over 10–15 minute windows. It compares immediate output with exponential heating and cooling responses of 5 and 10 minutes, requiring a reduction of more than 5% in residual error to replace a valid simpler fit. Rejected coefficients retain their values and limits. Forecasts are scored separately against later observations. Thirty comparisons indicate coverage only. Historical forecasts without model labels are excluded from both scores.
