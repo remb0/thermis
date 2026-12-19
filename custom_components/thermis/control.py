@@ -23,6 +23,8 @@ class Control:
     async_request_refresh: Any
     async_update_listeners: Any
     request: Any
+    dispatch_lock: Any
+    _request_locked: Any
     practice: Any
 
     def init_control(self):
@@ -113,13 +115,17 @@ class Control:
                             "title": DOMAIN.upper()
                             + (" · Simulatieadvies" if automatic_preview else " · Shadow-test" if simulation else " · Voorstel"),
                             "message": proposal_message(zone, proposal)
+                            + f"\nGeldig tot: {dt_util.as_local(dt_util.utc_from_timestamp(proposal['expires'])):%H:%M}"
                             if DOMAIN == "thermis"
                             else f"{proposal['name']}: {proposal['value']} %",
                             "data": {
                                 "tag": DOMAIN + "_" + zone_id,
                                 "actions": [
-                                    {"action": prefix + "accept", "title": "Simuleren" if simulation else "Uitvoeren"},
-                                    {"action": prefix + "skip", "title": "Overslaan"},
+                                    {"action": prefix + "skip", "title": "Negeren"},
+                                    {
+                                        "action": prefix + "accept",
+                                        "title": "Simuleren" if simulation and not automatic_preview else "Advies volgen",
+                                    },
                                 ],
                             },
                         },
@@ -143,7 +149,7 @@ class Control:
                 raise HomeAssistantError("proposal_expired")
             if proposal["simulation"] and not proposal.get("automatic_preview"):
                 self.practice["accepted" if choice == "accept" else "skipped"] = {"at": now.isoformat(), "verified": True, "via": via}
-            if choice == "skip" or proposal["simulation"]:
+            if choice == "skip" or proposal["simulation"] and not proposal.get("automatic_preview"):
                 self.note(
                     "proposal_skipped" if choice == "skip" else "proposal_simulated",
                     zone=proposal["zone"],
@@ -152,22 +158,25 @@ class Control:
                 )
                 self.async_update_listeners()
                 return {"sent": False, "blocked": "skipped" if choice == "skip" else "simulation"}
-            if self.control != "with_notifications" or not self.gate.armed:
+            manual_shadow = proposal["simulation"] and proposal.get("automatic_preview") and self.control == "shadow"
+            if not manual_shadow and (self.control != "with_notifications" or not self.gate.armed):
                 raise HomeAssistantError("not_armed")
             # Refresh every source and re-evaluate the exact proposal immediately before dispatch.
             self.proposal_recent[proposal["zone"]] = (proposal["value"], now.timestamp())
             await self.async_request_refresh()
-            zone = next((z for z in (self.data or {}).get("zones", []) if z["id"] == proposal["zone"]), None)
-            if proposal["expires"] <= dt_util.utcnow().timestamp() or proposal["epoch"] != self.control_epoch:
-                raise HomeAssistantError("proposal_expired")
-            if (
-                zone is None
-                or zone["decision"].get("desired") != proposal["value"]
-                or zone["decision"].get("hvac_mode") != proposal.get("hvac_mode")
-            ):
-                raise HomeAssistantError("proposal_changed")
-            self.note("proposal_accepted", zone=proposal["zone"], via=via, simulation=False)
-            return await self.request(proposal["zone"], proposal["value"], approved=True)
+            async with self.dispatch_lock:
+                zone = next((z for z in (self.data or {}).get("zones", []) if z["id"] == proposal["zone"]), None)
+                if proposal["expires"] <= dt_util.utcnow().timestamp() or proposal["epoch"] != self.control_epoch:
+                    raise HomeAssistantError("proposal_expired")
+                if (
+                    zone is None
+                    or zone["decision"].get("desired") != proposal["value"]
+                    or zone["decision"].get("hvac_mode") != proposal.get("hvac_mode")
+                ):
+                    raise HomeAssistantError("proposal_changed")
+                self.note("proposal_accepted", zone=proposal["zone"], via=via, simulation=False)
+                # Local authority for this consumed token only; never arm the coordinator.
+                return await self._request_locked(proposal["zone"], proposal["value"], approved=True, manual_shadow=manual_shadow)
 
     async def process_control(self, data):
         if not self.gate.armed:
@@ -263,8 +272,22 @@ class Control:
             if len(parts) != 2:
                 return
             try:
-                await self.respond(*parts, via="phone")
+                result = await self.respond(*parts, via="phone")
+                reason = result.get("blocked")
+                message = "✅ Advies naar de thermostaat verstuurd."
+                if reason:
+                    from .core.reason_labels import REASONS
+
+                    message = "⏭️ Advies genegeerd." if reason == "skipped" else "⚠️ Niet uitgevoerd: " + REASONS.get(reason, reason)
             except HomeAssistantError as err:
                 self.note("proposal_rejected", reason=str(err))
+                message = "⚠️ Niet uitgevoerd: het advies is verlopen of gewijzigd. Bekijk het actuele advies in Thermis."
+            service = self.settings["notification_service"]
+            domain, _, name = service.partition(".")
+            if domain == "notify" and name.startswith("mobile_app_") and self.hass.services.has_service(domain, name):
+                try:
+                    await self.hass.services.async_call(domain, name, {"title": "THERMIS · Resultaat", "message": message}, blocking=True)
+                except HomeAssistantError:
+                    self.note("notification_delivery_failed")
 
         self.unsub_notification = self.hass.bus.async_listen("mobile_app_notification_action", receive)

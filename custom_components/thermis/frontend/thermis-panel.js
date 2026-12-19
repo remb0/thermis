@@ -2983,7 +2983,7 @@ var Ae = class extends q {
   ${(e.proposals ?? []).map((e) => R`<section class="card"><h3>${e.simulation ? this.tr("simulation") : this.tr("proposal")} · ${e.name}</h3><p>${this.num(e.value, "°C")} ${e.hvac_mode ?? ""} · ${this.tr("expires")}: ${(/* @__PURE__ */ new Date(e.expires * 1e3)).toLocaleString(this.lang)}</p>${this.hass?.user?.is_admin ? R`<div class="actions"><button ?disabled=${this.busy} @click=${() => this.mutate("respond", {
 			id: e.id,
 			choice: "accept"
-		})}>${this.tr(e.simulation ? "simulate" : "execute")}</button><button ?disabled=${this.busy} @click=${() => this.mutate("respond", {
+		})}>${this.tr(e.automatic_preview ? "apply" : e.simulation ? "simulate" : "execute")}</button><button ?disabled=${this.busy} @click=${() => this.mutate("respond", {
 			id: e.id,
 			choice: "skip"
 		})}>${this.tr("skip")}</button></div>` : V}</section>`)}`;

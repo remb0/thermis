@@ -159,8 +159,8 @@ async def test_phone_notification_contains_single_use_actions(hass):
     c.settings["notification_service"] = "notify.mobile_app_example"
     proposal = await c.create_proposal("living", simulation=True)
     assert len(calls) == 1
-    assert calls[0]["data"]["actions"][0]["action"].endswith(proposal["id"] + ":accept")
-    assert calls[0]["data"]["actions"][0]["title"] == "Simuleren"
+    assert calls[0]["data"]["actions"][1]["action"].endswith(proposal["id"] + ":accept")
+    assert calls[0]["data"]["actions"][1]["title"] == "Simuleren"
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -175,7 +175,7 @@ def test_datetime_ha_zone_dst_and_clear():
         assert normalize_dates({"vacation_start": ""})["vacation_start"] == ""
 
 
-async def test_shadow_advice_sends_once_and_can_only_simulate(hass):
+async def test_shadow_advice_sends_once_and_rejects_changed_target(hass):
     entry = await setup(hass)
     c = entry.runtime_data
     notify = AsyncMock()
@@ -184,13 +184,105 @@ async def test_shadow_advice_sends_once_and_can_only_simulate(hass):
     zone = {**c.data["zones"][0], "decision": {"actual": 19, "desired": 20, "blocked": "competing_controller"}}
     data = {**c.data, "zones": [zone]}
 
-    with patch.object(c, "request", new_callable=AsyncMock) as request:
+    with patch.object(c, "_request_locked", new_callable=AsyncMock) as request:
         await c.process_control(data)
         await c.process_control({**data, "timestamp": data["timestamp"] + 3600})
         notify.assert_awaited_once()
         proposal = next(iter(c.proposals.values()))
         assert proposal["delivery"] == "phone_service_accepted"
         assert not c.practice
-        assert (await c.respond(proposal["id"], "accept"))["blocked"] == "simulation"
+
+        async def changed():
+            fresh = {**zone, "decision": {**zone["decision"], "desired": proposal["value"] + 1}}
+            c.data = {**data, "zones": [fresh]}
+
+        with patch.object(c, "async_request_refresh", side_effect=changed), pytest.raises(HomeAssistantError, match="proposal_changed"):
+            await c.respond(proposal["id"], "accept")
         request.assert_not_awaited()
         assert c.gate.armed is False
+
+
+async def test_shadow_advice_accept_sends_once_without_arming(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    await c.async_refresh()
+    calls = []
+
+    async def physical(call):
+        calls.append(call.data)
+
+    hass.services.async_register("climate", "set_temperature", physical)
+    proposal = await c.create_proposal("living", simulation=True, automatic_preview=True)
+    result = await c.respond(proposal["id"], "accept", via="phone")
+    assert result["sent"], result
+    assert len(calls) == 1
+    assert calls[0]["temperature"] == proposal["value"]
+    assert c.control == "shadow" and c.mode == "shadow" and not c.gate.armed
+    with pytest.raises(HomeAssistantError, match="proposal_expired"):
+        await c.respond(proposal["id"], "accept", via="phone")
+    assert not (await c.request("living", proposal["value"]))["sent"]
+    assert len(calls) == 1
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_shadow_advice_skip_never_dispatches(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    proposal = await c.create_proposal("living", simulation=True, automatic_preview=True)
+    with patch.object(c, "_request_locked", new_callable=AsyncMock) as send:
+        assert (await c.respond(proposal["id"], "skip"))["blocked"] == "skipped"
+        send.assert_not_awaited()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("blocker", ["open_window", "manual_control", "competing_controller", "sensor_unavailable_or_stale"])
+async def test_manual_shadow_keeps_safety_blockers(hass, blocker):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    with patch.object(c, "async_request_refresh", new_callable=AsyncMock):
+        c.data["zones"][0]["decision"]["blocked"] = blocker
+        proposal = await c.create_proposal("living", simulation=True, automatic_preview=True)
+        with patch("homeassistant.core.ServiceRegistry.async_call", new_callable=AsyncMock) as send:
+            result = await c.respond(proposal["id"], "accept")
+            assert not result["sent"]
+            send.assert_not_awaited()
+    assert not c.gate.armed and c.control == "shadow"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_phone_advice_payload_and_execution_receipt(hass):
+    from homeassistant.core import Context
+    from pytest_homeassistant_custom_component.common import MockUser
+
+    entry = await setup(hass)
+    c = entry.runtime_data
+    notifications, commands = [], []
+
+    async def notify(call):
+        notifications.append(call.data)
+
+    async def physical(call):
+        commands.append(call.data)
+
+    hass.services.async_register("notify", "mobile_app_test", notify)
+    hass.services.async_register("climate", "set_temperature", physical)
+    c.settings["notification_service"] = "notify.mobile_app_test"
+    await c.create_proposal("living", simulation=True, automatic_preview=True)
+    message = notifications[0]["message"]
+    assert all(
+        label in message
+        for label in ("Gemeten temperatuur:", "Thermostaat ingesteld:", "Advies Thermis:", "Simulatiemodus blijft aan", "Geldig tot:")
+    )
+    actions = notifications[0]["data"]["actions"]
+    assert [a["title"] for a in actions] == ["Negeren", "Advies volgen"]
+    non_admin = MockUser(is_owner=False).add_to_hass(hass)
+    hass.bus.async_fire("mobile_app_notification_action", {"action": actions[1]["action"]}, context=Context(user_id=non_admin.id))
+    await hass.async_block_till_done()
+    assert not commands and len(notifications) == 1
+    user = MockUser(is_owner=True).add_to_hass(hass)
+    hass.bus.async_fire("mobile_app_notification_action", {"action": actions[1]["action"]}, context=Context(user_id=user.id))
+    await hass.async_block_till_done()
+    assert len(commands) == 1
+    assert notifications[-1]["message"] == "✅ Advies naar de thermostaat verstuurd."
+    assert not c.gate.armed and c.control == "shadow"
+    await hass.config_entries.async_unload(entry.entry_id)

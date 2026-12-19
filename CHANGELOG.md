@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Show measured temperature, current thermostat target, recommended target, reason and validity in heating advice notifications.
+- Offer Negeren and Advies volgen; accepting a live simulation advice grants single-use authority without enabling automatic control. Keep the dedicated Shadow-test non-physical.
+- Recheck the proposal and retain all source, window, manual hold, competing-controller, device-limit and switching-interval checks.
+
 ## v0.6.0-beta.12
 
 - Learn over non-overlapping 10–15 minute windows regardless of sensor precision. Integrate partial heating cycles and compare immediate response with 5 and 10 minute thermal time constants.

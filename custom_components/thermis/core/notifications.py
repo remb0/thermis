@@ -38,7 +38,9 @@ def proposal_message(zone, proposal):
         lines.append("Uitvoering geblokkeerd: zeggenschap over de thermostaat is nog niet vrijgegeven.")
     elif blocked not in (None, "shadow", "approval_required"):
         lines.append(f"Uitvoering geblokkeerd: {blocked}.")
-    if proposal.get("simulation"):
+    if proposal.get("automatic_preview"):
+        lines.append("Advies volgen voert dit één keer echt uit. Simulatiemodus blijft aan.")
+    elif proposal.get("simulation"):
         lines.append("Simulatie: Simuleren registreert je keuze en verandert de thermostaat niet.")
     else:
         lines.append("Uitvoeren past het advies alleen toe als de veiligheidscontroles slagen.")

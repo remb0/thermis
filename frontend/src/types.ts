@@ -18,7 +18,7 @@ import type {AircoData} from './airco';
 export interface State { state:string; attributes:Record<string,unknown>; }
 export interface HA {language:string; themes?:{darkMode?:boolean};user?:{is_admin:boolean};states:Record<string,State>;callWS<T>(msg:Record<string,unknown>):Promise<T>;}
 export interface SampleGroup {spread?:number;confidence?:number;quality?:string;value:number|null;peak:number|null;valid_sources:number;required_sources:number;sources:{entity:string;name:string;value:number|null;age_seconds:number|null;maximum_age_seconds:number;included:boolean;flags?:string[];identity_quality?:string}[];}
-export interface Proposal {hvac_mode?:string;id:string;zone:string;name:string;value:number;expires:number;simulation:boolean;}
+export interface Proposal {automatic_preview?:boolean;hvac_mode?:string;id:string;zone:string;name:string;value:number;expires:number;simulation:boolean;}
 export type LearningCriterion = 'intervals' | 'heating' | 'idle' | 'hours' | 'temperature_range';
 export interface Zone {
  external_check?:{exposed:string[];nest?:{online:boolean;schedule:string;preset?:string;flags:Record<string,string>}|null}|null;
