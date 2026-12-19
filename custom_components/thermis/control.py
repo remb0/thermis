@@ -115,6 +115,7 @@ class Control:
                             "title": DOMAIN.upper()
                             + (" · Simulatieadvies" if automatic_preview else " · Shadow-test" if simulation else " · Voorstel"),
                             "message": proposal_message(zone, proposal)
+                            + f"\nGeldig tot: {dt_util.as_local(dt_util.utc_from_timestamp(proposal['expires'])):%H:%M}"
                             if DOMAIN == "thermis"
                             else f"{proposal['name']}: {proposal['value']} %",
                             "data": {

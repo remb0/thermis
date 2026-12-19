@@ -270,7 +270,8 @@ async def test_phone_advice_payload_and_execution_receipt(hass):
     await c.create_proposal("living", simulation=True, automatic_preview=True)
     message = notifications[0]["message"]
     assert all(
-        label in message for label in ("Gemeten temperatuur:", "Thermostaat ingesteld:", "Advies Thermis:", "Simulatiemodus blijft aan")
+        label in message
+        for label in ("Gemeten temperatuur:", "Thermostaat ingesteld:", "Advies Thermis:", "Simulatiemodus blijft aan", "Geldig tot:")
     )
     actions = notifications[0]["data"]["actions"]
     assert [a["title"] for a in actions] == ["Negeren", "Advies volgen"]
