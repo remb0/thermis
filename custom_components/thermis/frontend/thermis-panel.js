@@ -223,7 +223,7 @@ var C = class extends HTMLElement {
 		}
 		let e = !1, t = this._$AL;
 		try {
-			e = this.shouldUpdate(t), e ? (this.willUpdate(t), this._$EO?.forEach((e) => e.hostUpdate?.()), this.update(t)) : this._$EM();
+			(e = this.shouldUpdate(t)) ? (this.willUpdate(t), this._$EO?.forEach((e) => e.hostUpdate?.()), this.update(t)) : this._$EM();
 		} catch (t) {
 			throw e = !1, this._$EM(), t;
 		}
@@ -253,7 +253,8 @@ var C = class extends HTMLElement {
 };
 C.elementStyles = [], C.shadowRootOptions = { mode: "open" }, C[y("elementProperties")] = /* @__PURE__ */ new Map(), C[y("finalized")] = /* @__PURE__ */ new Map(), v?.({ ReactiveElement: C }), (h.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var w = globalThis, T = (e) => e, E = w.trustedTypes, ee = E ? E.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, D = "$lit$", O = `lit$${Math.random().toFixed(9).slice(2)}$`, k = "?" + O, A = `<${k}>`, j = document, M = () => j.createComment(""), N = (e) => e === null || typeof e != "object" && typeof e != "function", P = Array.isArray, te = (e) => P(e) || typeof e?.[Symbol.iterator] == "function", F = "[ 	\n\f\r]", I = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ne = /-->/g, re = />/g, L = RegExp(`>|${F}(?:([^\\s"'>=/]+)(${F}*=${F}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), ie = /'/g, ae = /"/g, oe = /^(?:script|style|textarea|title)$/i, se = (e) => (t, ...n) => ({
+var w = globalThis, T = (e) => e, E = w.trustedTypes, ee = E ? E.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, D = "$lit$", O = `lit$${Math.random().toFixed(9).slice(2)}$`, k = "?" + O, A = `<${k}>`, j = document, M = () => j.createComment(""), N = (e) => e === null || typeof e != "object" && typeof e != "function", P = Array.isArray, te = (e) => P(e) || typeof e?.[Symbol.iterator] == "function", F = "[ 	\n\f\r]", I = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ne = /-->/g, re = />/g, L = RegExp(`>|${F}(?:([^\\s"'>=/]+)(${F}*=${F}*(?:[^ 	
+\r"'\`<>=]|("|')|))|$)`, "g"), ie = /'/g, ae = /"/g, oe = /^(?:script|style|textarea|title)$/i, se = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
@@ -266,7 +267,7 @@ var ue = (e, t) => {
 	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = I;
 	for (let t = 0; t < n; t++) {
 		let n = e[t], s, c, l = -1, u = 0;
-		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === I ? c[1] === "!--" ? o = ne : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = L) : (oe.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = L) : o = re : o === L ? c[0] === ">" ? (o = i ?? I, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? L : c[3] === "\"" ? ae : ie) : o === ae || o === ie ? o = L : o === ne || o === re ? o = I : (o = L, i = void 0);
+		for (; u < n.length && (o.lastIndex = u, (c = o.exec(n)) !== null);) u = o.lastIndex, o === I ? c[1] === "!--" ? o = ne : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = L) : (oe.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = L) : o = re : o === L ? c[0] === ">" ? (o = i ?? I, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? L : c[3] === "\"" ? ae : ie) : o === ae || o === ie ? o = L : o === ne || o === re ? o = I : (o = L, i = void 0);
 		let d = o === L && e[t + 1].startsWith("/>") ? " " : "";
 		a += o === I ? n + A : l >= 0 ? (r.push(s), n.slice(0, l) + D + n.slice(l) + O + d) : n + O + (l === -2 ? t : d);
 	}
@@ -289,7 +290,7 @@ var ue = (e, t) => {
 						index: a,
 						name: r[2],
 						strings: n,
-						ctor: r[1] === "." ? fe : r[1] === "?" ? pe : r[1] === "@" ? me : K
+						ctor: r[1] === "." ? et : r[1] === "?" ? tt : r[1] === "@" ? nt : K
 					}), i.removeAttribute(e);
 				} else e.startsWith(O) && (c.push({
 					type: 6,
@@ -330,7 +331,7 @@ var ue = (e, t) => {
 function W(e, t, n = e, r) {
 	if (t === B) return t;
 	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = N(t) ? void 0 : t._$litDirective$;
-	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = W(e, i._$AS(e, t.values), i, r)), t;
+	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e))._$AT(e, n, r), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = W(e, i._$AS(e, t.values), i, r)), t;
 }
 var de = class {
 	constructor(e, t) {
@@ -349,7 +350,7 @@ var de = class {
 		for (; s !== void 0;) {
 			if (a === s.index) {
 				let t;
-				s.type === 2 ? t = new G(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new he(i, this, e)), this._$AV.push(t), s = n[++o];
+				s.type === 2 ? t = new G(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new rt(i, this, e)), this._$AV.push(t), s = n[++o];
 			}
 			a !== s?.index && (i = H.nextNode(), a++);
 		}
@@ -427,31 +428,31 @@ var de = class {
 	}
 	_$AI(e, t = this, n, r) {
 		let i = this.strings, a = !1;
-		if (i === void 0) e = W(this, e, t, 0), a = !N(e) || e !== this._$AH && e !== B, a && (this._$AH = e);
+		if (i === void 0) e = W(this, e, t, 0), (a = !N(e) || e !== this._$AH && e !== B) && (this._$AH = e);
 		else {
 			let r = e, o, s;
-			for (e = i[0], o = 0; o < i.length - 1; o++) s = W(this, r[n + o], t, o), s === B && (s = this._$AH[o]), a ||= !N(s) || s !== this._$AH[o], s === V ? e = V : e !== V && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
+			for (e = i[0], o = 0; o < i.length - 1; o++) (s = W(this, r[n + o], t, o)) === B && (s = this._$AH[o]), a ||= !N(s) || s !== this._$AH[o], s === V ? e = V : e !== V && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
 		}
 		a && !r && this.j(e);
 	}
 	j(e) {
 		e === V ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 	}
-}, fe = class extends K {
+}, et = class extends K {
 	constructor() {
 		super(...arguments), this.type = 3;
 	}
 	j(e) {
 		this.element[this.name] = e === V ? void 0 : e;
 	}
-}, pe = class extends K {
+}, tt = class extends K {
 	constructor() {
 		super(...arguments), this.type = 4;
 	}
 	j(e) {
 		this.element.toggleAttribute(this.name, !!e && e !== V);
 	}
-}, me = class extends K {
+}, nt = class extends K {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i), this.type = 5;
 	}
@@ -463,7 +464,7 @@ var de = class {
 	handleEvent(e) {
 		typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 	}
-}, he = class {
+}, rt = class {
 	constructor(e, t, n) {
 		this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 	}
@@ -475,14 +476,14 @@ var de = class {
 	}
 };
 (0, w.litHtmlPolyfillSupport)?.(U, G), (w.litHtmlVersions ??= []).push("3.3.3");
-var ge = (e, t, n) => {
+var it = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
 		let e = n?.renderBefore ?? null;
 		r._$litPart$ = i = new G(t.insertBefore(M(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, _e = globalThis, q = class extends C {
+}, at = globalThis, q = class extends C {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -492,7 +493,7 @@ var ge = (e, t, n) => {
 	}
 	update(e) {
 		let t = this.render();
-		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = ge(t, this.renderRoot, this.renderOptions);
+		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = it(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -504,9 +505,9 @@ var ge = (e, t, n) => {
 		return B;
 	}
 };
-q._$litElement$ = !0, q.finalized = !0, _e.litElementHydrateSupport?.({ LitElement: q }), (0, _e.litElementPolyfillSupport)?.({ LitElement: q }), (_e.litElementVersions ??= []).push("4.2.2");
+q._$litElement$ = !0, q.finalized = !0, at.litElementHydrateSupport?.({ LitElement: q }), (0, at.litElementPolyfillSupport)?.({ LitElement: q }), (at.litElementVersions ??= []).push("4.2.2");
 // src/airco.ts
-var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:border-box}.card{border:1px solid var(--z-border);border-radius:20px;background:var(--z-card);padding:24px;margin:0 0 20px;min-width:0}h2{font-size:22px;margin:0 0 12px}h3{margin:0 0 12px}.muted,small{color:var(--z-muted);line-height:1.6}p{line-height:1.6}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}.metric{border:1px solid var(--z-border);border-radius:12px;padding:14px}.metric strong{display:block;font-size:25px;margin-top:8px}label{display:block;font-size:14px}input,select,button{font:inherit;color:var(--z-text);background:var(--z-bg);border:1px solid var(--z-border);border-radius:9px;padding:10px;min-height:44px;max-width:100%}button{cursor:pointer}button.primary{background:var(--z-text);color:var(--z-on-text)}input[type=checkbox]{min-height:18px;width:18px;accent-color:var(--z-charge)}button:hover{border-color:var(--z-charge)}.days{display:flex;gap:8px;flex-wrap:wrap}.days label{display:flex;gap:3px;align-items:center}.info{border-left:3px solid var(--z-charge);background:var(--z-info-bg);padding:12px 16px;border-radius:8px}.state{display:inline-block;padding:5px 10px;border-radius:8px;background:var(--z-info-bg)}.state.dry{background:var(--z-good-bg)}.state.off{background:var(--z-track)}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--z-border)}a{color:var(--z-charge)}svg{width:100%;height:auto}.axis{fill:var(--z-muted);font:12px Inter,system-ui}.cool{stroke:var(--z-charge,#1f5fc4)}.humid{stroke:var(--z-export,#16917a)}.line{fill:none;stroke-width:2}.forecast{stroke-dasharray:5 4}.editor{border-top:1px solid var(--z-border);padding-top:20px;margin-top:20px}ha-selector{display:block;min-width:190px}details>summary{cursor:pointer;color:var(--z-charge)}@media(max-width:600px){.card{padding:18px}.row>*{max-width:100%}.grid{grid-template-columns:1fr 1fr}.metric strong{font-size:21px}}`, ye = class extends q {
+var ot = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:border-box}.card{border:1px solid var(--z-border);border-radius:20px;background:var(--z-card);padding:24px;margin:0 0 20px;min-width:0}h2{font-size:22px;margin:0 0 12px}h3{margin:0 0 12px}.muted,small{color:var(--z-muted);line-height:1.6}p{line-height:1.6}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}.metric{border:1px solid var(--z-border);border-radius:12px;padding:14px}.metric strong{display:block;font-size:25px;margin-top:8px}label{display:block;font-size:14px}input,select,button{font:inherit;color:var(--z-text);background:var(--z-bg);border:1px solid var(--z-border);border-radius:9px;padding:10px;min-height:44px;max-width:100%}button{cursor:pointer}button.primary{background:var(--z-text);color:var(--z-on-text)}input[type=checkbox]{min-height:18px;width:18px;accent-color:var(--z-charge)}button:hover{border-color:var(--z-charge)}.days{display:flex;gap:8px;flex-wrap:wrap}.days label{display:flex;gap:3px;align-items:center}.info{border-left:3px solid var(--z-charge);background:var(--z-info-bg);padding:12px 16px;border-radius:8px}.state{display:inline-block;padding:5px 10px;border-radius:8px;background:var(--z-info-bg)}.state.dry{background:var(--z-good-bg)}.state.off{background:var(--z-track)}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--z-border)}a{color:var(--z-charge)}svg{width:100%;height:auto}.axis{fill:var(--z-muted);font:12px Inter,system-ui}.cool{stroke:var(--z-charge,#1f5fc4)}.humid{stroke:var(--z-export,#16917a)}.line{fill:none;stroke-width:2}.forecast{stroke-dasharray:5 4}.editor{border-top:1px solid var(--z-border);padding-top:20px;margin-top:20px}ha-selector{display:block;min-width:190px}details>summary{cursor:pointer;color:var(--z-charge)}@media(max-width:600px){.card{padding:18px}.row>*{max-width:100%}.grid{grid-template-columns:1fr 1fr}.metric strong{font-size:21px}}`, st = class extends q {
 	constructor(...e) {
 		super(...e), this.locale = "nl", this.timezone = "Europe/Amsterdam", this.controls = {}, this.authority = "shadow", this.plotWidth = 800;
 	}
@@ -530,7 +531,7 @@ var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:bor
 		super.disconnectedCallback(), this.resize?.disconnect();
 	}
 	static {
-		this.styles = ve;
+		this.styles = ot;
 	}
 	tr(e, t) {
 		return this.locale.startsWith("nl") ? e : t;
@@ -679,7 +680,7 @@ var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:bor
 		})}>${this.tr("Overslaan", "Skip")}</button></div>` : V}</section>`)}
  <section class="card"><h3>${this.tr("Airco spreadsheet", "AC spreadsheet")}</h3><p>${e.log?.worksheet ?? "—"} · ${this.tr("Bevestigd", "Confirmed")}: ${e.log?.sent ?? 0} · ${this.tr("Wachtrij/onzeker", "Queued/uncertain")}: ${e.log?.pending ?? 0}</p>${e.log?.url?.startsWith("https://docs.google.com/spreadsheets/d/") ? R`<a href=${e.log.url} target="_blank" rel="noopener">${this.tr("Open aircolog", "Open AC log")}</a>` : V}</section>`;
 	}
-}, be = class extends q {
+}, ct = class extends q {
 	constructor(...e) {
 		super(...e), this.value = [], this.zones = [], this.locale = "nl";
 	}
@@ -692,7 +693,7 @@ var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:bor
 		};
 	}
 	static {
-		this.styles = ve;
+		this.styles = ot;
 	}
 	tr(e, t) {
 		return this.locale.startsWith("nl") ? e : t;
@@ -787,13 +788,13 @@ var ve = o`:host{display:block;color:var(--z-text);font:inherit}*{box-sizing:bor
 		}])}>+ Airco</button>`;
 	}
 };
-customElements.get("thermis-airco-page") || customElements.define("thermis-airco-page", ye), customElements.get("thermis-airco-editor") || customElements.define("thermis-airco-editor", be);
+customElements.get("thermis-airco-page") || customElements.define("thermis-airco-page", st), customElements.get("thermis-airco-editor") || customElements.define("thermis-airco-editor", ct);
 // src/brand.ts
-function xe(e) {
+function lt(e) {
 	return e === "thermis" ? z`<svg class="brand-mark" viewBox="0 0 40 40" role="img" aria-label="THERMIS logo"><path d="M22 3c3 10-7 12-4 20 1-4 4-6 7-8 0 5 8 8 7 15C30 42 7 39 8 26 8 16 19 14 22 3Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 24c-7 7-4 12 1 12 6 0 7-7 2-10" fill="currentColor" opacity=".55"/></svg>` : z`<svg class="brand-mark" viewBox="0 0 40 40" role="img" aria-label="AERIS logo"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 15h23c10 0 10-12 3-12-5 0-7 5-4 7"/><path d="M6 22h26c9 0 9 13 1 13-5 0-7-5-4-7"/><path d="M2 29h15c7 0 7 8 1 8"/></g></svg>`;
 }
 // src/shell-style.ts
-var Se = o`
+var ut = o`
 :host{font-size:15px}main{max-width:1600px;padding:26px 48px 64px}h1,h2,h3{font-family:var(--z-font)}h2{font-size:22px;letter-spacing:-.3px}.app-header{display:flex;flex-wrap:wrap;align-items:center;gap:22px;padding:12px 26px;margin:0;background:var(--z-card);border-bottom:1px solid var(--z-border)}.brand{display:flex;align-items:center;gap:13px;flex-shrink:0}.brand-mark{display:block;width:34px;height:40px;color:var(--accent)}.brand h1{font-size:23px;letter-spacing:3px;line-height:1;margin:0;font-weight:650}.app-tabs{display:flex;gap:2px;align-items:center;flex:1;padding:0;margin:0;border:0;border-radius:0;background:none;min-width:0;overflow:auto}.app-tabs button{flex:0 0 auto;padding:12px 17px;border-radius:30px;font-size:15px;background:none;color:var(--z-text)}.app-tabs button.active{background:var(--z-text);color:var(--z-card);font-weight:600}.header-tools{display:flex;align-items:center;gap:12px;flex-shrink:0}.header-status{font-size:13px;border:1px solid var(--z-border);border-radius:24px;padding:9px 14px;white-space:nowrap}.header-refresh{min-height:36px;width:36px;padding:0;border-radius:50%;background:none}.version-details{position:relative}.version-details>summary{width:auto;height:auto;border:0;line-height:1.4;border-radius:6px;padding:7px 0;color:var(--z-muted);font-size:13px;font-weight:400;white-space:nowrap}.version-details[open]{grid-column:auto}.version-popover{position:absolute;z-index:10;right:0;top:100%;width:300px;max-width:80vw;padding:16px;background:var(--z-card);border:1px solid var(--z-border);border-radius:14px;box-shadow:0 8px 25px #0002;overflow-wrap:anywhere}.version-popover p{background:none;padding:0;margin:8px 0}.settings-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}.settings-nav{display:flex;flex-direction:column;gap:0;position:sticky;top:18px;max-height:calc(100vh - 40px);overflow-y:auto;border:1px solid var(--z-border);border-radius:20px;padding:10px;background:var(--z-card);margin:0;overflow-x:hidden;overflow-y:auto}.settings-nav button{flex:none;display:block;text-align:left;width:100%;padding:14px 15px;border:0;border-radius:12px;background:none;color:var(--z-text);white-space:normal;line-height:1.4}.settings-nav button strong{display:block;font-weight:500;font-size:15px}.settings-nav button small{display:block;font-size:12px;color:var(--z-muted);margin-top:2px}.settings-nav button.active{background:var(--z-text);color:var(--z-card)}.settings-nav button.active strong{font-weight:650}.settings-nav button.active small{color:inherit;opacity:.72}.settings-content{min-width:0}.settings-content>.card{padding:26px;border-radius:20px}.settings-content>.card>h2{margin-bottom:20px}.settings-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}.settings-top .search{margin:0;max-width:360px}.settings-top h2{margin-bottom:5px}.settings-top p{margin:0}.settings-tools{margin-bottom:18px}.settings-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 0;margin-top:8px;border-top:1px solid var(--z-border)}.field{grid-template-columns:minmax(0,1fr) minmax(150px,240px);gap:24px;padding:22px 0;align-items:start}.field:first-of-type{padding-top:10px}.field:last-child{border-bottom:0}.field-copy{min-width:0}.field-title{display:flex;gap:9px;align-items:center;margin-bottom:7px;font-size:16px;font-weight:600}.field-title label{font-size:inherit;font-weight:inherit}.field-help{margin:0;color:var(--z-muted);font-size:14px;line-height:1.5}.field-default{display:block;color:var(--z-muted);font-size:12px;margin-top:6px}.field .reset-field{min-height:24px;padding:0;font-size:12px;color:var(--z-muted);background:none;border:0}.field-control{display:flex;align-items:start;gap:10px;justify-content:flex-end;min-width:0}.field-control>div{flex:1;min-width:0}.field-control .field-unit{padding-top:12px;color:var(--z-muted);font-size:13px;white-space:nowrap}.field-control input:not([type=checkbox]){text-align:right;min-height:44px}.field-control:has(input[type=checkbox])>div{flex:0 0 auto}.field-control input[type=checkbox]{margin-top:10px;appearance:none;width:42px;height:24px;border-radius:20px;background:var(--z-track);position:relative;cursor:pointer}.field-control input[type=checkbox]::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--z-muted);transition:transform .15s}.field-control input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}.field-control input[type=checkbox]:checked::after{transform:translateX(18px);background:#fff}.field-control ha-selector{display:block;width:100%}.field-info{display:inline-block}.field-info>summary{width:24px;height:24px;line-height:22px;border-color:#668eb8;color:#668eb8;font-family:serif;font-style:italic;font-weight:500}.field-info[open]{grid-column:auto}.field-info p{margin:8px 0;font-weight:400}.settings-content>.banner{margin-bottom:16px}.primary{background:var(--z-text);color:var(--z-card);border-color:var(--z-text)}
 .weekday-choices{display:flex;flex-wrap:wrap;gap:8px}.weekday-choices label{display:flex;align-items:center;gap:5px}.weekday-choices input[type=checkbox]{appearance:auto;width:18px;height:18px;min-height:18px;margin:0;padding:0}.weekday-choices input[type=checkbox]::after{display:none}@media(max-width:1150px){.app-header{gap:12px 20px}.app-tabs{order:3;flex-basis:100%}.header-tools{margin-left:auto}main{padding:24px}.settings-layout{grid-template-columns:220px minmax(0,1fr);gap:18px}}
 @media(max-width:700px){.app-header{padding:14px 16px;flex-direction:row;align-items:center}.brand h1{font-size:20px}.brand-mark{width:29px;height:32px}.header-tools{gap:8px}.header-status{font-size:11px;padding:7px 9px}.header-refresh{display:none}.version-details>summary{font-size:12px}.app-tabs{gap:2px}.app-tabs button{padding:10px 13px;font-size:14px}main{padding:20px 14px 40px}.settings-layout{grid-template-columns:minmax(0,1fr);gap:18px}.settings-nav{position:static;flex-direction:row;overflow-x:auto;border-radius:14px;padding:5px;max-width:100%}.settings-nav button{flex:0 0 auto;width:auto;padding:10px 13px;white-space:nowrap}.settings-nav button small{display:none}.settings-nav button strong{font-size:13px}.settings-content>.card{padding:20px}.field{grid-template-columns:minmax(0,1fr);gap:12px;padding:20px 0}.field>div{grid-column:1}.field-control{max-width:100%;justify-content:flex-start}.field-control>div{max-width:none}.field-control input:not([type=checkbox]){text-align:left}.settings-top{display:block}.settings-top .search{margin-top:16px;max-width:none}.field-title{font-size:15px}.settings-actions .primary{flex:1}.version-popover{right:0}}
@@ -803,7 +804,7 @@ var Se = o`
 .app-header{gap:12px 28px;padding:12px 32px}.brand{gap:10px;font-family:var(--z-font-head);font-weight:700;letter-spacing:.12em}.brand h1{font-family:var(--z-font-head);font-size:22px;letter-spacing:.12em;font-weight:700}.brand-mark{width:32px;height:32px}.app-tabs{gap:4px}.app-tabs button{min-height:44px;padding:0 16px;font-size:14px;border-radius:999px}.app-tabs button:hover{background:var(--z-track)}.app-tabs button.active{background:var(--z-text);color:var(--z-on-text)}.primary{background:var(--z-text);color:var(--z-on-text)}.field-info>summary{border-color:var(--z-charge);color:var(--z-charge);font-style:italic}.field-info[open]>summary{background:var(--z-charge);color:white}.field-info[open] p{position:static;background:var(--z-info-bg);border-radius:10px;padding:12px 14px;max-width:640px;line-height:1.6}.field-title:has(.field-info[open]){flex-wrap:wrap}.field-info[open]{flex-basis:100%}.airco-units-field{grid-template-columns:1fr}.airco-units-field .field-control,.airco-units-field .field-control>div{max-width:none;width:100%}.airco-units-field .field-control>div{display:block}
 
 .plan-zone{background:linear-gradient(90deg,color-mix(in srgb,var(--z-charge) 4%,var(--z-card)),var(--z-card) 55%)}.plan-zone[data-state=hold]{background:linear-gradient(90deg,color-mix(in srgb,var(--z-hold) 6%,var(--z-card)),var(--z-card) 55%)}.plan-zone[data-state=ignored]{background:var(--z-card);border-style:dashed}.legend .line{border-color:var(--z-charge)}
-`, Ce = class extends q {
+`, dt = class extends q {
 	constructor(...e) {
 		super(...e), this.entities = [], this.cvEntities = [], this.cards = [], this.generation = 0, this.signature = "";
 	}
@@ -863,9 +864,9 @@ var Se = o`
 		})}</tbody></table></div><div class="charts">${this.cards}</div></section>` : "";
 	}
 };
-customElements.get("thermis-context-sources") || customElements.define("thermis-context-sources", Ce);
+customElements.get("thermis-context-sources") || customElements.define("thermis-context-sources", dt);
 // src/theme.ts
-var we = o`
+var en = o`
   :host {
     --z-bg: #f4f5f2;
     --z-card: #ffffff;
@@ -940,7 +941,7 @@ var we = o`
     --h-box: #202523;
     --h-pill: #191d1b;
   }
-`, Te = {
+`, tn = {
 	nl: {
 		decision_modes: {
 			cool: "Koelen",
@@ -1840,16 +1841,16 @@ function Y(e, t, n = {}) {
 		}
 		return typeof n == "string" ? n : void 0;
 	};
-	return (r(Te[e]) ?? r(Te.en) ?? t).replace(/\{(\w+)\}/g, (e, t) => t in n ? String(n[t]) : e);
+	return (r(tn[e]) ?? r(tn.en) ?? t).replace(/\{(\w+)\}/g, (e, t) => t in n ? String(n[t]) : e);
 }
 // src/settings-edit.ts
-function Ee(e, t) {
+function nn(e, t) {
 	let n = e.trim().replace(/\s/g, "");
 	if (!n || (n = (new Intl.NumberFormat(t).format(1.5).includes(",") ? "," : ".") == "," ? n.replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".") : n.replace(/,(?=\d{3}(\D|$))/g, ""), !/^[-+]?\d*\.?\d+$/.test(n))) return null;
 	let r = Number(n);
 	return Number.isFinite(r) ? r : null;
 }
-function De(e, t) {
+function rn(e, t) {
 	if (!e || !/(Z|[+-]\d{2}:\d{2})$/.test(e)) return e;
 	let n = new Date(e);
 	if (!Number.isFinite(n.getTime())) return "";
@@ -1870,7 +1871,7 @@ function X(e, t, n, r, i, a = 900, o = 7200) {
 	for (let u of e) u.at < t || u.at > n || ((u.value === null || !Number.isFinite(u.value) || l !== null && u.at - l > o) && (c.length && s.push(c.join(" ")), c = []), u.value !== null && Number.isFinite(u.value) && c.push(`${((u.at - t) / (n - t) * a).toFixed(2)},${(180 - (u.value - r) / (i - r || 1) * 160).toFixed(2)}`), l = u.at);
 	return c.length && s.push(c.join(" ")), s;
 }
-var Oe = class extends q {
+var an = class extends q {
 	constructor(...e) {
 		super(...e), this.history = [], this.forecast = [], this.zone = "", this.hours = 24, this.now = Date.now() / 1e3, this.metric = "temperature", this.locale = "en", this.timezone = "UTC", this.hover = "", this.plotWidth = 900;
 	}
@@ -2034,9 +2035,9 @@ var Oe = class extends q {
   <div class="footer">${this.hover}</div>`;
 	}
 };
-customElements.get("thermis-timeline") || customElements.define("thermis-timeline", Oe);
+customElements.get("thermis-timeline") || customElements.define("thermis-timeline", an);
 // src/manual-thermostat.ts
-var ke = class extends q {
+var on = class extends q {
 	constructor(...e) {
 		super(...e), this.entity = "", this.value = null, this.error = "", this.busy = !1, this.nativeAttempted = !1;
 	}
@@ -2096,14 +2097,14 @@ var ke = class extends q {
 		}}><label>${t("manual_temperature")}<input type="number" step=${Number(n?.attributes.target_temp_step ?? .5)} min=${Number(n?.attributes.min_temp ?? 5)} max=${Number(n?.attributes.max_temp ?? 35)} .value=${String(i)} ?disabled=${r || this.busy} @input=${(e) => this.value = Number(e.target.value)}></label><button ?disabled=${r || this.busy}>${t("set_existing_thermostat")}</button></form>`}${this.error ? R`<p class="error" role="alert">${this.error}</p>` : V}</section>`;
 	}
 };
-customElements.get("thermis-manual-thermostat") || customElements.define("thermis-manual-thermostat", ke);
+customElements.get("thermis-manual-thermostat") || customElements.define("thermis-manual-thermostat", on);
 // src/panel.ts
 var Z = "thermis";
 function Q(e, t, n) {
 	let r = URL.createObjectURL(new Blob([t], { type: n })), i = document.createElement("a");
 	i.href = r, i.download = e, i.click(), setTimeout(() => URL.revokeObjectURL(r), 2e3);
 }
-var Ae = class extends q {
+var sn = class extends q {
 	constructor(...e) {
 		super(...e), this.narrow = !1, this.view = "plan", this.entry = "", this.error = "", this.draft = {}, this.query = "", this.hours = 24, this.notice = "", this.busy = !1, this.selectedControl = "shadow", this.floorFilter = "", this.wizardStep = -1, this.settingsSection = "general", this.controlEdited = !1, this.fetching = !1;
 	}
@@ -2222,7 +2223,7 @@ var Ae = class extends q {
 	}
 	static {
 		this.styles = [
-			we,
+			en,
 			o`
  :host{display:block;background:var(--z-bg);color:var(--z-text);font-family:var(--z-font);min-height:100vh;--accent:#bd5620;--tint:#fff2e9}*{box-sizing:border-box}main{max-width:1440px;margin:auto;padding:28px 32px 64px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}h1,h2,h3{font-family:var(--z-font-head);margin:0 0 12px}h1{font-size:30px;letter-spacing:-1px}h2{font-size:20px}h3{font-size:16px}p{line-height:1.55}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent);font-weight:700;margin-bottom:7px}.badge{display:inline-flex;align-items:center;gap:8px;background:var(--z-card);border:1px solid var(--z-border);border-radius:24px;padding:8px 13px;font-size:12px}.badge::before{content:'';width:7px;height:7px;background:var(--accent);border-radius:50%}nav{display:flex;gap:4px;padding:6px;border:1px solid var(--z-border);border-radius:14px;background:var(--z-card);margin-bottom:26px;overflow:auto}button{font:inherit;cursor:pointer;border:1px solid var(--z-border);border-radius:9px;background:var(--z-card);color:var(--z-text);padding:10px 15px;min-height:42px}button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{opacity:.5;cursor:wait}nav button{flex:1;border:0;white-space:nowrap}nav button.active,.primary{background:var(--accent);color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.card{background:var(--z-card);border:1px solid var(--z-border);border-radius:16px;padding:22px;margin-bottom:18px;min-width:0}.metric .value{font-family:var(--z-font-head);font-size:30px;letter-spacing:-1px;margin:12px 0}.muted{color:var(--z-muted);font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.actions{display:flex;flex-wrap:wrap;gap:8px}.pill{border-radius:8px;padding:5px 9px;background:var(--z-info-bg);font-size:12px}.legend{display:flex;gap:18px;font-size:12px;color:var(--z-muted);flex-wrap:wrap}.line{display:inline-block;width:25px;border-top:3px solid var(--accent);margin-right:6px}.dash{border-top-style:dashed}.banner{border-left:3px solid var(--accent);background:var(--z-card);padding:12px 16px;border-radius:8px;margin-bottom:18px}.error{color:var(--z-bad-text);background:var(--z-bad-bg);padding:14px;border-radius:10px;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--z-border)}th{color:var(--z-muted);font-weight:500}.table-scroll{overflow:auto}input,select{font:inherit;background:var(--z-bg);color:var(--z-text);border:1px solid var(--z-border);border-radius:8px;padding:10px;min-height:42px;max-width:100%;width:100%}input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--accent)}label{display:block;font-size:13px;line-height:1.5}.field{display:grid;grid-template-columns:minmax(180px,1fr) minmax(160px,1fr) 32px;gap:16px;align-items:start;padding:15px 0;border-bottom:1px solid var(--z-border)}details{position:relative}summary{cursor:pointer;list-style:none;border:1px solid var(--z-border);border-radius:50%;width:25px;height:25px;text-align:center;line-height:23px;font-weight:bold}details p{background:var(--z-info-bg);padding:14px;border-radius:10px;font-size:13px}details[open]{grid-column:1/-1}details[open] p{width:100%}.zone-editor{border:1px solid var(--z-border);border-radius:12px;padding:16px;margin:16px 0}.zone-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.search{max-width:460px;margin:16px 0}.empty{padding:40px 20px;text-align:center;color:var(--z-muted)}footer{color:var(--z-muted);font-size:11px;margin-top:24px}.good{color:var(--z-good-text)}.source-ok{color:var(--z-good-text);font-weight:600}.source-attention{color:var(--z-bad-text);font-weight:600}.reset-field{min-height:28px;padding:2px 6px;font-size:12px;border:0;text-decoration:underline}.owner-details>summary{width:auto;height:auto;border-radius:8px;padding:8px;text-align:left}.automatic-advice{border-left:3px solid var(--z-border);padding-left:12px;margin:18px 0}.control-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.control-row label{min-width:120px}.stat{display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-bottom:1px solid var(--z-border)}.preview{color:var(--accent)}a{color:var(--accent)}.source-summary summary{width:auto;height:auto;border-radius:8px;text-align:left;padding:8px;line-height:1.5}.zone-fields small{display:block}select[multiple]{min-height:110px}.field>*{min-width:0;overflow-wrap:anywhere}.advanced-zone{margin-top:16px}.advanced-zone>summary{width:auto;height:auto;border-radius:8px;padding:8px;text-align:left}.schedule-row{border:1px solid var(--z-border);border-radius:8px;padding:12px;margin:12px 0}.schedule-row .actions label{display:flex;align-items:center;gap:6px}
  @media(max-width:700px){main{padding:18px 14px 40px}header{align-items:flex-start;flex-direction:column}h1{font-size:26px}.card{padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric .value{font-size:24px}nav button{padding:10px}.field{grid-template-columns:1fr 32px}.field>label{grid-column:1}.field>input,.field>select,.field>div,.field>ha-selector{grid-column:1}.field>details{grid-column:2;grid-row:auto}.badge{font-size:11px}.row{align-items:flex-start}}
@@ -2238,12 +2239,12 @@ var Ae = class extends q {
  .day summary,.measure{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}.day summary span:before{content:'▸  '}.day[open] summary span:before{content:'▾  '}.measure{margin-top:12px;cursor:auto}.measure meter{min-width:30px;flex:1;max-width:280px}.accept{margin-top:12px;white-space:normal}
  @media(max-width:360px){.grid{grid-template-columns:1fr}}
  `,
-			Se
+			ut
 		];
 	}
 	render() {
 		let e = this.data;
-		return R`<header class="app-header"><div class="brand">${xe(Z)}<h1>${Z.toUpperCase()}</h1></div><nav class="app-tabs" aria-label="Navigation">${[
+		return R`<header class="app-header"><div class="brand">${lt(Z)}<h1>${Z.toUpperCase()}</h1></div><nav class="app-tabs" aria-label="Navigation">${[
 			"plan",
 			"control",
 			"airco",
@@ -2681,7 +2682,7 @@ var Ae = class extends q {
 			"away",
 			"comfort"
 		].map((t) => R`<option value=${t} .selected=${(e.calendar_policy ?? "observe") === t}>${this.reason(t)}</option>`)}</select></label>
- <label>${this.tr("planned_return")}<input type="datetime-local" .value=${De(String(e.planned_return ?? ""), this.settingsView?.timezone ?? "UTC")} @change=${(e) => this.updateZone(t, "planned_return", e.target.value)}></label>
+ <label>${this.tr("planned_return")}<input type="datetime-local" .value=${rn(String(e.planned_return ?? ""), this.settingsView?.timezone ?? "UTC")} @change=${(e) => this.updateZone(t, "planned_return", e.target.value)}></label>
  <label>${this.tr("return_target")}<input type="number" min="5" max=${32} step="0.5" .value=${String(e.return_target ?? 20)} @change=${(e) => this.updateZone(t, "return_target", Number(e.target.value))}></label>
  ${e.actuator ? R`<label>${this.tr("external_controller")}<select @change=${(e) => this.updateZone(t, "external_controller", e.target.value)}>${[
 			"unknown",
@@ -2922,9 +2923,9 @@ var Ae = class extends q {
 		}}></ha-selector>`;
 	}
 	field(e) {
-		let t = this.draft[e.key], n = e.label[this.lang], r = e.kind === "airco_units" ? R`<thermis-airco-editor .hass=${this.hass} .locale=${this.lang} .zones=${this.zones()} .value=${t ?? []} @value-changed=${(t) => this.change(e.key, t.detail.value)}></thermis-airco-editor>` : e.kind === "choices" || e.kind === "zone_choices" ? R`<div class="weekday-choices">${(e.kind === "zone_choices" ? this.zones().map((e) => String(e.id)) : e.options ?? []).map((n) => R`<label><input type="checkbox" .checked=${(t ?? []).includes(n)} @change=${(r) => this.change(e.key, r.target.checked ? [...t ?? [], n] : (t ?? []).filter((e) => e !== n))}>${e.kind === "zone_choices" ? this.zones().find((e) => e.id === n)?.name ?? n : this.tr(n)}</label>`)}</div>` : e.kind === "sheet_entry" ? R`<ha-selector aria-label=${n} .hass=${this.hass} .selector=${{ config_entry: { integration: "google_sheets" } }} .value=${String(t ?? "")} @value-changed=${(t) => this.change(e.key, t.detail.value ?? "")}></ha-selector>` : e.kind === "weekdays" ? R`<div class="weekday-choices">${(e.options ?? []).map((n) => R`<label><input type="checkbox" .checked=${(t ?? []).includes(n)} @change=${(r) => this.change(e.key, r.target.checked ? [...t ?? [], n] : (t ?? []).filter((e) => e !== n))}>${this.tr(n)}</label>`)}</div>` : e.kind === "integration" ? R`<ha-selector .hass=${this.hass} .selector=${{ config_entry: { integration: "google_sheets" } }} .value=${t ?? ""} @value-changed=${(t) => this.change(e.key, t.detail.value ?? "")}></ha-selector>` : e.kind === "entities" ? this.entityPicker(t, e.domains ?? [], (t) => this.change(e.key, t), !0) : e.kind === "entity" ? this.entityPicker(t, e.domains ?? [], (t) => this.change(e.key, t)) : this.isNotificationField(e.key) ? R`<select aria-label=${n} .value=${String(t ?? "")} @change=${(t) => this.change(e.key, t.target.value)}><option value="" .selected=${!t}>${this.tr("panel_only")}</option>${this.settingsView?.notification_services?.map((e) => R`<option value=${e} .selected=${t === e}>${e.replace("notify.mobile_app_", "")}</option>`)}</select>` : e.kind === "boolean" ? R`<input type="checkbox" aria-label=${n} .checked=${!!t} @change=${(t) => this.change(e.key, t.target.checked)}>` : e.kind === "select" ? R`<select aria-label=${n} .value=${String(t ?? "")} @change=${(t) => this.change(e.key, t.target.value)}>${e.options?.map((e) => R`<option value=${e} .selected=${t === e}>${this.reason(e)}</option>`)}</select>` : R`<div><input aria-label=${n} type=${e.kind === "time" ? "time" : e.kind === "datetime" ? "datetime-local" : e.kind === "number" ? "number" : "text"} step=${e.kind === "number" ? "any" : V} min=${e.minimum ?? V} max=${e.maximum ?? V} .value=${e.kind === "datetime" ? De(String(t ?? ""), this.settingsView?.timezone ?? this.data?.timezone ?? "UTC") : String(t ?? "")} @change=${(t) => {
+		let t = this.draft[e.key], n = e.label[this.lang], r = e.kind === "airco_units" ? R`<thermis-airco-editor .hass=${this.hass} .locale=${this.lang} .zones=${this.zones()} .value=${t ?? []} @value-changed=${(t) => this.change(e.key, t.detail.value)}></thermis-airco-editor>` : e.kind === "choices" || e.kind === "zone_choices" ? R`<div class="weekday-choices">${(e.kind === "zone_choices" ? this.zones().map((e) => String(e.id)) : e.options ?? []).map((n) => R`<label><input type="checkbox" .checked=${(t ?? []).includes(n)} @change=${(r) => this.change(e.key, r.target.checked ? [...t ?? [], n] : (t ?? []).filter((e) => e !== n))}>${e.kind === "zone_choices" ? this.zones().find((e) => e.id === n)?.name ?? n : this.tr(n)}</label>`)}</div>` : e.kind === "sheet_entry" ? R`<ha-selector aria-label=${n} .hass=${this.hass} .selector=${{ config_entry: { integration: "google_sheets" } }} .value=${String(t ?? "")} @value-changed=${(t) => this.change(e.key, t.detail.value ?? "")}></ha-selector>` : e.kind === "weekdays" ? R`<div class="weekday-choices">${(e.options ?? []).map((n) => R`<label><input type="checkbox" .checked=${(t ?? []).includes(n)} @change=${(r) => this.change(e.key, r.target.checked ? [...t ?? [], n] : (t ?? []).filter((e) => e !== n))}>${this.tr(n)}</label>`)}</div>` : e.kind === "integration" ? R`<ha-selector .hass=${this.hass} .selector=${{ config_entry: { integration: "google_sheets" } }} .value=${t ?? ""} @value-changed=${(t) => this.change(e.key, t.detail.value ?? "")}></ha-selector>` : e.kind === "entities" ? this.entityPicker(t, e.domains ?? [], (t) => this.change(e.key, t), !0) : e.kind === "entity" ? this.entityPicker(t, e.domains ?? [], (t) => this.change(e.key, t)) : this.isNotificationField(e.key) ? R`<select aria-label=${n} .value=${String(t ?? "")} @change=${(t) => this.change(e.key, t.target.value)}><option value="" .selected=${!t}>${this.tr("panel_only")}</option>${this.settingsView?.notification_services?.map((e) => R`<option value=${e} .selected=${t === e}>${e.replace("notify.mobile_app_", "")}</option>`)}</select>` : e.kind === "boolean" ? R`<input type="checkbox" aria-label=${n} .checked=${!!t} @change=${(t) => this.change(e.key, t.target.checked)}>` : e.kind === "select" ? R`<select aria-label=${n} .value=${String(t ?? "")} @change=${(t) => this.change(e.key, t.target.value)}>${e.options?.map((e) => R`<option value=${e} .selected=${t === e}>${this.reason(e)}</option>`)}</select>` : R`<div><input aria-label=${n} type=${e.kind === "time" ? "time" : e.kind === "datetime" ? "datetime-local" : e.kind === "number" ? "number" : "text"} step=${e.kind === "number" ? "any" : V} min=${e.minimum ?? V} max=${e.maximum ?? V} .value=${e.kind === "datetime" ? rn(String(t ?? ""), this.settingsView?.timezone ?? this.data?.timezone ?? "UTC") : String(t ?? "")} @change=${(t) => {
 			let n = t.target.value;
-			this.change(e.key, e.kind === "number" ? Ee(n, this.lang) : n);
+			this.change(e.key, e.kind === "number" ? nn(n, this.lang) : n);
 		}}>${e.kind === "datetime" ? R`<small class="muted">${this.settingsView?.timezone ?? this.data?.timezone ?? "UTC"} · ${this.tr("date_example")}</small>` : V}</div>`, i = JSON.stringify(t) !== JSON.stringify(e.default), a = typeof e.default == "boolean" ? this.lang === "nl" ? e.default ? "aan" : "uit" : e.default ? "on" : "off" : Array.isArray(e.default) ? e.default.length ? JSON.stringify(e.default) : "—" : String(e.default ?? "—");
 		return R`<div class=${e.kind === "airco_units" ? "field airco-units-field" : "field"}><div class="field-copy"><div class="field-title"><label>${n}</label><details class="field-info"><summary aria-label=${this.tr("help")}>i</summary><p>${e.help[this.lang]}<br><br>${this.tr("recommended")}: ${a} ${e.unit ?? ""}${e.minimum === void 0 ? V : R`<br>${this.tr("allowed")}: ${e.minimum}–${e.maximum} ${e.unit ?? ""}`}</p></details></div><p class="field-help">${e.help[this.lang]}</p><small class="field-default">${i ? this.lang === "nl" ? "Eigen waarde" : "Own value" : this.lang === "nl" ? "Standaardwaarde" : "Default value"}${i ? R` · <button type="button" class="reset-field" @click=${() => this.change(e.key, structuredClone(e.default))}>${this.lang === "nl" ? "terug naar de standaard" : "back to default"} (${a})</button>` : V}</small></div><div class="field-control"><div>${r}</div>${e.unit ? R`<span class="field-unit">${e.unit}</span>` : V}</div></div>`;
 	}
@@ -3097,7 +3098,7 @@ var Ae = class extends q {
   <section class="card"><h2>${this.tr("issues")}</h2>${e.issues.length ? e.issues.map((e) => R`<p class="banner">${this.tr(e.role ?? "source")} · ${e.entity ? this.entityName(e.entity) : e.zone ?? ""}<br><span class="muted">${this.reason(e.code)}${e.age_seconds === void 0 ? V : R` · ${this.tr("sample_age")}: ${this.num(e.age_seconds / 60, "min")} / ${this.num((e.maximum_age_seconds ?? 0) / 60, "min")}`}${e.required_sources === void 0 ? V : R` · ${e.valid_sources}/${e.required_sources}`}</span></p>`) : R`<p class="good">${this.tr("no_issues")}</p>`}</section><section class="card"><h2>${this.tr("events")}</h2><div class="table-scroll"><table><thead><tr><th>${this.tr("now")}</th><th>${this.tr("zone")}</th><th>${this.tr("reason")}</th></tr></thead><tbody>${[...e.events].reverse().map((e) => R`<tr><td>${new Date(e.at).toLocaleString(this.lang)}</td><td>${e.zone ?? "—"}</td><td>${e.code} · ${this.reason(e.reason ?? null)}</td></tr>`)}</tbody></table>${e.events.length ? V : R`<p class="muted">${this.tr("no_events")}</p>`}</div></section>`;
 	}
 };
-function je() {
+(function() {
 	let e = "thermis-fonts";
 	if (document.getElementById(e)) return;
 	let t = document.createElement("style");
@@ -3123,9 +3124,8 @@ function je() {
 			"space-grotesk-latin-700-normal.woff2"
 		]
 	].map(([e, t, n]) => `@font-face{font-family:'${e}';font-weight:${t};font-display:swap;src:url('/${Z}_static/fonts/${n}') format('woff2')}`).join(""), document.head.append(t);
-}
-je(), customElements.get("thermis-panel") || customElements.define("thermis-panel", Ae);
-var Me = class extends q {
+})(), customElements.get("thermis-panel") || customElements.define("thermis-panel", sn);
+var cn = class extends q {
 	constructor(...e) {
 		super(...e), this.config = {}, this.error = "";
 	}
@@ -3155,7 +3155,7 @@ var Me = class extends q {
 	async load() {
 		if (this.hass) try {
 			let e = this.config.entry_id;
-			e ||= (await this.hass.callWS({ type: "thermis/read" })).entries[0]?.id, e && (this.data = await this.hass.callWS({
+			(e ||= (await this.hass.callWS({ type: "thermis/read" })).entries[0]?.id) && (this.data = await this.hass.callWS({
 				type: "thermis/read",
 				entry_id: e
 			}));
@@ -3168,11 +3168,11 @@ var Me = class extends q {
 		return R`<ha-card header=${Z.toUpperCase()}><div style="padding:16px"><p>${Y(J(this.hass?.language), this.data?.armed ? "reasons." + this.data.mode : "shadow")}</p>${this.error ? R`<p>${this.error}</p>` : V}${e.map((e) => R`<p><b>${e.name || e.id}</b> · ${e.temperature ?? "—"} °C · ${e.humidity ?? "—"} %<br>${Y(J(this.hass?.language), "desired")}: ${e.decision.desired ?? "—"} · ${Y(J(this.hass?.language), "reasons." + e.decision.reason)}</p>`)}</div></ha-card>`;
 	}
 };
-customElements.get("thermis-card") || customElements.define("thermis-card", Me);
+customElements.get("thermis-card") || customElements.define("thermis-card", cn);
 var $ = window;
 $.customCards = $.customCards ?? [], $.customCards.some((e) => e.type === "thermis-card") || $.customCards.push({
 	type: "thermis-card",
 	name: Z.toUpperCase(),
 	description: "Qualified observations and shadow proposals"
 });
-export { Ae as Panel };
+export { sn as Panel };
