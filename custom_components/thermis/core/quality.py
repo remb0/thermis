@@ -18,6 +18,8 @@ class Quality:
             if old is not None and old.get("missing_since") is None:
                 old["missing_since"] = now
             return flags
+        if old and old.get("missing_since") is not None:
+            old.update(outage_start=old["missing_since"], recovered=now, missing_since=None)
         if old is None:
             old = {"value": value, "reported": reported, "changed": now, "missing_since": None, "jump": False}
             self.tracks[entity] = old

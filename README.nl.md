@@ -2,7 +2,7 @@
 
 Zelfstandige Home Assistant-integratie voor verwarming en gas, geïnspireerd op ZEPHYR.
 
-**Dit is een Shadow Mode-observatiebèta. De volledige opdracht is nog niet afgerond. Fysieke aansturing is geblokkeerd.** Zie [projectstatus](PROJECT_STATUS.md) voor de precieze stand en beperkingen.
+**Thermis start in simulatie.** Een beheerder kan per sessie bediening vrijgeven met of zonder bevestiging. Na een herstart is opnieuw vrijgave nodig. Zie [projectstatus](PROJECT_STATUS.md) voor de precieze stand en beperkingen.
 
 Voeg in HACS/Marketplace de aangepaste integratierepository `https://github.com/remb0/thermis` toe. Schakel bètaweergave in, download een gepubliceerde bètaversie en herstart Home Assistant als HACS daarom vraagt. Voeg daarna THERMIS toe via Instellingen → Apparaten & diensten. Stel bronnen en zones in het zijbalkpaneel in; YAML is niet nodig.
 
@@ -31,3 +31,12 @@ Wil je Thermis later zelfstandig laten sturen, kies dan expliciet **Automatisch 
 Gebruik **Instellingen → Uitsluitingen** voor ongebruikte ruimtes of hele verdiepingen. Een uitsluiting verbergt de ruimte bij Plan, Thermostaat en in het besluitlogboek en onderdrukt nieuwe voorstellen en meldingen. Metingen staan bij Diagnose. De ruimte komt terug zodra je de toepasselijke uitsluitingen opheft. Voor alleen de woonkamer kies je **Simulatie (Shadow)**, sluit je de overige ruimtes of verdiepingen uit en zet je **Aircoregeling berekenen** uit.
 
 Bij **Diagnose** en **Thermostaat** zie je hoeveel bronnen bruikbaar zijn en hoeveel Thermis minimaal nodig heeft. Meerdere metingen van hetzelfde apparaat tellen samen als één bron. Thermis toont spreiding zodra er minstens twee bruikbare, onafhankelijke bronnen zijn.
+
+
+## Leerstatus en bediening
+
+Onder **Plan → Leerstatus** zie je of het huidige advies de uitvoeringscontrole doorstaat. Die controle verstuurt geen opdracht. De werkelijke bediening controleert de situatie opnieuw. Controleer bij een blokkade het eigenaarschap, het thermostaatschema en andere regelaars.
+
+Thermis gebruikt meetvensters van 10 tot 15 minuten, doorgaans 12 minuten. Het woningmodel telt ook de werkelijke verwarmingsduur binnen gemengde intervallen mee. Het vergelijkt directe afgifte met een geleidelijke reactie van 5 of 10 minuten. Bij een geldig eenvoudiger model moet de volgende variant de restfout met meer dan 5% verlagen. Bij afwijzing zie je per variant de waarde en grens. De tijdconstante beschrijft de opbouw en afname van de warmteafgifte.
+
+Beide modellen bewaren afzonderlijk elk uur voorspellingen tot zes uur vooruit. De gemiddelde absolute fout gebruikt latere metingen. Dertig vergelijkingen geven dekking, geen kwaliteitsgarantie. Vergelijk ook de fout en de aantallen. De oude voorspellingen hadden geen modelnaam en tellen niet mee bij de nieuwe scores. De bestaande temperatuurhistorie blijft bruikbaar.

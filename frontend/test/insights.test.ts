@@ -64,3 +64,16 @@ it('plots the actual thermostat setting, advice and heating separately',()=>{
  expect(root.textContent).toContain('Ingestelde thermostaattemperatuur');
  expect(root.textContent).toContain('Thermis-advies');
 });
+
+it('separates model scores, authority and physical limits',()=>{
+ const panel=new Panel();
+ panel.hass={language:'nl',user:{is_admin:true},states:{},callWS:async<T>()=>({} as T)};
+ panel.data={mode:'shadow',armed:false,tariffs:[],issues:[],events:[],history:[],zones:[
+  {id:'living',name:'Woonkamer',actuator:'climate.test',forecast:[],decision:{blocked:'shadow',reason:'comfort'},
+   model_scores:{simple:{samples:118,mae:0.3,unit:'°C'},environment:{samples:0,mae:null,unit:'°C'}},
+   environment_model:{ready:false,violations:[{feature:'loss',value:-0.02,maximum:2,tau_minutes:5,features:['heating','loss']}]}}
+ ]} as unknown as Snapshot;
+ const root=document.createElement('div');render(panel.render(),root);
+ const text=root.querySelector('.learning-card')!.textContent;
+ for(const part of ['118 / 30','0 / 30','Warmteverlies','-0.02000','Controleer eigenaar','Nog onvoldoende bewijs']) expect(text).toContain(part);
+});

@@ -41,8 +41,10 @@ from .core.settings import overrides, validate
 from .core.tariffs import Tariff, allocate, cost
 from .core.ventilation import Drying, heat_loss, psychrometrics
 from .core.zephyr_prices import from_plan
+from .core.zonneplan import GAS, POWER, slots
 from .dates import normalize_dates
 from .decision_services import DecisionServices
+from .external_control import device_report
 from .journaling import Journaling
 from .observability import Observability, actual_value
 from .sources import Sources
@@ -57,6 +59,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         self.settings = validate(dict(entry.options))
         self.learning_context = self.context_key(self.settings)
         self.learning_change = {}
+        self.reviews = {}
+        self.external_notes = {}
         self.gate = Gate()
         self.init_control()
         self.init_airco()
@@ -138,6 +142,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                 for k, v in saved.get("manual_holds", {}).items()
                 if isinstance(v, dict) and finite(v.get("until")) is not None and v["until"] > dt_util.utcnow().timestamp()
             }
+            self.reviews = saved.get("reviews", {})
+            self.external_notes = saved.get("external_notes", {})
             self.quality.tracks = saved.get("source_quality", {})
             self.episodes.active = saved.get("active_episodes", {})
             self.episodes.completed = saved.get("completed_episodes", [])[-100:]
@@ -180,6 +186,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             "learning_change": self.learning_change,
             "manual_holds": self.manual_holds,
             "source_quality": self.quality.tracks,
+            "reviews": self.reviews,
+            "external_notes": self.external_notes,
             "active_episodes": self.episodes.active,
             "completed_episodes": self.episodes.completed,
             "forecast_records": self.forecast_records,
@@ -349,6 +357,11 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
 
     def read_zephyr_prices(self, now):
         self.electricity_tariffs = []
+        if self.settings["electricity_price_source"] == "zonneplan":
+            self.electricity_tariffs = slots(self.hass.states.get(POWER), now, "€/kWh")
+            if not self.electricity_tariffs:
+                self.issues.append({"code": "tariff_source_unavailable", "entity": POWER})
+            return
         if self.settings["electricity_price_source"] != "zephyr":
             return
         # This is the same read-only planner.view() used by zephyr/plan. No ZEPHYR settings or controls are changed.
@@ -365,6 +378,11 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             self.issues.append({"code": "zephyr_current_price_missing"})
 
     def tariff(self, now):
+        if self.settings["electricity_price_source"] == "zonneplan":
+            rows = slots(self.hass.states.get(GAS), now, "€/m³")
+            if not rows:
+                self.issues.append({"code": "tariff_source_unavailable", "entity": GAS})
+            return rows
         if DOMAIN == "thermis":
             key = "gas_price"
             price = self.settings["manual_gas_price"]
@@ -529,7 +547,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             if calendar["available"] and calendar["active"] and calendar["policy"] != "observe":
                 local_presence = calendar["policy"] == "comfort"
             next_event = next_change(z, self.settings, local, actual, calendar_events=calendar["events"])
-            owners = await ownership_report(self.hass, z.get("actuator", ""), z)
+            owners = await ownership_report(self.hass, z.get("actuator", ""), z, self.reviews.get(z.get("actuator")))
             drying_model = {}
             environment = {}
             planning = {"next": next_event, "ready": True, "reason": "weekly_schedule"}
@@ -563,7 +581,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     )
                 )
                 thermostat_program(z, self.settings, local, decision)
-                rates = learned_rates(previous, self.settings["learning_samples"])
+                rates = learned_rates(context_observations, self.settings["learning_samples"])
                 arrival_advice = advice_estimate(local, self.settings, temperature, outside, rates, price, arrival)
                 next_event = next_change(z, self.settings, local, decision["desired"], calendar_events=calendar["events"])
                 if z["id"] == self.settings["journal_zone"] and arrival.get("at") and arrival.get("minutes", 0) > 0:
@@ -577,7 +595,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                         next_event = candidate
                 planning = anticipate(decision, z, self.settings, local, temperature, rates, next_event, local_presence, vacation)
                 planning["advice_estimate"] = arrival_advice
-                environment = fit_environment(previous)
+                environment = fit_environment(context_observations)
                 prediction = (
                     forecast(local, temperature, self.weather, rates, self.settings, z, local_presence, vacation, override)
                     if temperature is not None
@@ -588,7 +606,8 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     if temperature is not None
                     else []
                 )
-                prediction = qualified or prediction
+                simple = prediction
+                prediction = qualified or simple
             else:
                 dry = self.drying.setdefault(z["id"], Drying())
                 policy_decision = copy.deepcopy(dry).evaluate(
@@ -701,8 +720,16 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                 }
             )
             metric = "temperature" if DOMAIN == "thermis" else "humidity"
-            validation = evaluate(self.forecast_records, self.observations, z["id"], metric, now.timestamp())
-            capture(self.forecast_records, prediction, z["id"], metric, now.timestamp())
+            model_scores = {}
+            if DOMAIN == "thermis":
+                for method, points in (("simple", simple), ("environment", qualified)):
+                    records = [r for r in self.forecast_records if r.get("model") == method]
+                    model_scores[method] = evaluate(records, self.observations, z["id"], metric, now.timestamp())
+                    capture(self.forecast_records, points, z["id"], metric, now.timestamp(), method)
+                validation = model_scores["environment" if qualified else "simple"]
+            else:
+                validation = evaluate(self.forecast_records, self.observations, z["id"], metric, now.timestamp())
+                capture(self.forecast_records, prediction, z["id"], metric, now.timestamp())
             zones.append(
                 {
                     **z,
@@ -714,16 +741,21 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                     "samples": samples,
                     "manual_hold": hold,
                     "owners": owners,
+                    "external_check": device_report(self.hass, z.get("actuator") or ""),
+                    "external_note": self.external_notes.get(z.get("actuator")),
                     "planning": planning,
                     "drying_model": drying_model if DOMAIN == "aeris" else None,
                     "environment_model": environment if DOMAIN == "thermis" else None,
                     "learning_start": self.learning_start(z["id"], context_observations),
                     "forecast_validation": validation,
+                    "model_scores": model_scores,
+                    "forecast_model": ("environment" if qualified else "simple" if simple else None) if DOMAIN == "thermis" else None,
                     "calendar_status": {"available": calendar["available"], "active": calendar["active"], "policy": calendar["policy"]},
                     "humidity_gradient": gradient,
                     "decision": decision,
                     "policy_decision": policy_decision,
                     "actuator_state": st.state if st else None,
+                    "hvac_action": hvac_action,
                     "rates": rates,
                     "shower_source": "configured_sensor" if self.settings["shower"] else "not_configured",
                     "forecast": prediction,
@@ -782,7 +814,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             self.previous_meter = (meter_at, meter)
         elif meter is None:
             self.previous_meter = None
-        cutoff = (now - timedelta(hours=72)).timestamp()
+        cutoff = (now - timedelta(days=14)).timestamp()
         while self.observations and self.observations[0].get("at", 0) < cutoff:
             self.observations.popleft()
         today = [r for r in self.records if dt_util.as_local(datetime.fromisoformat(r["start"])).date() == local.date()]
@@ -794,7 +826,16 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         if DOMAIN == "thermis":
             combined = {r["day"]: r for r in self.model_days}
             for row in observed_days:
-                if row.get("complete") or not combined.get(row["day"], {}).get("complete"):
+                old_day = combined.get(row["day"], {})
+                if row.get("complete") or (
+                    not old_day.get("complete")
+                    and (
+                        not old_day.get("closed")
+                        or row["context_coverage"] >= old_day.get("context_coverage", 0)
+                        and row["weather_coverage"] >= old_day.get("weather_coverage", 0)
+                        and row["comfort_coverage"] >= old_day.get("comfort_coverage", 0)
+                    )
+                ):
                     combined[row["day"]] = row
             self.model_days = sorted(combined.values(), key=lambda r: r["day"])[-365:]
         reference = (
@@ -837,7 +878,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         data = {
             "journal": journal,
             "price_info": {
-                "source": self.settings["gas_price"] or "manual",
+                "source": GAS if self.settings["electricity_price_source"] == "zonneplan" else self.settings["gas_price"] or "manual",
                 "reason": "available"
                 if price is not None
                 else next((i["code"] for i in reversed(self.issues) if i["code"].startswith("tariff_")), "tariff_unavailable"),
@@ -877,10 +918,10 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             "issues": self.issues.copy(),
             "events": list(self.events),
             "weather": self.weather,
-            "history": list(self.observations),
+            "history": [row for row in self.observations if row["at"] >= now.timestamp() - 72 * 3600],
             "model_days": self.model_days,
             "reference": reference,
-            "daily_coverage": observed_days[-7:],
+            "daily_coverage": [r for r in self.model_days if "meter_coverage" in r][-30:],
             "stage_models": stages,
             "water": {
                 "flow_l_min": water_flow,
@@ -901,6 +942,15 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         data["airco"] = await self.airco_snapshot(data, now)
         await self.log_airco(data, now)
         await self.process_airco(data, now)
+        for room in zones:
+            if DOMAIN != "thermis" or room.get("excluded") or not room.get("actuator"):
+                continue
+            proposal = room["decision"].get("desired")
+            blocked = room["decision"].get("blocked")
+            if blocked not in (None, "shadow", "not_armed", "approval_required"):
+                room["control_check"] = {"would_send": False, "blocked": blocked}
+            elif proposal is not None:
+                room["control_check"] = await self._request_locked(room["id"], proposal, snapshot=data, dry_run=True)
         self.record_local_decisions(data, now)
         data["decision_history"] = list(reversed(self.decision_history))
         data["decision_log"] = await self.record_decisions(data, now)
@@ -1037,7 +1087,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         # Any enabled automation mentioning this target is conservatively considered an owner.
         from .conflicts import conflicting_controllers
 
-        conflicts = await conflicting_controllers(self.hass, actuator, zone)
+        conflicts = await conflicting_controllers(self.hass, actuator, zone, self.reviews.get(actuator))
 
         async def send(target_entity, desired):
             if (

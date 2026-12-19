@@ -7,6 +7,8 @@ from typing import Any
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
+from .core.notifications import proposal_message
+
 
 class Control:
     # Host attributes provided by Coordinator (runtime mixin contract).
@@ -112,7 +114,9 @@ class Control:
                         {
                             "title": DOMAIN.upper()
                             + (" · Simulatieadvies" if automatic_preview else " · Shadow-test" if simulation else " · Voorstel"),
-                            "message": self.proposal_message(zone, proposal),
+                            "message": proposal_message(zone, proposal)
+                            if DOMAIN == "thermis"
+                            else f"{proposal['name']}: {proposal['value']} %",
                             "data": {
                                 "tag": DOMAIN + "_" + zone_id,
                                 "actions": [
@@ -133,27 +137,6 @@ class Control:
                     proposal["delivery"] = "failed"
                     self.issues.append({"code": "notification_delivery_failed"})
         return proposal
-
-    def proposal_message(self, zone, proposal):
-        from .core.reason_labels import REASONS
-
-        def temperature(value):
-            return "onbekend" if value is None else f"{value:g} °C"
-
-        reason = zone["decision"].get("reason", "")
-        lines = [
-            f"🏠 {proposal['name']}",
-            f"🌡️ Nu: {temperature(zone.get('temperature'))}",
-            f"🎛️ Huidige instelling: {temperature(zone['decision'].get('actual'))}",
-            f"🎯 Advies: {temperature(proposal['value'])}",
-            f"💡 {REASONS.get(reason, reason) or 'Volgens het verwarmingsplan'}",
-        ]
-        if proposal.get("hvac_mode"):
-            lines.append("🔥 Verwarming: " + ("uit" if proposal["hvac_mode"] == "off" else "aan"))
-        if proposal.get("automatic_preview"):
-            lines.append("Advies volgen voert dit één keer echt uit. Simulatiemodus blijft aan.")
-        lines.append(f"⏳ Geldig voor {self.settings['proposal_seconds'] // 60} minuten.")
-        return "\n".join(lines)
 
     async def respond(self, token, choice, *, via="panel"):
         if choice not in ("accept", "skip"):
@@ -180,21 +163,19 @@ class Control:
             # Refresh every source and re-evaluate the exact proposal immediately before dispatch.
             self.proposal_recent[proposal["zone"]] = (proposal["value"], now.timestamp())
             await self.async_request_refresh()
-            zone = next((z for z in (self.data or {}).get("zones", []) if z["id"] == proposal["zone"]), None)
-            if proposal["expires"] <= dt_util.utcnow().timestamp() or proposal["epoch"] != self.control_epoch:
-                raise HomeAssistantError("proposal_expired")
-            if (
-                zone is None
-                or zone["decision"].get("desired") != proposal["value"]
-                or zone["decision"].get("hvac_mode") != proposal.get("hvac_mode")
-            ):
-                raise HomeAssistantError("proposal_changed")
-            self.note("proposal_accepted", zone=proposal["zone"], via=via, simulation=False)
-            if manual_shadow:
+            async with self.dispatch_lock:
+                zone = next((z for z in (self.data or {}).get("zones", []) if z["id"] == proposal["zone"]), None)
+                if proposal["expires"] <= dt_util.utcnow().timestamp() or proposal["epoch"] != self.control_epoch:
+                    raise HomeAssistantError("proposal_expired")
+                if (
+                    zone is None
+                    or zone["decision"].get("desired") != proposal["value"]
+                    or zone["decision"].get("hvac_mode") != proposal.get("hvac_mode")
+                ):
+                    raise HomeAssistantError("proposal_changed")
+                self.note("proposal_accepted", zone=proposal["zone"], via=via, simulation=False)
                 # Local authority for this consumed token only; never arm the coordinator.
-                async with self.dispatch_lock:
-                    return await self._request_locked(proposal["zone"], proposal["value"], approved=True, manual_shadow=True)
-            return await self.request(proposal["zone"], proposal["value"], approved=True)
+                return await self._request_locked(proposal["zone"], proposal["value"], approved=True, manual_shadow=manual_shadow)
 
     async def process_control(self, data):
         if not self.gate.armed:

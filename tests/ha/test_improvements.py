@@ -184,14 +184,19 @@ async def test_shadow_advice_sends_once_and_rejects_changed_target(hass):
     zone = {**c.data["zones"][0], "decision": {"actual": 19, "desired": 20, "blocked": "competing_controller"}}
     data = {**c.data, "zones": [zone]}
 
-    with patch.object(c, "request", new_callable=AsyncMock) as request:
+    with patch.object(c, "_request_locked", new_callable=AsyncMock) as request:
         await c.process_control(data)
         await c.process_control({**data, "timestamp": data["timestamp"] + 3600})
         notify.assert_awaited_once()
         proposal = next(iter(c.proposals.values()))
         assert proposal["delivery"] == "phone_service_accepted"
         assert not c.practice
-        with pytest.raises(HomeAssistantError, match="proposal_changed"):
+
+        async def changed():
+            fresh = {**zone, "decision": {**zone["decision"], "desired": proposal["value"] + 1}}
+            c.data = {**data, "zones": [fresh]}
+
+        with patch.object(c, "async_request_refresh", side_effect=changed), pytest.raises(HomeAssistantError, match="proposal_changed"):
             await c.respond(proposal["id"], "accept")
         request.assert_not_awaited()
         assert c.gate.armed is False
@@ -264,7 +269,9 @@ async def test_phone_advice_payload_and_execution_receipt(hass):
     c.settings["notification_service"] = "notify.mobile_app_test"
     await c.create_proposal("living", simulation=True, automatic_preview=True)
     message = notifications[0]["message"]
-    assert all(label in message for label in ("Nu:", "Huidige instelling:", "Advies:", "Simulatiemodus blijft aan"))
+    assert all(
+        label in message for label in ("Gemeten temperatuur:", "Thermostaat ingesteld:", "Advies Thermis:", "Simulatiemodus blijft aan")
+    )
     actions = notifications[0]["data"]["actions"]
     assert [a["title"] for a in actions] == ["Negeren", "Advies volgen"]
     user = MockUser(is_owner=True).add_to_hass(hass)

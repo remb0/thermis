@@ -600,10 +600,10 @@ FIELDS.extend(
             "default": "entity",
             "label": {"nl": "Bron elektriciteitstarieven", "en": "Electricity tariff source"},
             "help": {
-                "nl": "ZEPHYR: neemt all-in kwartierprijzen over, zonder opnieuw belasting toe te voegen. Gas blijft apart. Bij ontbrekende ZEPHYR-prijzen blijft de prijs onbekend.",
-                "en": "ZEPHYR supplies all-in quarter-hour prices without adding taxes again. Gas is separate. Missing ZEPHYR prices remain unknown.",
+                "nl": "Zonneplan gebruikt de all-in gasprijs en kwartierprijs voor stroom. ZEPHYR: neemt all-in kwartierprijzen over, zonder opnieuw belasting toe te voegen. Gas blijft apart. Bij ontbrekende ZEPHYR-prijzen blijft de prijs onbekend.",
+                "en": "Zonneplan uses all-in gas and quarter-hour electricity prices. ZEPHYR supplies all-in quarter-hour prices without adding taxes again. Gas is separate. Missing ZEPHYR prices remain unknown.",
             },
-            "options": ["entity", "zephyr"],
+            "options": ["entity", "zephyr", "zonneplan"],
             "group": "tariffs",
         },
         {

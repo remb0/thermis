@@ -115,7 +115,7 @@ def response_rows():
         solar = (1 + math.sin(i / 11)) / 2
         rows.append(
             {
-                "at": NOW.timestamp() + i * 300,
+                "at": NOW.timestamp() + i * 600,
                 "temperature": temperature,
                 "outside": outside,
                 "heating": heating,
@@ -124,7 +124,7 @@ def response_rows():
             }
         )
         delta = temperature - outside
-        temperature += (3 * heating - 0.08 * delta - 0.005 * delta * wind + 0.2 * solar) / 12
+        temperature += (3 * heating - 0.08 * delta - 0.005 * delta * wind + 0.2 * solar) / 6
     return rows
 
 
@@ -138,7 +138,7 @@ def test_environment_model_learns_physical_coefficients_not_future_values():
     assert not learning["ready"]
     assert learning["progress"]["intervals"] == {"observed": 7, "required": 60}
     assert learning["progress"]["heating"]["observed"] + learning["progress"]["idle"]["observed"] == 7
-    assert learning["progress"]["hours"]["observed"] == pytest.approx(7 / 12)
+    assert learning["progress"]["hours"]["observed"] == pytest.approx(7 / 6)
 
 
 def test_environment_falls_back_when_optional_weather_effect_is_implausible():

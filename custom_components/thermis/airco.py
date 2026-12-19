@@ -45,6 +45,7 @@ LABELS = {
 
 class Airco:
     hass: Any
+    electricity_tariffs: Any
     entry: Any
     settings: Any
     save: Any
@@ -114,6 +115,15 @@ class Airco:
                 # Reset across midnight is never attributed to either day without endpoint data.
                 if current["day"] == previous["day"] and energy >= previous["value"]:
                     delta = energy - previous["value"]
+                    if self.settings.get("electricity_price_source") == "zonneplan":
+                        price = next(
+                            (
+                                slot.unit_price
+                                for slot in self.electricity_tariffs
+                                if slot.start.timestamp() <= previous["at"] and now <= slot.end
+                            ),
+                            None,
+                        )
                     self.airco_saved["energy_intervals"].append(
                         {"unit": unit["id"], "day": current["day"], "kwh": delta, "cost": delta * price if price is not None else None}
                     )

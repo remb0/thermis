@@ -80,8 +80,12 @@ async def test_dynamic_targets_and_groups_show_owners_but_read_only_mentions_do_
     assert not (await ownership_report(hass, target, zone))["uncertain"]
     config["actions"] = [{"action": "{{ chosen_service }}", "data": {"entity_id": target}}]
     assert "automation.example" in (await ownership_report(hass, target, zone))["uncertain"]
+    report = await ownership_report(hass, target, zone)
+    reviews = {"automation.example": {"signature": report["signatures"]["automation.example"], "choice": "read"}}
+    assert not (await ownership_report(hass, target, zone, reviews))["uncertain"]
     config["actions"] = [{"action": target.split(".")[0] + ".turn_on", "target": {"entity_id": "{{ states('input_text.target') }}"}}]
     assert "automation.example" in (await ownership_report(hass, target, zone))["uncertain"]
+    assert (await ownership_report(hass, target, zone, reviews))["uncertain"]
     hass.states.async_set("group.room", "on", {"entity_id": [target]})
     config["actions"] = [{"action": "homeassistant.turn_on", "target": {"entity_id": "group.room"}}]
     assert "automation.example" in (await ownership_report(hass, target, zone))["owners"]

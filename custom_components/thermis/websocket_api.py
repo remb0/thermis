@@ -34,14 +34,16 @@ def coordinator(hass, entry_id):
 
 
 def notification_example(hass):
-    """Use the same message for the preview and the delivery test."""
-    dutch = hass.config.language.lower().startswith("nl")
-    return {
-        "title": "Thermis · Test",
-        "message": "Voorbeeld: Thermis adviseert 20 °C in de woonkamer."
-        if dutch
-        else "Example: Thermis recommends 20 °C in the living room.",
+    from .core.notifications import proposal_message
+
+    example = {
+        "id": "example",
+        "name": "Woonkamer · voorbeeld",
+        "temperature": 19.2,
+        "actuator_state": "heat",
+        "decision": {"actual": 18, "reason": "comfort"},
     }
+    return {"title": "THERMIS · Shadow-test", "message": proposal_message(example, {"value": 20, "simulation": True})}
 
 
 @websocket_api.websocket_command(
@@ -160,6 +162,9 @@ async def read(hass, connection, msg):
                 "airco_respond",
                 "airco_test",
                 "decision_delivery",
+                "simulate_advice",
+                "external_note",
+                "controller_review",
                 "settings",
                 "import",
                 "reset",
@@ -190,7 +195,7 @@ async def mutate(hass, connection, msg):
         c = coordinator(hass, msg["entry_id"])
         data = msg["data"]
         action = msg["action"]
-        result = {"ok": True}
+        result: dict[str, object] = {"ok": True}
         if action == "airco_control":
             await c.set_airco_control(data.get("control"))
         elif action == "airco_override":
@@ -255,6 +260,56 @@ async def mutate(hass, connection, msg):
             c.async_update_listeners()
         elif action == "respond":
             result = await c.respond(data.get("id"), data.get("choice"))
+        elif action == "simulate_advice":
+            zone = next((z for z in c.data["zones"] if z["id"] == data.get("zone")), None)
+            if (
+                c.mode != "shadow"
+                or c.gate.armed
+                or not zone
+                or not zone.get("actuator")
+                or zone.get("excluded")
+                or not zone.get("control_enabled", True)
+                or data.get("value") is None
+                or zone["decision"].get("desired") != data["value"]
+            ):
+                raise HomeAssistantError("proposal_changed")
+            c.note("proposal_simulated", zone=zone["id"], via="panel", simulation=True, value=data["value"])
+            result = {"sent": False, "blocked": "simulation"}
+        elif action == "external_note":
+            entity = data.get("actuator")
+            note = data.get("note")
+            if c.mode != "shadow" or c.gate.armed or not entity or not any(z.get("actuator") == entity for z in c.settings["zones"]):
+                raise HomeAssistantError("shadow_required")
+            if not isinstance(note, str) or len(note) > 1200:
+                raise HomeAssistantError("invalid_note")
+            if note.strip():
+                c.external_notes[entity] = {"at": dt_util.utcnow().isoformat(), "text": note.strip()}
+            else:
+                c.external_notes.pop(entity, None)
+            await c.save()
+            await c.async_request_refresh()
+        elif action == "controller_review":
+            from .conflicts import ownership_report
+
+            async with c.dispatch_lock:
+                zone = next((z for z in c.settings["zones"] if z["id"] == data.get("zone")), None)
+                if not zone or not zone.get("actuator") or c.mode != "shadow" or c.gate.armed:
+                    raise HomeAssistantError("shadow_required")
+                actuator = zone["actuator"]
+                report = await ownership_report(hass, actuator, zone)
+                key = data.get("controller")
+                choice = data.get("choice")
+                signature = report["signatures"].get(key)
+                if not signature or signature != data.get("signature") or choice not in ("read", "display", "unrelated", "reset"):
+                    raise HomeAssistantError("review_changed")
+                reviews = c.reviews.setdefault(actuator, {})
+                if choice == "reset":
+                    reviews.pop(key, None)
+                else:
+                    reviews[key] = {"signature": signature, "choice": choice}
+                c.note("controller_review", zone=zone["id"], controller=key, choice=choice)
+                await c.save()
+            await c.async_request_refresh()
         elif action == "settings":
             await c.set_settings(data)
         elif action == "import":

@@ -3,7 +3,7 @@
 import math
 from datetime import datetime
 
-from .heating import target
+from .heating import target, thermal_windows
 
 
 def solve(matrix, vector):
@@ -23,9 +23,34 @@ def solve(matrix, vector):
     return [aug[i][-1] for i in range(n)]
 
 
+def heat_response(initial, demand, seconds, tau):
+    """Mean output during this step and residual output at the end."""
+    if not tau:
+        return float(demand), float(demand)
+    decay = math.exp(-seconds / tau)
+    return demand + (initial - demand) * tau * (1 - decay) / seconds, demand + (initial - demand) * decay
+
+
 def fit_environment(rows, minimum=60):
+    # Compare identical windows. Prefer instantaneous response unless lag materially improves fit.
+    baseline = _fit(rows, minimum, 0)
+    if baseline["reason"] in ("insufficient_response_samples", "insufficient_temperature_spread"):
+        return baseline
+    best = baseline
+    for tau in (300, 600):
+        candidate = _fit(rows, minimum, tau)
+        if candidate["ready"] and (not best["ready"] or candidate["residual"] < best["residual"] * 0.95):
+            best = candidate
+        elif not best["ready"]:
+            best.setdefault("violations", []).extend(candidate.get("violations", []))
+    return best
+
+
+def _fit(rows, minimum, tau):
+    last_end = None
+    output = 0.0
     samples = []
-    for a, b in zip(rows, rows[1:]):
+    for a, b in thermal_windows(rows, mixed=True):
         hours = (b["at"] - a["at"]) / 3600
         if (
             not 1 / 120 <= hours <= 0.25
@@ -36,9 +61,21 @@ def fit_environment(rows, minimum=60):
         rate = (b["temperature"] - a["temperature"]) / hours
         if not -5 <= rate <= 8:
             continue
+        if a["at"] != last_end:
+            output = float(a["heating"])
+        total = 0.0
+        duty = 0.0
+        for left, right in zip(a["steps"], a["steps"][1:]):
+            seconds = right["at"] - left["at"]
+            demand = float(left["heating"])
+            mean_heat, output = heat_response(output, demand, seconds, tau)
+            total += mean_heat * seconds
+            duty += demand * seconds
+        last_end = b["at"]
         samples.append(
             {
-                "heating": float(a["heating"]),
+                "heating": duty / (hours * 3600),
+                "output": total / (hours * 3600),
                 "delta": max(0, a["temperature"] - a["outside"]),
                 "wind": a.get("wind_ms"),
                 "solar": a.get("solar_proxy"),
@@ -71,13 +108,14 @@ def fit_environment(rows, minimum=60):
     limits = {"heating": 10, "loss": 2, "wind_loss": 0.2, "cloud_solar_proxy": 5}
     best = None
     identifiable = False
+    violations = []
     candidates = [[], *([feature] for feature in optional)]
     if len(optional) > 1:
         candidates.append(optional)
     for extra in candidates:
         features = base + extra
         x = [
-            [r["heating"], -r["delta"]]
+            [r["output"], -r["delta"]]
             + ([-r["delta"] * r["wind"]] if "wind_loss" in extra else [])
             + ([r["solar"]] if "cloud_solar_proxy" in extra else [])
             for r in samples
@@ -90,14 +128,24 @@ def fit_environment(rows, minimum=60):
         if coefficients is None:
             continue
         identifiable = True
-        if any(not math.isfinite(c) or not 0 <= c <= limits[f] for f, c in zip(features, coefficients)) or coefficients[0] <= 0:
+        invalid = [
+            {"feature": f, "value": c if math.isfinite(c) else None, "maximum": limits[f], "tau_minutes": tau // 60, "features": features}
+            for f, c in zip(features, coefficients)
+            if not math.isfinite(c) or not 0 <= c <= limits[f] or (f in ("heating", "loss") and c <= 0)
+        ]
+        if invalid:
+            violations.extend(invalid)
             continue
         residuals = [r["rate"] - sum(c * value for c, value in zip(coefficients, row)) for r, row in zip(samples, x)]
         sigma = (sum(r * r for r in residuals) / max(1, len(samples) - n)) ** 0.5
         if best is None or sigma < best[0] * 0.95:
             best = sigma, features, coefficients
     if best is None:
-        return {**empty, "reason": "response_coefficients_unphysical" if identifiable else "model_not_identifiable"}
+        return {
+            **empty,
+            "violations": violations,
+            "reason": "response_coefficients_unphysical" if identifiable else "model_not_identifiable",
+        }
     sigma, features, coefficients = best
     return {
         "ready": True,
@@ -106,6 +154,9 @@ def fit_environment(rows, minimum=60):
         "features": features,
         "progress": progress,
         "coefficients": dict(zip(features, coefficients)),
+        "residual": sigma,
+        "tau_seconds": tau,
+        "output": output,
         "sigma": max(0.1, sigma),
         "solar_method": "cloud_cover_proxy" if "cloud_solar_proxy" in features else "not_fitted",
     }
@@ -116,6 +167,7 @@ def predict_environment(now, inside, weather, model, settings, zone, presence, v
         return []
     values, value, previous = [], inside, now
     c = model["coefficients"]
+    output = model.get("output", 0.0)
     for row in sorted(weather, key=lambda r: r["at"]):
         at = datetime.fromisoformat(row["at"])
         if at <= now or (at - now).total_seconds() > settings["forecast_hours"] * 3600:
@@ -139,7 +191,8 @@ def predict_environment(now, inside, weather, model, settings, zone, presence, v
         steps = max(1, math.ceil(elapsed * 12))
         for _ in range(steps):
             delta = max(0, value - row["temperature"])
-            change = c["heating"] * heating - c["loss"] * delta
+            heat, output = heat_response(output, heating, elapsed * 3600 / steps, model.get("tau_seconds", 0))
+            change = c["heating"] * heat - c["loss"] * delta
             change -= c.get("wind_loss", 0) * delta * (row.get("wind_ms") or 0)
             change += c.get("cloud_solar_proxy", 0) * (row.get("solar_proxy") or 0)
             value += change * elapsed / steps

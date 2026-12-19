@@ -201,6 +201,8 @@ async def test_notification_preview_and_delivery(hass, hass_ws_client, hass_acce
     await admin.send_json(send)
     assert (await admin.receive_json())["success"]
     assert calls == [settings["notification_example"]]
+    for line in ("Gemeten temperatuur", "Thermostaat ingesteld", "Advies Thermis", "Reden", "Simulatie"):
+        assert line in calls[0]["message"]
 
     await admin.send_json({**send, "id": 3, "data": {"service": "notify.mobile_app_missing"}})
     assert not (await admin.receive_json())["success"]
@@ -250,3 +252,110 @@ async def test_learning_period_survives_reload_after_source_change(hass):
     assert await hass.config_entries.async_setup(entry.entry_id)
     assert entry.runtime_data.data["zones"][0]["learning_start"] == start
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_accept_in_shadow_cannot_change_thermostat(hass, hass_ws_client, hass_access_token):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    before = hass.states.get("climate.example")
+    client = await hass_ws_client(hass, hass_access_token)
+    action = {
+        "id": 1,
+        "type": DOMAIN + "/mutate",
+        "entry_id": entry.entry_id,
+        "action": "simulate_advice",
+        "data": {"zone": "living", "value": c.data["zones"][0]["decision"]["desired"]},
+    }
+    await client.send_json(action)
+    result = await client.receive_json()
+    assert result["result"] == {"sent": False, "blocked": "simulation"}
+    assert hass.states.get("climate.example") == before and not c.overrides and not c.gate.armed
+    await client.send_json({**action, "id": 2, "data": {"zone": "living", "value": 99}})
+    assert not (await client.receive_json())["success"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_maintenance_tracks_only_configured_sources_and_recovery(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    now = dt_util.utcnow()
+    entity = "sensor.example_temperature"
+    then = now.timestamp() - 86400
+    c.quality.observe(entity, "temperature", None, then, then)
+    c.quality.tracks[entity]["missing_since"] = then
+    c.quality.tracks["sensor.retired"] = {"missing_since": then}
+    alerts = c.maintenance_report(c.data["zones"], now, {})
+    assert [a["entity"] for a in alerts if a["code"] == "sustained_source_outage"] == [entity]
+    c.quality.observe(entity, "temperature", 19, now.timestamp(), now.timestamp())
+    assert any(a.get("recovered") == now.timestamp() for a in c.maintenance_report(c.data["zones"], now, {}))
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_external_note_is_separate_from_authority_and_learning(hass, hass_ws_client, hass_access_token, hass_read_only_access_token):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    before = c.learning_context
+    client = await hass_ws_client(hass, hass_access_token)
+    viewer = await hass_ws_client(hass, hass_read_only_access_token)
+    action = {
+        "id": 1,
+        "type": DOMAIN + "/mutate",
+        "entry_id": entry.entry_id,
+        "action": "external_note",
+        "data": {"actuator": "climate.example", "note": "Example"},
+    }
+    await viewer.send_json(action)
+    assert not (await viewer.receive_json())["success"]
+    assert c.external_notes == {}
+    await client.send_json(action)
+    assert (await client.receive_json())["success"]
+    assert c.snapshot()["external_notes"]["climate.example"]["text"] == "Example"
+    assert c.mode == "shadow" and not c.gate.armed and c.learning_context == before
+    assert not c.action_audit
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_empty_week_needs_all_days():
+    from types import SimpleNamespace
+
+    from custom_components.thermis.external_control import DAYS, schedule_status
+
+    state = SimpleNamespace(state="0", attributes={k: [] for k in DAYS})
+    assert schedule_status(state) == "empty"
+    del state.attributes["mon"]
+    assert schedule_status(state) == "unknown"
+    state.attributes["mon"] = [{"time": "10:00"}]
+    assert schedule_status(state) == "active"
+    state.state = "unavailable"
+    assert schedule_status(state) == "unknown"
+
+
+@pytest.mark.asyncio
+async def test_device_report_uses_same_nest_and_fails_closed_offline(hass):
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.thermis.external_control import DAYS, device_report
+
+    entry = await setup(hass)
+    registry = er.async_get(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("mqtt", "test_device")})
+    for domain, key in (("climate", "thermostat"), ("switch", "auto_away_enable"), ("sensor", "heating_times")):
+        registry.async_get_or_create(domain, "mqtt", "sample_" + key, suggested_object_id="nestlocal_example_" + key, device_id=device.id)
+    target = "climate.nestlocal_example_thermostat"
+    registry.async_update_entity_options(target, "conversation", {"should_expose": True})
+    hass.states.async_set(target, "off", {"preset_mode": "none"})
+    hass.states.async_set("switch.nestlocal_example_auto_away_enable", "off")
+    hass.states.async_set("sensor.nestlocal_example_heating_times", "0", {key: [] for key in DAYS})
+    hass.states.async_set("sensor.nestlocal_retired_heating_times", "1", {"mon": [120]})
+    report = device_report(hass, target)
+    assert report["nest"]["schedule"] == "empty"
+    assert report["nest"]["flags"]["auto_away_enable"] == "off"
+    assert report["nest"]["flags"]["learning_mode"] == "unknown"
+    assert report["exposed"] == ["conversation"]
+    hass.states.async_set(target, "unavailable")
+    assert device_report(hass, target)["nest"]["schedule"] == "unknown"
+    await hass.config_entries.async_unload(entry.entry_id)
