@@ -274,6 +274,10 @@ async def test_phone_advice_payload_and_execution_receipt(hass):
     )
     actions = notifications[0]["data"]["actions"]
     assert [a["title"] for a in actions] == ["Negeren", "Advies volgen"]
+    non_admin = MockUser(is_owner=False).add_to_hass(hass)
+    hass.bus.async_fire("mobile_app_notification_action", {"action": actions[1]["action"]}, context=Context(user_id=non_admin.id))
+    await hass.async_block_till_done()
+    assert not commands and len(notifications) == 1
     user = MockUser(is_owner=True).add_to_hass(hass)
     hass.bus.async_fire("mobile_app_notification_action", {"action": actions[1]["action"]}, context=Context(user_id=user.id))
     await hass.async_block_till_done()
