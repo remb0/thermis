@@ -1,5 +1,7 @@
-# v0.6.0-beta.13
+# v0.6.0-beta.14
 
-- Replace a climate actuator in the same zone while keeping the room sensors and thermal settings unchanged. Existing learning, forecast comparisons and model history survive the replacement and restart.
-- Changing a measurement source still starts a new learning period. Settings changes return control to Shadow Mode.
-- This maintenance release builds on beta.12 and retains its notification behavior.
+- Show measured temperature, current thermostat target, recommended target, reason and validity in heating advice notifications.
+- Offer Negeren and Advies volgen; accepting a live simulation advice grants single-use authority without enabling automatic control. Keep the dedicated Shadow-test non-physical.
+- Recheck the proposal and retain all source, window, manual hold, competing-controller, device-limit and switching-interval checks.
+
+- Existing thermal learning, forecasts and settings carry over from beta.13. Restart leaves automatic control disarmed.

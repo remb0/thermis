@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.0-beta.14
 
 - Show measured temperature, current thermostat target, recommended target, reason and validity in heating advice notifications.
 - Offer Negeren and Advies volgen; accepting a live simulation advice grants single-use authority without enabling automatic control. Keep the dedicated Shadow-test non-physical.
