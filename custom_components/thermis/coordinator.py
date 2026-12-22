@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import copy
-import hashlib
-import json
 import logging
 import math
 from collections import deque
@@ -37,7 +35,7 @@ from .core.planning import anticipate, next_change, scheduled
 from .core.quality import Quality
 from .core.reference import daily_rows, reference_report, stage_models, ventilation_reference
 from .core.safety import Gate
-from .core.settings import overrides, validate
+from .core.settings import context_key, overrides, validate
 from .core.tariffs import Tariff, allocate, cost
 from .core.ventilation import Drying, heat_loss, psychrometrics
 from .core.zephyr_prices import from_plan
@@ -57,7 +55,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         super().__init__(hass, LOGGER, name=DOMAIN, update_interval=timedelta(minutes=1), config_entry=entry)
         self.entry = entry
         self.settings = validate(dict(entry.options))
-        self.learning_context = self.context_key(self.settings)
+        self.learning_context = context_key(self.settings)
         self.learning_change = {}
         self.reviews = {}
         self.external_notes = {}
@@ -91,22 +89,6 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.history")
 
     @staticmethod
-    def context_key(settings):
-        keys = (
-            "zones",
-            "presence",
-            "weather",
-            "outdoor_temperature",
-            "outdoor_humidity",
-            "degree_day_base",
-            "comfort_temperature",
-            "night_temperature",
-            "away_temperature",
-            "summer_mode",
-        )
-        return hashlib.sha256(json.dumps({k: settings.get(k) for k in keys}, sort_keys=True).encode()).hexdigest()[:16]
-
-    @staticmethod
     def learning_sources(settings, zone):
         roles = ("temperature", "humidity")
         return (
@@ -130,6 +112,16 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
     async def restore(self):
         try:
             saved = await self.store.async_load() or {}
+            # Legacy snapshots use the original full settings hash. Retain that
+            # identity across thermostat replacements without rewriting samples.
+            identity = saved.get("learning_identity")
+            if (
+                isinstance(identity, dict)
+                and identity.get("inputs") == context_key(self.settings, ignore_thermostat=True)
+                and isinstance(identity.get("context"), str)
+                and len(identity["context"]) == 16
+            ):
+                self.learning_context = identity["context"]
             change = saved.get("learning_change")
             if isinstance(change, dict) and isinstance(change.get("at"), str) and isinstance(change.get("sources"), list):
                 self.learning_change = change
@@ -183,6 +175,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             "events": list(self.events),
             "overrides": self.overrides,
             "model_days": self.model_days,
+            "learning_identity": {"inputs": context_key(self.settings, ignore_thermostat=True), "context": self.learning_context},
             "learning_change": self.learning_change,
             "manual_holds": self.manual_holds,
             "source_quality": self.quality.tracks,
@@ -994,8 +987,9 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             if actuator and actuator.split(".")[0] not in allowed:
                 raise HomeAssistantError("unsupported_actuator")
         # Panel updates do not grant physical authority. Runtime mode is still explicit.
-        context = self.context_key(settings)
-        if context != self.learning_context:
+        context = self.learning_context
+        if context_key(settings, ignore_thermostat=True) != context_key(self.settings, ignore_thermostat=True):
+            context = context_key(settings)
             old_zones = {zone["id"]: zone for zone in self.settings["zones"]}
             self.learning_change = {
                 "at": dt_util.utcnow().isoformat(),

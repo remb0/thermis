@@ -359,3 +359,33 @@ async def test_device_report_uses_same_nest_and_fails_closed_offline(hass):
     hass.states.async_set(target, "unavailable")
     assert device_report(hass, target)["nest"]["schedule"] == "unknown"
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_thermostat_swap_keeps_training_and_forecasts_across_reload(hass):
+    from custom_components.thermis.setup_view import settings_impact
+
+    entry = await setup(hass)
+    c = entry.runtime_data
+    original = c.learning_context
+    first = dict(c.observations[0])
+    now = dt_util.utcnow().timestamp()
+    prediction = {"zone": "living", "metric": "temperature", "issued": now, "at": now + 3600, "value": 21, "low": 20, "high": 22}
+    c.forecast_records.append(prediction)
+    hass.states.async_set("climate.new", "heat", {"temperature": 19, "current_temperature": 18})
+    change = {"zones": [{**c.settings["zones"][0], "actuator": "climate.new"}]}
+    assert "learning_context_changed" not in settings_impact(c.settings, change)["effects"]
+    await c.set_settings(change)
+    assert c.learning_context == original and prediction in c.forecast_records and first in c.observations
+    assert c.mode == "shadow" and not c.gate.armed
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    c = entry.runtime_data
+    assert c.settings["zones"][0]["actuator"] == "climate.new"
+    await c.set_settings({"mode": "shadow"})
+    assert c.learning_context == original and prediction in c.forecast_records and first in c.observations
+    change = {"zones": [{**c.settings["zones"][0], "temperature": "sensor.other_temperature", "actuator": "climate.example"}]}
+    assert "learning_context_changed" in settings_impact(c.settings, change)["effects"]
+    await c.set_settings(change)
+    assert c.learning_context != original and prediction not in c.forecast_records
+    assert await hass.config_entries.async_unload(entry.entry_id)
