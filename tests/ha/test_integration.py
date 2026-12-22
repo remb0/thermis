@@ -389,3 +389,43 @@ async def test_thermostat_swap_keeps_training_and_forecasts_across_reload(hass):
     await c.set_settings(change)
     assert c.learning_context != original and prediction not in c.forecast_records
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_backfill_preview_commit_and_reload(hass, hass_ws_client, hass_access_token, hass_read_only_access_token):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    await c.set_settings({"gas_meter": "sensor.gas"})
+    row = {"start": "2024-01-01T00:00:00Z", "end": "2024-01-01T01:00:00Z", "amount": 0.01, "quality": "reconstructed_hourly"}
+    payload = {"meter": "sensor.gas", "rows": [row]}
+    request = {"type": DOMAIN + "/mutate", "entry_id": entry.entry_id, "action": "gas_backfill"}
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+    await reader.send_json({**request, "id": 1, "data": {**payload, "apply": True}})
+    assert not (await reader.receive_json())["success"]
+    admin = await hass_ws_client(hass, hass_access_token)
+    await admin.send_json({**request, "id": 1, "data": payload})
+    assert (await admin.receive_json())["result"]["additions"] == 1
+    assert not c.records
+    await admin.send_json({**request, "id": 2, "data": {**payload, "apply": True}})
+    assert (await admin.receive_json())["result"]["total_records"] == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.runtime_data.records[0]["amount"] == 0.01
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_gas_history_survives_reload_above_old_capacity(hass):
+    entry = await setup(hass)
+    c = entry.runtime_data
+    anchor = dt_util.utcnow() - timedelta(days=100)
+    for index in range(20001):
+        at = anchor + timedelta(minutes=index)
+        start = at.isoformat()
+        end = (at + timedelta(minutes=1)).isoformat()
+        c.records.append({"id": start, "start": start, "end": end, "amount": 0.0, "cost": None, "quality": "measured"})
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.runtime_data.records == c.records
+    assert len(entry.runtime_data.records) == 20001
+    assert await hass.config_entries.async_unload(entry.entry_id)

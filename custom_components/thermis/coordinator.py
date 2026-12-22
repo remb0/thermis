@@ -29,7 +29,7 @@ from .core.environment_model import fit_environment, predict_environment
 from .core.exclusions import control_allowed, zone_excluded
 from .core.forecast_validation import capture, evaluate
 from .core.heating import forecast, learned_rates, target
-from .core.history import merge_records, meter_delta
+from .core.history import GAS_RECORD_LIMIT, merge_records, meter_delta
 from .core.models import Sample, finite
 from .core.planning import anticipate, next_change, scheduled
 from .core.quality import Quality
@@ -125,7 +125,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
             change = saved.get("learning_change")
             if isinstance(change, dict) and isinstance(change.get("at"), str) and isinstance(change.get("sources"), list):
                 self.learning_change = change
-            self.records = merge_records([], saved.get("records", []))
+            self.records = merge_records([], saved.get("records", []), GAS_RECORD_LIMIT)
             self.observations.extend(saved.get("observations", [])[-20000:])
             self.events.extend(saved.get("events", [])[-500:])
             self.model_days = saved.get("model_days", [])[-365:]
@@ -802,7 +802,7 @@ class Coordinator(Airco, DecisionServices, Control, Sources, Observability, Jour
                 "quality": quality,
                 "allocation_estimated": allocation,
             }
-            self.records = merge_records(self.records, [record])
+            self.records = merge_records(self.records, [record], GAS_RECORD_LIMIT)
         if meter is not None and meter_at is not None:
             self.previous_meter = (meter_at, meter)
         elif meter is None:

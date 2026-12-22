@@ -1,7 +1,5 @@
-# v0.6.0-beta.14
+# v0.6.0-beta.15
 
-- Show measured temperature, current thermostat target, recommended target, reason and validity in heating advice notifications.
-- Offer Negeren and Advies volgen; accepting a live simulation advice grants single-use authority without enabling automatic control. Keep the dedicated Shadow-test non-physical.
-- Recheck the proposal and retain all source, window, manual hold, competing-controller, device-limit and switching-interval checks.
-
-- Existing thermal learning, forecasts and settings carry over from beta.13. Restart leaves automatic control disarmed.
+- Increase local gas interval retention from 20,000 to 50,000 on both load and update. Other histories keep their own retention limits.
+- Add an administrator-only preview and append operation for gas history. Reject conflicts, overlapping intervals and batches that would evict records. Repeated imports skip identical rows.
+- Keep reconstructed consumption separate from measured training coverage. Existing model days, tariffs and heating permissions are not replaced by the import.
