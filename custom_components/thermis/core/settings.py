@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import re
 from copy import deepcopy
@@ -9,6 +11,28 @@ from datetime import datetime
 
 from .fields import FIELDS
 from .planning import validate_schedule
+
+
+def context_key(settings, *, ignore_thermostat=False):
+    keys = (
+        "zones",
+        "presence",
+        "weather",
+        "outdoor_temperature",
+        "outdoor_humidity",
+        "degree_day_base",
+        "comfort_temperature",
+        "night_temperature",
+        "away_temperature",
+        "summer_mode",
+    )
+    values = {k: settings.get(k) for k in keys}
+    if ignore_thermostat:
+        # Keep adding/removing a thermostat distinct from replacing one.
+        values["zones"] = [
+            {**zone, "actuator": "climate.*"} if (zone.get("actuator") or "").startswith("climate.") else zone for zone in settings["zones"]
+        ]
+    return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()[:16]
 
 
 class InvalidSettings(ValueError):

@@ -8,7 +8,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
-from .core.settings import validate
+from .core.settings import context_key, validate
 from .dates import normalize_dates
 
 
@@ -22,7 +22,7 @@ def settings_impact(current, draft):
         "effects": ["authority_revoked", "existing_controllers_retained", "recorded_history_retained"]
         + (
             ["learning_context_changed"]
-            if any(c["key"] in ("zones", "presence", "outdoor_temperature", "weather") for c in changes)
+            if context_key(current, ignore_thermostat=True) != context_key(settings, ignore_thermostat=True)
             else []
         ),
         "physical_commands": 0,

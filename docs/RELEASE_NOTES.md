@@ -1,5 +1,5 @@
-# v0.6.0-beta.12
+# v0.6.0-beta.13
 
-- Learn over non-overlapping 10–15 minute windows regardless of sensor precision. Integrate partial heating cycles and compare immediate response with 5 and 10 minute thermal time constants.
-- Inspect rejected coefficients, limits and the selected response time in Plan. Compare separate forecast counts and mean absolute errors for both models. Earlier unlabelled predictions remain unattributed.
-- Check current control eligibility independently of model coverage. Startup stays disarmed. No authority or schedule is changed.
+- Replace a climate actuator in the same zone while keeping the room sensors and thermal settings unchanged. Existing learning, forecast comparisons and model history survive the replacement and restart.
+- Changing a measurement source still starts a new learning period. Settings changes return control to Shadow Mode.
+- This maintenance release builds on beta.12 and retains its notification behavior.
