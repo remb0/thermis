@@ -58,3 +58,4 @@ jobs:
         with:
           category: integration
           ignore: brands
+# Nulmeting voor de CI-vergelijking.
