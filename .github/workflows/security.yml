@@ -5,12 +5,16 @@ on:
   pull_request:
   schedule:
     - cron: '21 6 * * 1'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
   security-events: write
 jobs:
   codeql:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         language: [python, javascript-typescript]
